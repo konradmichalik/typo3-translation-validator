@@ -21,7 +21,7 @@ use TYPO3\CMS\Core\Package\PackageManager;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final readonly class ExtensionDiscoveryService
+readonly class ExtensionDiscoveryService
 {
     public function __construct(
         private PackageManager $packageManager,
