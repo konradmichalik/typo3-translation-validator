@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Scanner;
+
+use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+
+/**
+ * FluidScanner.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class FluidScanner extends AbstractScanner
+{
+    private const TEMPLATE_ROOT = 'Resources/Private';
+    private const TEMPLATE_EXTENSIONS = ['html', 'xhtml'];
+
+    private const ATTRIBUTE_PATTERN = '/<[a-z][a-z0-9]*:translate\b([^>]*)>/i';
+    private const INLINE_PATTERN = '/\{[a-z][a-z0-9]*:translate\(([^)]*)\)/i';
+    private const DOMAIN_SHORT_FORM_PATTERN = '/^([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*):(.+)$/';
+
+    private const STRIP_PATTERNS = [
+        '/<f:comment>.*?<\/f:comment>/si',
+        '/<!--.*?-->/s',
+        '/<!\[CDATA\[.*?\]\]>/s',
+    ];
+
+    public function __construct(
+        private readonly ReferenceNormalizer $normalizer,
+        private readonly DomainResolver $domainResolver,
+    ) {}
+
+    public function scan(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+
+        $occurrences = [];
+        foreach ($this->findFiles($extensionRoot.'/'.self::TEMPLATE_ROOT, self::TEMPLATE_EXTENSIONS) as $file) {
+            $content = @file_get_contents($file->getRealPath());
+            if (false === $content) {
+                continue;
+            }
+
+            $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
+            $stripped = $this->maskCommentsAndCdata($content);
+
+            foreach ($this->extractFromAttributeSyntax($stripped, $extensionKey, $extensionRoot, $relativePath) as $occurrence) {
+                $occurrences[] = $occurrence;
+            }
+            foreach ($this->extractFromInlineSyntax($stripped, $extensionKey, $extensionRoot, $relativePath) as $occurrence) {
+                $occurrences[] = $occurrence;
+            }
+        }
+
+        return $occurrences;
+    }
+
+    /**
+     * Replaces comment/CDATA contents with spaces while preserving newlines so
+     * that byte offsets and line numbers stay valid for subsequent matching.
+     */
+    private function maskCommentsAndCdata(string $content): string
+    {
+        foreach (self::STRIP_PATTERNS as $pattern) {
+            $content = preg_replace_callback(
+                $pattern,
+                static fn (array $match): string => preg_replace('/[^\n]/', ' ', $match[0]) ?? $match[0],
+                $content,
+            ) ?? $content;
+        }
+
+        return $content;
+    }
+
+    /**
+     * @return iterable<ReferenceOccurrence>
+     */
+    private function extractFromAttributeSyntax(string $content, string $extensionKey, string $extensionRoot, string $relativePath): iterable
+    {
+        preg_match_all(self::ATTRIBUTE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
+
+        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
+        $captures = $matches[1];
+        foreach ($captures as [$attributeBlock, $offset]) {
+            $reference = $this->resolveReference(
+                $this->extractAttribute($attributeBlock, 'key') ?? $this->extractAttribute($attributeBlock, 'id'),
+                $this->extractAttribute($attributeBlock, 'extensionName'),
+                $this->extractAttribute($attributeBlock, 'domain'),
+                $extensionKey,
+                $extensionRoot,
+            );
+            if (null !== $reference) {
+                yield new ReferenceOccurrence($reference, $relativePath, $this->offsetToLine($content, $offset));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<ReferenceOccurrence>
+     */
+    private function extractFromInlineSyntax(string $content, string $extensionKey, string $extensionRoot, string $relativePath): iterable
+    {
+        preg_match_all(self::INLINE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
+
+        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
+        $captures = $matches[1];
+        foreach ($captures as [$argumentBlock, $offset]) {
+            $reference = $this->resolveReference(
+                $this->extractInlineArgument($argumentBlock, 'key') ?? $this->extractInlineArgument($argumentBlock, 'id'),
+                $this->extractInlineArgument($argumentBlock, 'extensionName'),
+                $this->extractInlineArgument($argumentBlock, 'domain'),
+                $extensionKey,
+                $extensionRoot,
+            );
+            if (null !== $reference) {
+                yield new ReferenceOccurrence($reference, $relativePath, $this->offsetToLine($content, $offset));
+            }
+        }
+    }
+
+    private function offsetToLine(string $content, int $offset): int
+    {
+        if ($offset <= 0) {
+            return 1;
+        }
+
+        return substr_count($content, "\n", 0, $offset) + 1;
+    }
+
+    private function resolveReference(
+        ?string $key,
+        ?string $extensionName,
+        ?string $domain,
+        string $extensionKey,
+        string $extensionRoot,
+    ): ?string {
+        if (null === $key || '' === $key) {
+            return null;
+        }
+        if (str_contains($key, '{')) {
+            // Variable-driven key — dynamic, not statically resolvable
+            return null;
+        }
+
+        // v14 domain syntax via explicit attribute
+        if (null !== $domain && '' !== $domain) {
+            return $this->domainResolver->resolveToLll($domain, $key, $extensionRoot);
+        }
+
+        // v14 domain syntax via short-form key ("ext.file:key")
+        if (1 === preg_match(self::DOMAIN_SHORT_FORM_PATTERN, $key, $matches)) {
+            return $this->domainResolver->resolveToLll($matches[1], $matches[2], $extensionRoot);
+        }
+
+        return $this->normalizer->normalize($key, $extensionName, $extensionKey);
+    }
+
+    private function extractAttribute(string $block, string $name): ?string
+    {
+        $pattern = '/\b'.preg_quote($name, '/').'\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i';
+        if (1 !== preg_match($pattern, $block, $matches)) {
+            return null;
+        }
+
+        return '' !== ($matches[1] ?? '') ? $matches[1] : ($matches[2] ?? null);
+    }
+
+    private function extractInlineArgument(string $block, string $name): ?string
+    {
+        $pattern = '/\b'.preg_quote($name, '/').'\s*:\s*(?:"([^"]*)"|\'([^\']*)\')/i';
+        if (1 !== preg_match($pattern, $block, $matches)) {
+            return null;
+        }
+
+        return '' !== ($matches[1] ?? '') ? $matches[1] : ($matches[2] ?? null);
+    }
+}
