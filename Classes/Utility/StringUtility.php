@@ -39,4 +39,29 @@ final class StringUtility
             static fn (string $item): bool => '' !== $item,
         ));
     }
+
+    /**
+     * Convert a PascalCase or camelCase identifier to snake_case.
+     *
+     * `MyExt` -> `my_ext`, `myExt` -> `my_ext`, `my_ext` stays untouched.
+     */
+    public static function pascalToSnake(string $value): string
+    {
+        $snake = preg_replace('/(?<!^)[A-Z]/', '_$0', $value) ?? $value;
+
+        return strtolower($snake);
+    }
+
+    /**
+     * Return the 1-based line number for a byte offset inside the given content.
+     * Non-positive offsets resolve to line 1.
+     */
+    public static function lineFromByteOffset(string $content, int $offset): int
+    {
+        if ($offset <= 0) {
+            return 1;
+        }
+
+        return substr_count($content, "\n", 0, $offset) + 1;
+    }
 }

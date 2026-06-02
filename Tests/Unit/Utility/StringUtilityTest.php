@@ -51,4 +51,37 @@ final class StringUtilityTest extends TestCase
             StringUtility::splitCsv('Vendor\Foo, Vendor\Bar'),
         );
     }
+
+    public function testPascalToSnakeConvertsPascalCase(): void
+    {
+        self::assertSame('my_ext', StringUtility::pascalToSnake('MyExt'));
+        self::assertSame('indexed_search', StringUtility::pascalToSnake('IndexedSearch'));
+        self::assertSame('rte_ckeditor', StringUtility::pascalToSnake('RteCkeditor'));
+    }
+
+    public function testPascalToSnakeConvertsCamelCase(): void
+    {
+        self::assertSame('my_ext', StringUtility::pascalToSnake('myExt'));
+    }
+
+    public function testPascalToSnakeLeavesSnakeCaseUntouched(): void
+    {
+        self::assertSame('my_ext', StringUtility::pascalToSnake('my_ext'));
+        self::assertSame('felogin', StringUtility::pascalToSnake('felogin'));
+    }
+
+    public function testLineFromByteOffsetReturnsLineNumber(): void
+    {
+        $content = "first\nsecond\nthird";
+        self::assertSame(1, StringUtility::lineFromByteOffset($content, 0));
+        self::assertSame(1, StringUtility::lineFromByteOffset($content, 4));
+        self::assertSame(2, StringUtility::lineFromByteOffset($content, 6));   // start of "second"
+        self::assertSame(3, StringUtility::lineFromByteOffset($content, 13));  // start of "third"
+    }
+
+    public function testLineFromByteOffsetReturnsOneForNonPositiveOffset(): void
+    {
+        self::assertSame(1, StringUtility::lineFromByteOffset("a\nb", 0));
+        self::assertSame(1, StringUtility::lineFromByteOffset("a\nb", -1));
+    }
 }

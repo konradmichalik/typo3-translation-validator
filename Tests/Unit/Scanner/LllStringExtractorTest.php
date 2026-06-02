@@ -1,0 +1,311 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+
+use KonradMichalik\Typo3TranslationValidator\Scanner\LllStringExtractor;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * LllStringExtractorTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class LllStringExtractorTest extends TestCase
+{
+    public function testExtractsLllStringsFromPhpTokens(): void
+    {
+        $php = <<<'PHP'
+<?php
+return [
+    'title' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo',
+    'desc'  => 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:bar',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+
+        self::assertCount(2, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo', $found[0][0]);
+        self::assertSame(3, $found[0][1]);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:bar', $found[1][0]);
+        self::assertSame(4, $found[1][1]);
+    }
+
+    public function testIgnoresLllStringsInPhpComments(): void
+    {
+        $php = <<<'PHP'
+<?php
+// LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:in_line_comment
+/* LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:in_block_comment */
+return 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real';
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real', $found[0][0]);
+    }
+
+    public function testSkipsEmptyKeyAndPartialKeyArtifactsInPhp(): void
+    {
+        // String-concatenation produces literal prefixes ending in ':' or '.'
+        // that must NOT be reported as missing references with empty keys.
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+$base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:plugin.';
+$valid = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo';
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo', $found[0][0]);
+    }
+
+    public function testExtractsLllStringsFromYamlValues(): void
+    {
+        $yaml = <<<'YAML'
+widgets:
+  status:
+    title: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widgets.status.title'
+    description: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widgets.status.description'
+YAML;
+
+        $found = $this->toArray(LllStringExtractor::extractFromYaml($yaml));
+
+        self::assertCount(2, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widgets.status.title', $found[0][0]);
+        self::assertSame(3, $found[0][1]);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widgets.status.description', $found[1][0]);
+        self::assertSame(4, $found[1][1]);
+    }
+
+    public function testIgnoresLllStringsInYamlComments(): void
+    {
+        $yaml = <<<'YAML'
+# LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:commented_out
+widget:
+  title: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real'  # LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:trailing_comment
+YAML;
+
+        $found = $this->toArray(LllStringExtractor::extractFromYaml($yaml));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real', $found[0][0]);
+    }
+
+    public function testSkipsEmptyKeyArtifactsInYaml(): void
+    {
+        $yaml = <<<'YAML'
+prefix: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:'
+real:   'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key'
+YAML;
+
+        $found = $this->toArray(LllStringExtractor::extractFromYaml($yaml));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key', $found[0][0]);
+    }
+
+    public function testSkipsWholeFileReferenceWithoutKeySuffix(): void
+    {
+        // TYPO3 v14 backend modules use whole-file references for `labels`
+        // (e.g. mlang_* keys are loaded from the file). These have no `:key`
+        // suffix and must not be reported as missing references.
+        $php = <<<'PHP'
+<?php
+return [
+    'labels' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf',
+    'title'  => 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real', $found[0][0]);
+    }
+
+    public function testHandlesYamlWithoutQuotes(): void
+    {
+        $yaml = <<<'YAML'
+label: LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:unquoted
+YAML;
+
+        $found = $this->toArray(LllStringExtractor::extractFromYaml($yaml));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:unquoted', $found[0][0]);
+    }
+
+    public function testResolvesSimpleLlPrefixVariableConcat(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+return [
+    'ctrl' => [
+        'title' => $ll . 'tx_demo',
+        'descr' => $ll . 'tx_demo.descr',
+    ],
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)), 0);
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tx_demo',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tx_demo.descr',
+            ],
+            $keys,
+        );
+    }
+
+    public function testResolvesMultipleVariablesInSameFile(): void
+    {
+        $php = <<<'PHP'
+<?php
+$db = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+$mod = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:';
+return [
+    'title' => $db . 'one',
+    'label' => $mod . 'two',
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)), 0);
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:one',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:two',
+            ],
+            $keys,
+        );
+    }
+
+    public function testCollectsDirectLllLiteralsAlongsideConcats(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+return [
+    'a' => $ll . 'from_concat',
+    'b' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:direct',
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)), 0);
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:direct',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:from_concat',
+            ],
+            $keys,
+        );
+    }
+
+    public function testSkipsConcatWhenVariableIsReassigned(): void
+    {
+        // Multiple assignments mean we cannot statically determine which value
+        // applies at the use site — bail out for that variable.
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/other.xlf:';
+return ['x' => $ll . 'key'];
+PHP;
+
+        // Only the two literal prefixes are emitted (which then get filtered by the
+        // concat-artifact rule since they have no key after `.xlf:`).
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+    }
+
+    public function testSkipsConcatWhenVariableRhsIsNotLiteral(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = sprintf('LLL:EXT:%s/Resources/Private/Language/locallang.xlf:', 'my_ext');
+return ['x' => $ll . 'key'];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+    }
+
+    public function testSkipsConcatWhenAppendedKeyIsNotLiteral(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+return ['x' => $ll . $dynamic];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+    }
+
+    public function testStillFiltersConcatArtifactsAfterResolution(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+return [
+    'partial' => $ll . 'plugin.',
+    'real'    => $ll . 'real_key',
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)), 0);
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real_key'],
+            $keys,
+        );
+    }
+
+    public function testReportsLineNumberOfConcatExpressionNotAssignment(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+
+
+return [
+    'title' => $ll . 'tx_demo',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
+        self::assertCount(1, $found);
+        // Concat expression is on line 6 — line tracking should reflect the *use* site.
+        self::assertSame(6, $found[0][1]);
+    }
+
+    /**
+     * @param iterable<array{0: string, 1: int}> $iterable
+     *
+     * @return list<array{0: string, 1: int}>
+     */
+    private function toArray(iterable $iterable): array
+    {
+        $out = [];
+        foreach ($iterable as $item) {
+            $out[] = $item;
+        }
+
+        return $out;
+    }
+}

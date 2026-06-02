@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Resolver;
 
+use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
+
 use function sprintf;
 
 /**
@@ -37,23 +39,9 @@ final class ReferenceNormalizer
         }
 
         $extensionKey = null !== $extensionName && '' !== $extensionName
-            ? $this->camelToSnake($extensionName)
+            ? StringUtility::pascalToSnake($extensionName)
             : $currentExtensionKey;
 
         return sprintf('LLL:EXT:%s/%s:%s', $extensionKey, self::DEFAULT_LANGUAGE_FILE, $key);
-    }
-
-    /**
-     * `MyExt` -> `my_ext`, `myExt` -> `my_ext`, leaves `my_ext` untouched.
-     */
-    private function camelToSnake(string $name): string
-    {
-        if (false === strpbrk($name, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')) {
-            return $name;
-        }
-
-        $snake = preg_replace('/(?<!^)[A-Z]/', '_$0', $name);
-
-        return strtolower($snake ?? $name);
     }
 }
