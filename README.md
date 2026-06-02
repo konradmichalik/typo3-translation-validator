@@ -1,0 +1,114 @@
+<div align="center">
+
+![Extension icon](Resources/Public/Icons/Extension.png)
+
+# TYPO3 extension `translation_validator`
+
+[![Packagist Version](https://img.shields.io/packagist/v/konradmichalik/typo3-translation-validator?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
+[![CGL](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/cgl.yml?label=cgl&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/cgl.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/tests.yml?label=tests&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/tests.yml)
+[![License](https://poser.pugx.org/konradmichalik/typo3-translation-validator/license)](LICENSE.md)
+
+</div>
+
+Validates TYPO3 XLIFF translation files and detects orphan or missing
+translation keys — with TYPO3-native CLI ergonomics, CI-gate support, and
+file/line-level diagnostics for `<f:translate>`, TCA, and PHP code.
+
+> [!NOTE]
+> Built on top of [`move-elevator/composer-translation-validator`](https://move-elevator.github.io/composer-translation-validator/) — extends it with TYPO3 extension-key resolution, Fluid/TCA/PHP scanners for orphan detection, and out-of-the-box CI integration.
+
+## ✨ Features
+
+### `translations:validate` — translation file validation
+
+Wraps [11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) with TYPO3-native ergonomics:
+
+| Validator | Detects |
+|-----------|---------|
+| [Mismatch](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#mismatchvalidator) | Missing / extra keys between source and target |
+| [DuplicateKeys](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#duplicatekeysvalidator) | Duplicate `trans-unit` ids within a file |
+| [DuplicateValues](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#duplicatevaluesvalidator) | Identical translation text under different keys |
+| [EmptyValues](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#emptyvaluesvalidator) | Missing or whitespace-only translations |
+| [Encoding](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#encodingvalidator) | Non-UTF-8 / BOM issues |
+| [HtmlTag](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#htmltagvalidator) | Dropped or broken inline HTML |
+| [KeyCount](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keycountvalidator) | Excessive key count per file |
+| [KeyDepth](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keydepthvalidator) | Excessive nesting depth |
+| [KeyNamingConvention](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keynamingconventionvalidator) | Mixed `lowerCamelCase` / `snake_case` / dotted styles |
+| [PlaceholderConsistency](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#placeholderconsistencyvalidator) | Placeholder mismatch and renamed tokens |
+| [XliffSchema](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#xliffschemavalidator) | XLIFF DTD / schema violations |
+
+- Pass an **extension key** instead of an absolute path
+- `--all` validates every installed extension outside `vendor/typo3/*`
+- Output as `cli`, `json`, or `github` (GitHub Actions annotations)
+- CI gates: `--strict` / `--fail-on=warning|error` ([upstream](https://move-elevator.github.io/composer-translation-validator/configuration/schema.html#strict))
+- Per-extension [configuration](https://move-elevator.github.io/composer-translation-validator/configuration/) via `Configuration/TranslationValidator.yaml`
+
+### `translations:orphans` — orphan + missing-reference detection
+
+Bidirectional scan: compares XLIFF source keys against references collected by
+three scanners.
+
+| Direction | What it reports |
+|-----------|-----------------|
+| **Orphans** | Keys defined in XLIFF but never referenced anywhere |
+| **Missing references** | Code references to undefined keys — with **file and line** |
+
+- **Fluid** — `<f:translate>` (key, inline, implicit mode, `extensionName`, **TYPO3 v14 `domain` syntax**)
+- **TCA** — `Configuration/TCA/**/*.php` via PHP tokenizer
+- **PHP** — `LocalizationUtility::translate` + `->sL` via [`nikic/php-parser`](https://github.com/nikic/PHP-Parser) AST
+- CI gates via unified `--fail-on=orphan,missing,any`
+- `-v` adds per-extension and total timing stats
+- Suppression globs in `Configuration/TranslationValidator.yaml` silence false positives from dynamic key patterns
+
+## 🔥 Installation
+
+### Requirements
+
+| TYPO3       | PHP        |
+|-------------|------------|
+| 13.4 – 14.x | 8.2 – 8.5  |
+
+### Composer
+
+```bash
+composer require --dev konradmichalik/typo3-translation-validator
+```
+
+## 🚀 Quickstart
+
+```bash
+# Validate a single extension
+vendor/bin/typo3 translations:validate my_extension
+
+# Validate all your extensions (auto-discovers vendor from root composer.json)
+vendor/bin/typo3 translations:validate --all
+
+# Strict CI mode with GitHub Actions annotations
+vendor/bin/typo3 translations:validate my_extension --fail-on=warning --format=github
+
+# Detect orphan (unused) translation keys
+vendor/bin/typo3 translations:orphans my_extension
+
+# Bidirectional: also report references to undefined keys (with file/line)
+vendor/bin/typo3 translations:orphans my_extension --include-missing
+
+# CI gate: fail when any finding appears
+vendor/bin/typo3 translations:orphans my_extension --fail-on=any
+```
+
+> [!TIP]
+> `--include-missing` catches translation-key typos (`titel` instead of `title`)
+> in Fluid / TCA / PHP code before they reach production.
+
+## 📙 Documentation
+
+todo
+
+## 🧑‍💻 Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## ⭐ License
+
+[GNU General Public License 2.0 (or later)](LICENSE.md).
