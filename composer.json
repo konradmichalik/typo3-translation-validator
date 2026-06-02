@@ -64,7 +64,7 @@
 			"Package": {
 				"providesPackages": {}
 			},
-			"extension-key": "translation_validator",
+			"extension-key": "typo3_translation_validator",
 			"version": "0.1.0",
 			"web-dir": "public"
 		}

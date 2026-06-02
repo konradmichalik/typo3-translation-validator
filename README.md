@@ -2,7 +2,7 @@
 
 ![Extension icon](Resources/Public/Icons/Extension.png)
 
-# TYPO3 extension `translation_validator`
+# TYPO3 extension `typo3_translation_validator`
 
 [![Packagist Version](https://img.shields.io/packagist/v/konradmichalik/typo3-translation-validator?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
 [![CGL](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/cgl.yml?label=cgl&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/cgl.yml)

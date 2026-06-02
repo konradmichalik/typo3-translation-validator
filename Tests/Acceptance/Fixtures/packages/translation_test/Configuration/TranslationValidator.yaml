@@ -1,4 +1,4 @@
-# Per-extension override for translation_validator.
+# Per-extension override for typo3_translation_validator.
 # Picked up automatically by ConfigBridge when validating this extension.
 #
 # Keys mirror MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig.

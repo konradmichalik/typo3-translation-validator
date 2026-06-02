@@ -7,7 +7,7 @@ Translation Validator
 =====================
 
 :Extension key:
-    `translation_validator <https://extensions.typo3.org/extension/translation_validator>`__
+    `typo3_translation_validator <https://extensions.typo3.org/extension/typo3_translation_validator>`__
 
 :Package name:
     `konradmichalik/typo3-translation-validator <https://packagist.org/packages/konradmichalik/typo3-translation-validator>`__

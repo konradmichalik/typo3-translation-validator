@@ -191,7 +191,7 @@ Available keys:
     for the full list of per-validator options. The full upstream
     `configuration file reference
     <https://move-elevator.github.io/composer-translation-validator/configuration/config-file.html>`__
-    documents all available settings — note that ``translation_validator``
+    documents all available settings — note that ``typo3_translation_validator``
     only honours the subset listed on this page; ``paths``, ``format``,
     ``recursive`` and similar are derived from the TYPO3 extension context or
     CLI flags instead.

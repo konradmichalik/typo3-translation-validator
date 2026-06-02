@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "translation_validator" TYPO3 CMS extension.
+ * This file is part of the "typo3_translation_validator" TYPO3 CMS extension.
  *
  * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
  *
@@ -30,7 +30,7 @@ final class ExtensionConfigLoaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sandbox = sys_get_temp_dir().'/translation_validator_cfg_'.bin2hex(random_bytes(8));
+        $this->sandbox = sys_get_temp_dir().'/typo3_translation_validator_cfg_'.bin2hex(random_bytes(8));
         mkdir($this->sandbox.'/Configuration', 0777, true);
         $this->loader = new ExtensionConfigLoader();
     }

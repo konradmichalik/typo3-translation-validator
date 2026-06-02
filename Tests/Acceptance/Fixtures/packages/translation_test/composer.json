@@ -1,6 +1,6 @@
 {
 	"name": "test/translation-test",
-	"description": "Fixture extension with intentionally broken translations for local testing of translation_validator.",
+	"description": "Fixture extension with intentionally broken translations for local testing of typo3_translation_validator.",
 	"license": "GPL-2.0-or-later",
 	"type": "typo3-cms-extension",
 	"require": {

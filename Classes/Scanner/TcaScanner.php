@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "translation_validator" TYPO3 CMS extension.
+ * This file is part of the "typo3_translation_validator" TYPO3 CMS extension.
  *
  * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
  *

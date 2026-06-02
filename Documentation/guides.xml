@@ -5,7 +5,7 @@
         links-are-relative="true"
 >
     <extension class="\T3Docs\Typo3DocsTheme\DependencyInjection\Typo3DocsThemeExtension"
-            project-home="https://extensions.typo3.org/extension/translation_validator"
+            project-home="https://extensions.typo3.org/extension/typo3_translation_validator"
             project-repository="https://github.com/konradmichalik/typo3-translation-validator"
             project-issues="https://github.com/konradmichalik/typo3-translation-validator/issues"
             edit-on-github-branch="main"
