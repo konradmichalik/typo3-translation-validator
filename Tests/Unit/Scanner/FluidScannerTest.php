@@ -211,6 +211,34 @@ HTML);
         );
     }
 
+    public function testInlineSyntaxWithEscapedSingleQuotesIsResolved(): void
+    {
+        // Real-world calendarize pattern: `f:translate` nested inside a
+        // single-quoted Fluid string, requiring `\'…\'` escapes.
+        $this->writeTemplate('Partials/Date/Static.html', <<<'HTML'
+{index.startDate -> f:format.date(format: '{f:translate(key: \'dateFormat\')}')}
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:dateFormat'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testInlineSyntaxWithEscapedDoubleQuotesIsResolved(): void
+    {
+        // Mirror case: f:translate nested inside a double-quoted outer string
+        // where the key uses escaped double quotes.
+        $this->writeTemplate('Partials/Demo.html', <<<'HTML'
+{index.title -> f:format.crop(append: "{f:translate(key: \"truncate.suffix\")}")}
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:truncate.suffix'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
     public function testReportsCorrectFileAndLineForEachOccurrence(): void
     {
         $this->writeTemplate('Templates/Located.html', "<h1>\n    <f:translate key=\"welcome.title\" />\n</h1>\n<p>\n    {f:translate(key: 'welcome.subtitle')}\n</p>\n");

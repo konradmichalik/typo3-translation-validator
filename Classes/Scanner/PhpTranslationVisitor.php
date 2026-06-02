@@ -20,6 +20,8 @@ use PhpParser\Node\Expr\{MethodCall, StaticCall};
 use PhpParser\Node\Scalar\String_;
 use PhpParser\{Node, NodeVisitorAbstract};
 
+use function in_array;
+
 /**
  * PhpTranslationVisitor.
  *
@@ -31,10 +33,16 @@ final class PhpTranslationVisitor extends NodeVisitorAbstract
     /** @var list<ReferenceOccurrence> */
     private array $occurrences = [];
 
+    /**
+     * @param list<string> $helperMethods method names that resolve their first
+     *                                    string argument against the current
+     *                                    extension's default `locallang.xlf`
+     */
     public function __construct(
         private readonly ReferenceNormalizer $normalizer,
         private readonly string $extensionKey,
         private readonly string $relativePath,
+        private readonly array $helperMethods = [],
     ) {}
 
     public function enterNode(Node $node): ?int
@@ -59,43 +67,66 @@ final class PhpTranslationVisitor extends NodeVisitorAbstract
 
     private function handleStaticCall(StaticCall $node): void
     {
-        if (!$node->name instanceof Identifier || 'translate' !== $node->name->toString()) {
+        if (!$node->name instanceof Identifier || !$node->class instanceof Name) {
             return;
         }
-        if (!$node->class instanceof Name) {
+        $methodName = $node->name->toString();
+
+        if ('translate' === $methodName && $this->isLocalizationUtility($node->class->toString())) {
+            $key = $this->stringValueAt($node->args, 0);
+            if (null === $key) {
+                return;
+            }
+            $this->emitNormalized($node, $key, $this->stringValueAt($node->args, 1));
+
             return;
         }
 
-        $className = $node->class->toString();
-        if ('LocalizationUtility' !== $className && !str_ends_with($className, '\\LocalizationUtility')) {
+        if (in_array($methodName, $this->helperMethods, true)) {
+            $key = $this->stringValueAt($node->args, 0);
+            if (null !== $key) {
+                $this->emitNormalized($node, $key, null);
+            }
+        }
+    }
+
+    private function handleMethodCall(MethodCall $node): void
+    {
+        if (!$node->name instanceof Identifier) {
+            return;
+        }
+        $methodName = $node->name->toString();
+
+        if ('sL' === $methodName) {
+            $key = $this->stringValueAt($node->args, 0);
+            if (null === $key || !str_starts_with($key, 'LLL:EXT:')) {
+                return;
+            }
+            $this->occurrences[] = new ReferenceOccurrence($key, $this->relativePath, $node->getStartLine());
+
             return;
         }
 
-        $key = $this->stringValueAt($node->args, 0);
-        if (null === $key) {
-            return;
+        if (in_array($methodName, $this->helperMethods, true)) {
+            $key = $this->stringValueAt($node->args, 0);
+            if (null !== $key) {
+                $this->emitNormalized($node, $key, null);
+            }
         }
+    }
 
-        $extensionName = $this->stringValueAt($node->args, 1);
+    private function isLocalizationUtility(string $className): bool
+    {
+        return 'LocalizationUtility' === $className || str_ends_with($className, '\\LocalizationUtility');
+    }
+
+    private function emitNormalized(StaticCall|MethodCall $node, string $key, ?string $extensionName): void
+    {
         $this->occurrences[] = new ReferenceOccurrence(
             $this->normalizer->normalize($key, $extensionName, $this->extensionKey),
             $this->relativePath,
             $node->getStartLine(),
         );
-    }
-
-    private function handleMethodCall(MethodCall $node): void
-    {
-        if (!$node->name instanceof Identifier || 'sL' !== $node->name->toString()) {
-            return;
-        }
-
-        $key = $this->stringValueAt($node->args, 0);
-        if (null === $key || !str_starts_with($key, 'LLL:EXT:')) {
-            return;
-        }
-
-        $this->occurrences[] = new ReferenceOccurrence($key, $this->relativePath, $node->getStartLine());
     }
 
     /**

@@ -48,15 +48,31 @@ final readonly class ExtensionConfigLoader
      */
     public function loadSuppressions(string $extensionPath): array
     {
-        $patterns = $this->load($extensionPath)['suppressions'] ?? null;
-        if (!is_array($patterns)) {
+        return $this->loadStringList($extensionPath, 'suppressions');
+    }
+
+    /**
+     * @return list<string> method names PhpScanner should treat as translation helpers
+     */
+    public function loadTranslationHelperMethods(string $extensionPath): array
+    {
+        return $this->loadStringList($extensionPath, 'translationHelperMethods');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function loadStringList(string $extensionPath, string $key): array
+    {
+        $values = $this->load($extensionPath)[$key] ?? null;
+        if (!is_array($values)) {
             return [];
         }
 
         $result = [];
-        foreach ($patterns as $pattern) {
-            if (is_string($pattern) && '' !== $pattern) {
-                $result[] = $pattern;
+        foreach ($values as $value) {
+            if (is_string($value) && '' !== $value) {
+                $result[] = $value;
             }
         }
 

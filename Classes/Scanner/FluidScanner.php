@@ -15,6 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 
 /**
  * FluidScanner.
@@ -102,7 +103,7 @@ final class FluidScanner extends AbstractScanner
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, $this->offsetToLine($content, $offset));
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
             }
         }
     }
@@ -125,18 +126,9 @@ final class FluidScanner extends AbstractScanner
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, $this->offsetToLine($content, $offset));
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
             }
         }
-    }
-
-    private function offsetToLine(string $content, int $offset): int
-    {
-        if ($offset <= 0) {
-            return 1;
-        }
-
-        return substr_count($content, "\n", 0, $offset) + 1;
     }
 
     private function resolveReference(
@@ -179,6 +171,12 @@ final class FluidScanner extends AbstractScanner
 
     private function extractInlineArgument(string $block, string $name): ?string
     {
+        // Fluid inline expressions can be nested inside quoted strings, in
+        // which case the inner argument quotes are backslash-escaped — e.g.
+        // `format: '{f:translate(key: \'foo\')}'`. Normalise to plain quotes
+        // before matching so the regex below stays simple.
+        $block = strtr($block, ['\\\'' => "'", '\\"' => '"']);
+
         $pattern = '/\b'.preg_quote($name, '/').'\s*:\s*(?:"([^"]*)"|\'([^\']*)\')/i';
         if (1 !== preg_match($pattern, $block, $matches)) {
             return null;

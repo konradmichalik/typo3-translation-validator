@@ -15,7 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Scanner\PhpScanner;
+use KonradMichalik\Typo3TranslationValidator\Scanner\{AstTranslationExtractor, PhpScanner};
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -35,7 +35,7 @@ final class PhpScannerTest extends TestCase
     {
         $this->extPath = sys_get_temp_dir().'/translation-validator-php-'.bin2hex(random_bytes(8));
         mkdir($this->extPath.'/Classes/Service', 0o775, true);
-        $this->scanner = new PhpScanner(new ReferenceNormalizer());
+        $this->scanner = new PhpScanner(new AstTranslationExtractor(new ReferenceNormalizer()));
     }
 
     protected function tearDown(): void
@@ -212,6 +212,153 @@ PHP);
         );
     }
 
+    public function testIgnoresCustomTranslationHelperCallsWhenNotConfigured(): void
+    {
+        // Without configuration, a private $this->translate('key') helper must
+        // remain invisible to the scanner — backwards compatibility.
+        $this->writePhpFile('Classes/Service/Helper.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Helper {
+    public function run(): string {
+        return $this->translate('tooltip.enable', 'Enable');
+    }
+    private function translate(string $key, string $fallback): string { return $fallback; }
+}
+PHP);
+
+        self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
+    }
+
+    public function testCollectsCustomTranslationHelperCallsWhenConfigured(): void
+    {
+        $this->writeConfig("translationHelperMethods:\n  - translate\n");
+        $this->writePhpFile('Classes/Service/Helper.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Helper {
+    public function run(): string {
+        return $this->translate('tooltip.enable', 'Enable');
+    }
+    private function translate(string $key, string $fallback): string { return $fallback; }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:tooltip.enable'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testCollectsMultipleConfiguredHelperMethods(): void
+    {
+        $this->writeConfig("translationHelperMethods:\n  - translate\n  - translateLabel\n");
+        $this->writePhpFile('Classes/Service/Multi.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Multi {
+    public function run(): string {
+        $a = $this->translate('one', 'fallback');
+        $b = $this->translateLabel('two');
+        return $a.$b;
+    }
+    private function translate(string $key, string $fallback): string { return $fallback; }
+    private function translateLabel(string $key): string { return $key; }
+}
+PHP);
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:one',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:two',
+            ],
+            $keys,
+        );
+    }
+
+    public function testIgnoresStaticHelperCallsWhenNotConfigured(): void
+    {
+        $this->writePhpFile('Classes/Service/StaticHelper.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use My\Ext\Utility\TranslateUtility;
+final class StaticHelper {
+    public function run(): string {
+        return TranslateUtility::getLll('widget.title');
+    }
+}
+PHP);
+
+        self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
+    }
+
+    public function testCollectsStaticHelperCallsWhenConfigured(): void
+    {
+        $this->writeConfig("translationHelperMethods:\n  - getLll\n");
+        $this->writePhpFile('Classes/Service/StaticHelper.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use My\Ext\Utility\TranslateUtility;
+final class StaticHelper {
+    public function run(): string {
+        return TranslateUtility::getLll('widget.title');
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widget.title'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testStaticAndInstanceHelpersResolveSideBySide(): void
+    {
+        $this->writeConfig("translationHelperMethods:\n  - getLll\n  - translate\n");
+        $this->writePhpFile('Classes/Service/Mixed.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use My\Ext\Utility\TranslateUtility;
+final class Mixed {
+    public function run(): string {
+        $a = TranslateUtility::getLll('static.key');
+        $b = $this->translate('instance.key', 'fallback');
+        return $a.$b;
+    }
+    private function translate(string $key, string $fallback): string { return $fallback; }
+}
+PHP);
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:instance.key',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:static.key',
+            ],
+            $keys,
+        );
+    }
+
+    public function testSkipsDynamicKeysInCustomHelper(): void
+    {
+        $this->writeConfig("translationHelperMethods:\n  - translate\n");
+        $this->writePhpFile('Classes/Service/Dynamic.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Dynamic {
+    public function run(string $suffix): string {
+        return $this->translate('prefix.' . $suffix, 'fallback');
+    }
+    private function translate(string $key, string $fallback): string { return $fallback; }
+}
+PHP);
+
+        self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
+    }
+
     public function testReportsFileAndLineFromAstNode(): void
     {
         $this->writePhpFile('Classes/Service/Located.php', <<<'PHP'
@@ -240,6 +387,15 @@ PHP);
     private function keysOf(array $occurrences): array
     {
         return array_values(array_unique(array_map(static fn (ReferenceOccurrence $o) => $o->key, $occurrences)));
+    }
+
+    private function writeConfig(string $yaml): void
+    {
+        $configDir = $this->extPath.'/Configuration';
+        if (!is_dir($configDir)) {
+            mkdir($configDir, 0o775, true);
+        }
+        file_put_contents($configDir.'/TranslationValidator.yaml', $yaml);
     }
 
     private function writePhpFile(string $relativePath, string $content): void

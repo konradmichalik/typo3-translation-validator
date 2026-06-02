@@ -125,6 +125,58 @@ PHP);
         );
     }
 
+    public function testResolvesClassicLlPrefixedConcatPattern(): void
+    {
+        // The canonical TCA idiom: `$ll = 'LLL:…:'; … $ll . 'real.key'`
+        $this->writePhpFile('Configuration/TCA/tx_my_ext_demo.php', <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+return [
+    'ctrl' => [
+        'title' => $ll . 'tx_demo',
+        'descr' => $ll . 'tx_demo.descr',
+    ],
+];
+PHP);
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tx_demo',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tx_demo.descr',
+            ],
+            $keys,
+        );
+    }
+
+    public function testSkipsBareLlPrefixWithoutSubsequentConcat(): void
+    {
+        // A standalone prefix literal (no use site) is a concat-artefact and
+        // must not surface as a finding even though it starts with LLL:EXT:.
+        $this->writePhpFile('Configuration/TCA/tx_concat.php', <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+return [];
+PHP);
+
+        self::assertSame([], $this->scanner->scan('my_ext', $this->extPath));
+    }
+
+    public function testSkipsLllReferenceWithPartialKeySuffixEndingInDot(): void
+    {
+        $this->writePhpFile('Configuration/TCA/tx_partial.php', <<<'PHP'
+<?php
+foreach (['list', 'detail'] as $plugin) {
+    $title = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:plugin.' . $plugin . '.title';
+}
+PHP);
+
+        // The literal "...locallang_be.xlf:plugin." is also a partial key
+        // produced by concatenation — skip it.
+        self::assertSame([], $this->scanner->scan('my_ext', $this->extPath));
+    }
+
     public function testKeepsAllOccurrencesAcrossMultipleFiles(): void
     {
         $this->writePhpFile('Configuration/TCA/Overrides/file_a.php', <<<'PHP'

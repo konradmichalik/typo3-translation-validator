@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Scanner;
+
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use Symfony\Component\Finder\Finder;
+
+/**
+ * ConfigurationScanner.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class ConfigurationScanner extends AbstractScanner
+{
+    private const CONFIGURATION_DIR = 'Configuration';
+    private const EXCLUDED_DIRS = ['TCA'];
+    private const ROOT_PHP_FILES = ['ext_localconf.php', 'ext_tables.php'];
+
+    public function __construct(
+        private readonly AstTranslationExtractor $astExtractor,
+        private readonly ExtensionConfigLoader $configLoader = new ExtensionConfigLoader(),
+    ) {}
+
+    public function scan(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $helperMethods = $this->configLoader->loadTranslationHelperMethods($extensionPath);
+
+        $occurrences = [];
+        foreach ($this->collectFiles($extensionRoot) as $absolutePath) {
+            foreach ($this->scanFile($absolutePath, $extensionRoot, $extensionKey, $helperMethods) as $occurrence) {
+                $occurrences[] = $occurrence;
+            }
+        }
+
+        return $occurrences;
+    }
+
+    /**
+     * @param list<string> $helperMethods
+     *
+     * @return iterable<ReferenceOccurrence>
+     */
+    private function scanFile(string $absolutePath, string $extensionRoot, string $extensionKey, array $helperMethods): iterable
+    {
+        $content = @file_get_contents($absolutePath);
+        if (false === $content) {
+            return;
+        }
+
+        $relativePath = $this->relativePath($extensionRoot, $absolutePath);
+
+        if (str_ends_with($absolutePath, '.yaml') || str_ends_with($absolutePath, '.yml')) {
+            foreach (LllStringExtractor::extractFromYaml($content) as [$key, $line]) {
+                yield new ReferenceOccurrence($key, $relativePath, $line);
+            }
+
+            return;
+        }
+
+        // PHP path: direct LLL literals via tokenizer (covers array configs
+        // like Backend/Modules.php) plus AST-based detection for translation
+        // helpers like `TranslateUtility::getLll('key')` when configured.
+        foreach (LllStringExtractor::extractFromPhp($content) as [$key, $line]) {
+            yield new ReferenceOccurrence($key, $relativePath, $line);
+        }
+        if ([] !== $helperMethods) {
+            yield from $this->astExtractor->extract($content, $absolutePath, $extensionKey, $relativePath, $helperMethods);
+        }
+    }
+
+    /**
+     * @return iterable<string> absolute file paths
+     */
+    private function collectFiles(string $extensionRoot): iterable
+    {
+        $configDir = $extensionRoot.'/'.self::CONFIGURATION_DIR;
+        if (is_dir($configDir)) {
+            $finder = (new Finder())
+                ->files()
+                ->in($configDir)
+                ->exclude(self::EXCLUDED_DIRS)
+                ->ignoreDotFiles(true)
+                ->ignoreVCS(true)
+                ->name(['*.php', '*.yaml', '*.yml']);
+
+            foreach ($finder as $file) {
+                yield $file->getRealPath();
+            }
+        }
+
+        foreach (self::ROOT_PHP_FILES as $name) {
+            $path = $extensionRoot.'/'.$name;
+            if (is_file($path)) {
+                yield $path;
+            }
+        }
+    }
+}
