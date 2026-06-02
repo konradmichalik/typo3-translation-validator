@@ -13,14 +13,12 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator;
 
-
 /**
  * Configuration.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-
 final class Configuration
 {
     public const EXT_KEY = 'translation_validator';

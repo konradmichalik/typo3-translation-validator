@@ -15,14 +15,12 @@ namespace Test\TranslationTest\Service;
 
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 
-
 /**
  * DemoService.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-
 final class DemoService
 {
     public function greet(): ?string

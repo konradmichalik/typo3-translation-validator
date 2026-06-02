@@ -15,14 +15,12 @@ namespace Test\TranslationTest\Service;
 
 use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
 
-
 /**
  * MissingService.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-
 final class MissingService
 {
     public function typoInShortFormCall(): ?string

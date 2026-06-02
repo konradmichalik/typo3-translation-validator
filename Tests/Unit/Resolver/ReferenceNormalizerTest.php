@@ -16,14 +16,12 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Resolver;
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
 use PHPUnit\Framework\TestCase;
 
-
 /**
  * ReferenceNormalizerTest.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-
 final class ReferenceNormalizerTest extends TestCase
 {
     private ReferenceNormalizer $normalizer;

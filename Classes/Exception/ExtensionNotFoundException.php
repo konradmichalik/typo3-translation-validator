@@ -15,12 +15,10 @@ namespace KonradMichalik\Typo3TranslationValidator\Exception;
 
 use RuntimeException;
 
-
 /**
  * ExtensionNotFoundException.
  *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-
 final class ExtensionNotFoundException extends RuntimeException {}
