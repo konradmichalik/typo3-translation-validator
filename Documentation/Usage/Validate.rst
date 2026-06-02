@@ -13,6 +13,12 @@ Validates translation files of one or more TYPO3 extensions using the
 underlying `composer-translation-validator <https://github.com/move-elevator/composer-translation-validator>`__
 validators (mismatches, duplicate keys, schema, encoding, placeholders, etc.).
 
+..  figure:: /Images/command-validate.png
+    :alt: Example output of translations:validate
+    :align: center
+
+    Example output of ``translations:validate``.
+
 ..  contents::
     :local:
     :depth: 2

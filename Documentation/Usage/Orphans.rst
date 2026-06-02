@@ -25,6 +25,12 @@ source files; filenames prefixed with a BCP-47 language tag
 ``zh-Hant.locallang.xlf``, etc.) are treated as translation variants and
 skipped, because they inherit the source key set.
 
+..  figure:: /Images/command-orphan.png
+    :alt: Example output of translations:orphans
+    :align: center
+
+    Example output of ``translations:orphans`` with ``--include-missing``.
+
 ..  contents::
     :local:
     :depth: 2
