@@ -44,7 +44,7 @@ Wraps [11 upstream validators](https://move-elevator.github.io/composer-translat
 - `--vendor=…` discovers every extension owned by the listed vendors
 - Output as `cli`, `json`, or `github` (GitHub Actions annotations)
 - CI gates: `--strict` / `--fail-on=warning|error` ([upstream](https://move-elevator.github.io/composer-translation-validator/configuration/schema.html#strict))
-- Per-extension [configuration](https://move-elevator.github.io/composer-translation-validator/configuration/) via `Configuration/TranslationValidator.yaml`
+- Per-extension YAML [configuration](Documentation/Configuration/Index.rst) at `Configuration/TranslationValidator.yaml`
 
 ### `translations:orphans` — orphan + missing-reference detection
 
@@ -63,7 +63,7 @@ three scanners.
 - **PHP** — `LocalizationUtility::translate` + `->sL` via [`nikic/php-parser`](https://github.com/nikic/PHP-Parser) AST
 - CI gates via unified `--fail-on=orphan,missing,any`
 - `-v` adds per-extension and total timing stats
-- Suppression globs in `Configuration/TranslationValidator.yaml` silence false positives from dynamic key patterns
+- [Suppression globs](Documentation/Configuration/Index.rst) in `Configuration/TranslationValidator.yaml` silence false positives from dynamic key patterns
 
 ## 🔥 Installation
 
@@ -109,7 +109,21 @@ vendor/bin/typo3 translations:orphans my_extension --fail-on=any
 
 ## 📙 Documentation
 
-todo
+| Topic | Location |
+|-------|----------|
+| Introduction & concepts            | [`Documentation/Introduction/Index.rst`](Documentation/Introduction/Index.rst) |
+| `translations:validate` reference  | [`Documentation/Usage/Validate.rst`](Documentation/Usage/Validate.rst) |
+| `translations:orphans` reference   | [`Documentation/Usage/Orphans.rst`](Documentation/Usage/Orphans.rst) |
+| Per-extension configuration        | [`Documentation/Configuration/Index.rst`](Documentation/Configuration/Index.rst) |
+| Validators (this extension)        | [`Documentation/Reference/Validators.rst`](Documentation/Reference/Validators.rst) · [upstream](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) |
+| Scanners                           | [`Documentation/Reference/Scanners.rst`](Documentation/Reference/Scanners.rst) |
+| Upstream getting started           | [composer-translation-validator docs](https://move-elevator.github.io/composer-translation-validator/getting-started/) |
+| Upstream configuration schema      | [upstream](https://move-elevator.github.io/composer-translation-validator/configuration/) |
+| Local development                  | [`DEVELOPMENT.md`](DEVELOPMENT.md) |
+
+> [!NOTE]
+> Will be published on [docs.typo3.org](https://docs.typo3.org/) after the
+> first stable release.
 
 ## 🧑‍💻 Contributing
 
