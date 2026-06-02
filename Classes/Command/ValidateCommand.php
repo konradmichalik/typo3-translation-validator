@@ -46,13 +46,11 @@ final class ValidateCommand extends Command
         $this
             ->setDescription('Validate translation files of one or more TYPO3 extensions.')
             ->addArgument(
-                'extension',
-                InputArgument::OPTIONAL,
-                'Extension key to validate (omit when using --all or --include).',
+                'extensions',
+                InputArgument::IS_ARRAY | InputArgument::OPTIONAL,
+                'One or more extension keys to validate (omit when using --vendor).',
             )
-            ->addOption('all', null, InputOption::VALUE_NONE, 'Validate all own extensions (outside vendor/typo3/*).')
-            ->addOption('vendor', null, InputOption::VALUE_REQUIRED, 'Comma-separated vendor filter for --all.')
-            ->addOption('include', null, InputOption::VALUE_REQUIRED, 'Explicit comma-separated extension list.')
+            ->addOption('vendor', null, InputOption::VALUE_REQUIRED, 'Discover all extensions under the given vendor(s) (comma-separated).')
             ->addOption('strict', null, InputOption::VALUE_NONE, 'Treat warnings as errors.')
             ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: cli, json or github.', 'cli')
             ->addOption('fail-on', null, InputOption::VALUE_REQUIRED, 'Fail level: error or warning.', 'error')
@@ -61,8 +59,8 @@ final class ValidateCommand extends Command
             ->addOption('exclude', 'e', InputOption::VALUE_REQUIRED, 'Exclude files matching glob patterns (comma-separated, e.g. "**/backup/**,**/*.bak").')
             ->addOption('recursive', 'r', InputOption::VALUE_NONE, 'Search recursively in language directories.')
             ->addUsage('my_extension')
-            ->addUsage('--all')
-            ->addUsage('--all --vendor=acme,konradmichalik')
+            ->addUsage('ext_a ext_b ext_c')
+            ->addUsage('--vendor=acme,konradmichalik')
             ->addUsage('my_extension --strict --format=github')
             ->addUsage('my_extension --fail-on=warning');
     }
@@ -70,7 +68,7 @@ final class ValidateCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->title('Translation Validation');
+        $io->title('Translation Validator — Validation');
         $logger = new ConsoleLogger($output);
 
         $extensions = $this->targetSelector->select($input, $io);
@@ -78,8 +76,6 @@ final class ValidateCommand extends Command
             return Command::FAILURE;
         }
         if ([] === $extensions) {
-            $io->warning('No extensions to validate.');
-
             return Command::SUCCESS;
         }
 

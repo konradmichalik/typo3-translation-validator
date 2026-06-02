@@ -17,7 +17,9 @@ use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+use function is_array;
 use function is_string;
+use function sprintf;
 
 /**
  * ExtensionTargetSelector.
@@ -35,56 +37,57 @@ final readonly class ExtensionTargetSelector
      * Resolves the list of extension keys a command should operate on.
      *
      * Returns `null` on a configuration error (already reported through `$io`)
-     * and an empty list when discovery yielded no candidates (caller decides
-     * whether that's success or a warning).
+     * and an empty list when discovery yielded no candidates.
      *
      * @return list<string>|null
      */
     public function select(InputInterface $input, SymfonyStyle $io): ?array
     {
-        $extension = $input->getArgument('extension');
-        $all = (bool) $input->getOption('all');
-        $include = (string) ($input->getOption('include') ?? '');
+        $extensions = $this->normalizeArgument($input->getArgument('extensions'));
+        $vendor = (string) ($input->getOption('vendor') ?? '');
 
-        if ($all && null !== $extension) {
-            $io->error('Cannot combine the "extension" argument with --all.');
-
-            return null;
-        }
-
-        if ('' !== $include) {
-            return StringUtility::splitCsv($include);
-        }
-
-        if ($all) {
-            $extensions = array_keys($this->discovery->findOwnExtensions(
-                $this->resolveVendorFilter((string) ($input->getOption('vendor') ?? '')),
-            ));
-            sort($extensions);
-
-            return $extensions;
-        }
-
-        if (!is_string($extension) || '' === $extension) {
-            $io->error('No extension specified. Pass an extension key, use --all or --include.');
+        if ([] !== $extensions && '' !== $vendor) {
+            $io->error('Cannot combine extension keys with --vendor. Use one or the other.');
 
             return null;
         }
 
-        return [$extension];
+        if ('' !== $vendor) {
+            $found = array_keys($this->discovery->findOwnExtensions(StringUtility::splitCsv($vendor)));
+            sort($found);
+
+            if ([] === $found) {
+                $io->warning(sprintf('No extensions found for vendor filter "%s".', $vendor));
+            }
+
+            return $found;
+        }
+
+        if ([] === $extensions) {
+            $io->error('No extension specified. Pass one or more extension keys, or use --vendor=…');
+
+            return null;
+        }
+
+        return $extensions;
     }
 
     /**
      * @return list<string>
      */
-    private function resolveVendorFilter(string $vendor): array
+    private function normalizeArgument(mixed $value): array
     {
-        if ('' !== $vendor) {
-            return StringUtility::splitCsv($vendor);
+        if (!is_array($value)) {
+            return [];
         }
 
-        $detected = $this->discovery->detectDefaultVendor();
+        $result = [];
+        foreach ($value as $item) {
+            if (is_string($item) && '' !== $item) {
+                $result[] = $item;
+            }
+        }
 
-        return null !== $detected ? [$detected] : [];
+        return $result;
     }
 }

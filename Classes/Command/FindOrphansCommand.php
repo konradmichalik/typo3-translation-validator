@@ -55,13 +55,11 @@ final class FindOrphansCommand extends Command
         $this
             ->setDescription('Detect orphan (unused) translation keys in TYPO3 extensions.')
             ->addArgument(
-                'extension',
-                InputArgument::OPTIONAL,
-                'Extension key to scan (omit when using --all or --include).',
+                'extensions',
+                InputArgument::IS_ARRAY | InputArgument::OPTIONAL,
+                'One or more extension keys to scan (omit when using --vendor).',
             )
-            ->addOption('all', null, InputOption::VALUE_NONE, 'Scan all own extensions (outside vendor/typo3/*).')
-            ->addOption('vendor', null, InputOption::VALUE_REQUIRED, 'Comma-separated vendor filter for --all.')
-            ->addOption('include', null, InputOption::VALUE_REQUIRED, 'Explicit comma-separated extension list.')
+            ->addOption('vendor', null, InputOption::VALUE_REQUIRED, 'Discover all extensions under the given vendor(s) (comma-separated).')
             ->addOption('include-missing', null, InputOption::VALUE_NONE, 'Also report references (Fluid/TCA/PHP) that point to undefined translation keys.')
             ->addOption('format', 'f', InputOption::VALUE_REQUIRED, 'Output format: cli, json or github.', 'cli')
             ->addOption(
@@ -72,7 +70,8 @@ final class FindOrphansCommand extends Command
                 .'Including "missing" implies --include-missing.',
             )
             ->addUsage('my_extension')
-            ->addUsage('--all --vendor=acme')
+            ->addUsage('ext_a ext_b ext_c')
+            ->addUsage('--vendor=acme')
             ->addUsage('my_extension --include-missing')
             ->addUsage('my_extension --fail-on=orphan')
             ->addUsage('my_extension --fail-on=any')
@@ -89,7 +88,7 @@ final class FindOrphansCommand extends Command
             return Command::FAILURE;
         }
 
-        $extensions = $this->resolveExtensions($input, $io, $format);
+        $extensions = $this->targetSelector->select($input, $io);
         if (null === $extensions) {
             return Command::FAILURE;
         }
@@ -164,26 +163,10 @@ final class FindOrphansCommand extends Command
         }
 
         if (FormatType::CLI === $format) {
-            $io->title('Orphan Detection');
+            $io->title('Translation Validator — Orphan Detection');
         }
 
         return $format;
-    }
-
-    /**
-     * @return list<string>|null null = configuration error, [] = no extensions matched (success)
-     */
-    private function resolveExtensions(InputInterface $input, SymfonyStyle $io, FormatType $format): ?array
-    {
-        $extensions = $this->targetSelector->select($input, $io);
-        if (null === $extensions) {
-            return null;
-        }
-        if ([] === $extensions && FormatType::CLI === $format) {
-            $io->warning('No extensions to scan.');
-        }
-
-        return $extensions;
     }
 
     private function createRenderer(

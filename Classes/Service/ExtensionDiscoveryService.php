@@ -13,11 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
-use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Package\PackageManager;
-
-use function is_array;
-use function is_string;
 
 /**
  * ExtensionDiscoveryService.
@@ -32,7 +28,7 @@ final readonly class ExtensionDiscoveryService
     ) {}
 
     /**
-     * @param list<string> $vendorFilter empty = all extensions outside vendor/typo3/*
+     * @param list<string> $vendorFilter empty = no vendor filter (used by tests)
      *
      * @return array<string, string> extKey => absolute path
      */
@@ -54,25 +50,6 @@ final readonly class ExtensionDiscoveryService
         }
 
         return $result;
-    }
-
-    public function detectDefaultVendor(): ?string
-    {
-        $rootComposer = Environment::getProjectPath().'/composer.json';
-        if (!is_file($rootComposer)) {
-            return null;
-        }
-
-        $data = json_decode((string) file_get_contents($rootComposer), true);
-        if (!is_array($data)) {
-            return null;
-        }
-
-        $name = $data['name'] ?? null;
-
-        return is_string($name) && str_contains($name, '/')
-            ? explode('/', $name, 2)[0]
-            : null;
     }
 
     private function isTypo3Core(string $path): bool
