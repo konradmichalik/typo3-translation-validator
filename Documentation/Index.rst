@@ -46,6 +46,14 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
     :gap: 4
     :card-height: 100
 
+    ..  card::  Introduction
+
+        High-level overview: what the extension does, why a TYPO3-specific
+        wrapper, and when to use which command.
+
+        ..  card-footer::   :ref:`Start here <introduction>`
+            :button-style: btn btn-secondary stretched-link
+
     ..  card::  Installation
 
         Install the extension via Composer and learn which TYPO3 and PHP versions are supported.
@@ -96,6 +104,7 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
 ..  toctree::
     :hidden:
 
+    Introduction/Index
     Installation/Index
     Usage/Index
     Reference/Index
