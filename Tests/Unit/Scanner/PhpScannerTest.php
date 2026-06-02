@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+
+use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Scanner\PhpScanner;
+use PHPUnit\Framework\TestCase;
+
+use function dirname;
+
+/**
+ * PhpScannerTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class PhpScannerTest extends TestCase
+{
+    private string $extPath;
+    private PhpScanner $scanner;
+
+    protected function setUp(): void
+    {
+        $this->extPath = sys_get_temp_dir().'/translation-validator-php-'.bin2hex(random_bytes(8));
+        mkdir($this->extPath.'/Classes/Service', 0o775, true);
+        $this->scanner = new PhpScanner(new ReferenceNormalizer());
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDirectory($this->extPath);
+    }
+
+    public function testReturnsEmptyListWhenClassesDirectoryIsMissing(): void
+    {
+        $bare = sys_get_temp_dir().'/translation-validator-php-bare-'.bin2hex(random_bytes(8));
+        mkdir($bare, 0o775, true);
+
+        try {
+            self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $bare)));
+        } finally {
+            rmdir($bare);
+        }
+    }
+
+    public function testCollectsLocalizationUtilityShortFormCalls(): void
+    {
+        $this->writePhpFile('Classes/Service/Demo.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class Demo {
+    public function run(): ?string {
+        return LocalizationUtility::translate('greeting.hello', 'other_ext');
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:other_ext/Resources/Private/Language/locallang.xlf:greeting.hello'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testCollectsFullyQualifiedLocalizationUtilityCalls(): void
+    {
+        $this->writePhpFile('Classes/Service/FullyQualified.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class FullyQualified {
+    public function run(): ?string {
+        return \TYPO3\CMS\Extbase\Utility\LocalizationUtility::translate('error.required', 'my_ext');
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:error.required'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testCollectsSingleArgLllStringFromLocalizationUtility(): void
+    {
+        $this->writePhpFile('Classes/Service/SingleArg.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class SingleArg {
+    public function run(): ?string {
+        return LocalizationUtility::translate(
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang_orphans.xlf:referenced.php.greeting',
+        );
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_orphans.xlf:referenced.php.greeting'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testCollectsLanguageServiceSlCalls(): void
+    {
+        $this->writePhpFile('Classes/Service/Backend.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Backend {
+    public function label(): string {
+        return $GLOBALS['LANG']->sL('LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:module.title');
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:module.title'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testSkipsSlCallsThatAreNotLllReferences(): void
+    {
+        $this->writePhpFile('Classes/Service/NonLll.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class NonLll {
+    public function transform(string $s): string {
+        // Not a translation lookup — sL() can also be used for plain text in some custom code paths.
+        return $GLOBALS['LANG']->sL('plain.text.value');
+    }
+}
+PHP);
+
+        self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
+    }
+
+    public function testSkipsDynamicallyConstructedKeys(): void
+    {
+        $this->writePhpFile('Classes/Service/Dynamic.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class Dynamic {
+    public function run(string $code): ?string {
+        $a = LocalizationUtility::translate('error.' . $code, 'my_ext');
+        $b = LocalizationUtility::translate($code, 'my_ext');
+        return $a ?? $b;
+    }
+}
+PHP);
+
+        self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
+    }
+
+    public function testIgnoresLllStringsInsideCommentsAndStrings(): void
+    {
+        $this->writePhpFile('Classes/Service/CommentNoise.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+
+/**
+ * Reference in docblock: LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:in.docblock
+ */
+final class CommentNoise {
+    public function run(): ?string {
+        // LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:in.line_comment
+        $loose = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:loose.string';
+        return LocalizationUtility::translate('actual.call', 'my_ext');
+    }
+}
+PHP);
+
+        // Loose string literals are intentionally not detected — only explicit
+        // translation-function calls. The docblock and line comment must never appear.
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:actual.call'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testHandlesUnparseablePhpFilesGracefully(): void
+    {
+        $this->writePhpFile('Classes/Service/Broken.php', '<?php this is not valid php');
+        $this->writePhpFile('Classes/Service/Valid.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class Valid {
+    public function run(): ?string {
+        return LocalizationUtility::translate('valid', 'my_ext');
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:valid'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testReportsFileAndLineFromAstNode(): void
+    {
+        $this->writePhpFile('Classes/Service/Located.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class Located {
+    public function run(): ?string {
+        return LocalizationUtility::translate('greeting', 'my_ext');
+    }
+}
+PHP);
+
+        $occurrences = $this->scanner->scan('my_ext', $this->extPath);
+
+        self::assertCount(1, $occurrences);
+        self::assertSame('Classes/Service/Located.php', $occurrences[0]->file);
+        self::assertSame(6, $occurrences[0]->line);
+    }
+
+    /**
+     * @param list<ReferenceOccurrence> $occurrences
+     *
+     * @return list<string>
+     */
+    private function keysOf(array $occurrences): array
+    {
+        return array_values(array_unique(array_map(static fn (ReferenceOccurrence $o) => $o->key, $occurrences)));
+    }
+
+    private function writePhpFile(string $relativePath, string $content): void
+    {
+        $absolute = $this->extPath.'/'.$relativePath;
+        $dir = dirname($absolute);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0o775, true);
+        }
+        file_put_contents($absolute, $content);
+    }
+
+    private function removeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+
+        $items = scandir($path);
+        if (false === $items) {
+            return;
+        }
+
+        foreach ($items as $item) {
+            if ('.' === $item || '..' === $item) {
+                continue;
+            }
+
+            $full = $path.'/'.$item;
+            if (is_dir($full)) {
+                $this->removeDirectory($full);
+            } else {
+                unlink($full);
+            }
+        }
+
+        rmdir($path);
+    }
+}

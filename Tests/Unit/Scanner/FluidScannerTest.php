@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+
+use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Scanner\FluidScanner;
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use PHPUnit\Framework\TestCase;
+
+use function dirname;
+
+/**
+ * FluidScannerTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class FluidScannerTest extends TestCase
+{
+    private string $extPath;
+    private FluidScanner $scanner;
+
+    protected function setUp(): void
+    {
+        $this->extPath = sys_get_temp_dir().'/translation-validator-fluid-'.bin2hex(random_bytes(8));
+        mkdir($this->extPath.'/Resources/Private/Templates', 0o775, true);
+        $this->scanner = new FluidScanner(
+            new ReferenceNormalizer(),
+            new DomainResolver(new ExtensionConfigLoader()),
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeDirectory($this->extPath);
+    }
+
+    public function testReturnsEmptyListWhenTemplateRootIsMissing(): void
+    {
+        $bare = sys_get_temp_dir().'/translation-validator-fluid-bare-'.bin2hex(random_bytes(8));
+        mkdir($bare, 0o775, true);
+
+        try {
+            self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $bare)));
+        } finally {
+            rmdir($bare);
+        }
+    }
+
+    public function testCollectsFullLllReferencesFromAttributeAndInlineSyntax(): void
+    {
+        $this->writeTemplate('Templates/Demo.html', <<<'HTML'
+<h1><f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:welcome.title" /></h1>
+<p>{f:translate(key: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:welcome.subtitle')}</p>
+HTML);
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:welcome.subtitle',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:welcome.title',
+            ],
+            $keys,
+        );
+    }
+
+    public function testImplicitModeResolvesAgainstScannedExtension(): void
+    {
+        $this->writeTemplate('Templates/Implicit.html', <<<'HTML'
+<f:translate key="button.submit" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:button.submit'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testExtensionNameAttributeOverridesAndIsConvertedToSnakeCase(): void
+    {
+        $this->writeTemplate('Templates/External.html', <<<'HTML'
+<f:translate key="error.required" extensionName="OtherExtension" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:other_extension/Resources/Private/Language/locallang.xlf:error.required'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testIdAttributeIsTreatedAsAliasForKey(): void
+    {
+        $this->writeTemplate('Templates/IdAlias.html', <<<'HTML'
+<f:translate id="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:via.id" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:via.id'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testVariableKeysAreSkipped(): void
+    {
+        $this->writeTemplate('Templates/Dynamic.html', <<<'HTML'
+<f:translate key="{dynamicKey}" />
+<f:translate key="prefix.{type}" />
+HTML);
+
+        self::assertSame([], $this->scanner->scan('my_ext', $this->extPath));
+    }
+
+    public function testCommentsAndCdataAreStripped(): void
+    {
+        $this->writeTemplate('Templates/Commented.html', <<<'HTML'
+<f:comment>
+    <f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:inside.fluid_comment" />
+</f:comment>
+<!--
+    <f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:inside.html_comment" />
+-->
+<![CDATA[
+    <f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:inside.cdata" />
+]]>
+<f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testCustomNamespacePrefixIsRecognised(): void
+    {
+        $this->writeTemplate('Templates/Custom.html', <<<'HTML'
+<my:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:custom.ns" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:custom.ns'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testV14DomainAttributeResolvesToLocallangPrefixFile(): void
+    {
+        $this->writeTemplate('Templates/Domain.html', <<<'HTML'
+<f:translate domain="my_ext.messages" key="greeting" />
+HTML);
+
+        // Default scheme = locallang_prefix → "messages" maps to locallang_messages.xlf.
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_messages.xlf:greeting'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testV14DomainShortFormInKeyAlsoResolves(): void
+    {
+        $this->writeTemplate('Templates/DomainShort.html', <<<'HTML'
+<f:translate key="my_ext.messages:hello" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_messages.xlf:hello'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testV14DomainInlineFormAlsoResolves(): void
+    {
+        $this->writeTemplate('Templates/DomainInline.html', <<<'HTML'
+<p>{f:translate(domain: 'my_ext.toolbar', key: 'save')}</p>
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_toolbar.xlf:save'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testV14DomainHonoursDirectSchemeFromPerExtensionConfig(): void
+    {
+        mkdir($this->extPath.'/Configuration', 0o775, true);
+        file_put_contents(
+            $this->extPath.'/Configuration/TranslationValidator.yaml',
+            "domainNamingScheme: direct\n",
+        );
+        $this->writeTemplate('Templates/Domain.html', <<<'HTML'
+<f:translate domain="my_ext.messages" key="greeting" />
+HTML);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/messages.xlf:greeting'],
+            $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testReportsCorrectFileAndLineForEachOccurrence(): void
+    {
+        $this->writeTemplate('Templates/Located.html', "<h1>\n    <f:translate key=\"welcome.title\" />\n</h1>\n<p>\n    {f:translate(key: 'welcome.subtitle')}\n</p>\n");
+
+        $occurrences = $this->scanner->scan('my_ext', $this->extPath);
+
+        self::assertCount(2, $occurrences);
+        self::assertSame('Resources/Private/Templates/Located.html', $occurrences[0]->file);
+        self::assertSame(2, $occurrences[0]->line);
+        self::assertSame('Resources/Private/Templates/Located.html', $occurrences[1]->file);
+        self::assertSame(5, $occurrences[1]->line);
+    }
+
+    /**
+     * @param list<ReferenceOccurrence> $occurrences
+     *
+     * @return list<string>
+     */
+    private function keysOf(array $occurrences): array
+    {
+        return array_values(array_unique(array_map(static fn (ReferenceOccurrence $o) => $o->key, $occurrences)));
+    }
+
+    private function writeTemplate(string $relativePath, string $content): void
+    {
+        $absolute = $this->extPath.'/Resources/Private/'.$relativePath;
+        $dir = dirname($absolute);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0o775, true);
+        }
+        file_put_contents($absolute, $content);
+    }
+
+    private function removeDirectory(string $path): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+
+        $items = scandir($path);
+        if (false === $items) {
+            return;
+        }
+
+        foreach ($items as $item) {
+            if ('.' === $item || '..' === $item) {
+                continue;
+            }
+
+            $full = $path.'/'.$item;
+            if (is_dir($full)) {
+                $this->removeDirectory($full);
+            } else {
+                unlink($full);
+            }
+        }
+
+        rmdir($path);
+    }
+}
