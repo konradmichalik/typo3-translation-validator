@@ -1,0 +1,27 @@
+#!/bin/bash
+set -eo pipefail
+
+. .ddev/.setup/scripts/utils.sh
+
+# Prepare environment + create symlinks + create base composer.json,
+# but defer install_composer_packages so we can allow the
+# move-elevator/composer-translation-validator composer plugin first.
+export VERSION=13
+message magenta "Install TYPO3 $VERSION"
+_progress " ├─ Prepare environment"
+  export BASE_PATH="/var/www/html/.Build/$VERSION"
+  intro_typo3
+  message blue "Pre Setup for TYPO3 $VERSION"
+_done
+install_start
+
+# Allow the composer plugin shipped by our runtime dependency
+composer config --no-interaction allow-plugins.move-elevator/composer-translation-validator true --working-dir "$BASE_PATH"
+
+install_composer_packages
+
+_progress " ├─ Install translation_test fixture"
+  composer req test/translation-test:'*@dev' --no-progress -n -d "$BASE_PATH"
+_done
+
+post_setup
