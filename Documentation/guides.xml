@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<guides xmlns="https://www.phpdoc.org/guides"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="https://www.phpdoc.org/guides ../.Build/vendor/phpdocumentor/guides-cli/resources/schema/guides.xsd"
+        links-are-relative="true"
+>
+    <extension class="\T3Docs\Typo3DocsTheme\DependencyInjection\Typo3DocsThemeExtension"
+            project-home="https://extensions.typo3.org/extension/translation_validator"
+            project-repository="https://github.com/konradmichalik/typo3-translation-validator"
+            project-issues="https://github.com/konradmichalik/typo3-translation-validator/issues"
+            edit-on-github-branch="main"
+            edit-on-github="konradmichalik/typo3-translation-validator"
+            typo3-core-preferred="main"
+    />
+    <project title="Translation Validator" release="0.1.0" copyright="since 2026 by Konrad Michalik"/>
+    <inventory id="t3coreapi" url="https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/"/>
+</guides>
