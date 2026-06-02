@@ -18,6 +18,7 @@ use KonradMichalik\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionTar
 use MoveElevator\ComposerTranslationValidator\Result\{FormatType, Output};
 use MoveElevator\ComposerTranslationValidator\Service\ValidationOrchestrationService;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Logger\ConsoleLogger;
@@ -32,6 +33,7 @@ use function sprintf;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
+#[AsCommand(name: 'translations:validate', description: 'Validate translation files of one or more TYPO3 extensions.')]
 final class ValidateCommand extends Command
 {
     public function __construct(
@@ -44,7 +46,6 @@ final class ValidateCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Validate translation files of one or more TYPO3 extensions.')
             ->addArgument(
                 'extensions',
                 InputArgument::IS_ARRAY | InputArgument::OPTIONAL,

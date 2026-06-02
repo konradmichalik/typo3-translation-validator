@@ -21,6 +21,7 @@ use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
 use KonradMichalik\Typo3TranslationValidator\Service\{DefinedKeyCollector, ExtensionConfigLoader, ExtensionPathResolver, ExtensionTargetSelector};
 use KonradMichalik\Typo3TranslationValidator\Utility\{LllPath, StringUtility};
 use MoveElevator\ComposerTranslationValidator\Result\FormatType;
+use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Output\OutputInterface;
@@ -36,6 +37,7 @@ use function sprintf;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
+#[AsCommand(name: 'translations:orphans', description: 'Detect orphan (unused) translation keys in TYPO3 extensions.')]
 final class FindOrphansCommand extends Command
 {
     public function __construct(
@@ -53,7 +55,6 @@ final class FindOrphansCommand extends Command
     protected function configure(): void
     {
         $this
-            ->setDescription('Detect orphan (unused) translation keys in TYPO3 extensions.')
             ->addArgument(
                 'extensions',
                 InputArgument::IS_ARRAY | InputArgument::OPTIONAL,
