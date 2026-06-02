@@ -30,7 +30,7 @@ final class ExtensionConfigLoaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->sandbox = sys_get_temp_dir().'/translation_validator_'.uniqid('cfg_', true);
+        $this->sandbox = sys_get_temp_dir().'/translation_validator_cfg_'.bin2hex(random_bytes(8));
         mkdir($this->sandbox.'/Configuration', 0777, true);
         $this->loader = new ExtensionConfigLoader();
     }
