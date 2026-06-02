@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates PlaceholderConsistencyValidator: source uses %s and %d, the
+  de.* file drops one placeholder and changes another.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="placeholders" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="message.inbox">
+                <source>Hello %s, you have %d new messages.</source>
+            </trans-unit>
+            <trans-unit id="message.greeting">
+                <source>Hello {name}, welcome back!</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates HtmlTagValidator: source uses <strong> and a link, the de.* file
+  drops the <strong> wrapper and breaks the anchor.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="html" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="hint.bold">
+                <source>Please enter your <strong>full</strong> name.</source>
+            </trans-unit>
+            <trans-unit id="hint.link">
+                <source>Read the &lt;a href="https://docs.typo3.org"&gt;documentation&lt;/a&gt; for details.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

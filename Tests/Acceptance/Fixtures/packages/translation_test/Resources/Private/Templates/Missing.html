@@ -1,0 +1,27 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+
+{# Demo fixture for missing-reference detection (`--include-missing`).
+
+   The keys referenced here intentionally do not exist in any XLIFF file under
+   Resources/Private/Language/. Each one represents a realistic mistake the
+   feature should catch.
+#}
+
+{# 1. Typo in a full LLL ref — the file exists, the key does not. #}
+<h1>
+    <f:translate key="LLL:EXT:translation_test/Resources/Private/Language/locallang_orphans.xlf:referenced.fluid.titel" />
+</h1>
+
+{# 2. Implicit-mode ref pointing at a key that lives in locallang_orphans.xlf,
+       but Fluid resolves implicit refs only against locallang.xlf. #}
+<p>
+    <f:translate key="referenced.tca.label" />
+</p>
+
+{# 3. Cross-extension ref — must NOT be reported as missing, because the key
+       belongs to another extension whose XLIFF source is out of our scope. #}
+<small>
+    <f:translate key="some.key" extensionName="OtherExtension" />
+</small>
+
+</html>

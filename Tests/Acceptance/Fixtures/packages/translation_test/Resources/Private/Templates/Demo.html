@@ -1,0 +1,16 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+
+{# Targets for FluidScanner (v0.2 step 4). #}
+
+<h1>
+    <f:translate key="LLL:EXT:translation_test/Resources/Private/Language/locallang_orphans.xlf:referenced.fluid.title" />
+</h1>
+
+{# Implicit-mode: resolves to LLL:EXT:translation_test/Resources/Private/Language/locallang.xlf:referenced.fluid.subtitle.
+   The locallang_orphans.xlf variant of `referenced.fluid.subtitle` therefore stays orphan unless we
+   add a matching key to locallang.xlf — kept this way on purpose so we can demo implicit-mode resolution. #}
+<p>
+    <f:translate key="referenced.fluid.subtitle" />
+</p>
+
+</html>

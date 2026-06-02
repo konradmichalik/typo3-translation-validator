@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Orphan-detection fixture for `translations:orphans`.
+
+  Keys are split into two groups:
+    * referenced.* — used from Templates/Demo.html, Configuration/TCA/Overrides/demo.php
+      and Classes/Service/DemoService.php (scanner targets in v0.2 steps 3-5).
+    * orphan.* — defined here but never referenced anywhere. These keys must show
+      up in `translations:orphans translation_test` once at least one scanner
+      is registered.
+
+  In step 2 (no scanners registered yet) every key in this file appears as
+  orphan because the referencedKeys set is empty. Findings shrink as
+  TcaScanner / FluidScanner / PhpScanner land in later steps.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="orphans" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="referenced.fluid.title">
+                <source>Used from a Fluid template (FluidScanner target).</source>
+            </trans-unit>
+            <trans-unit id="referenced.fluid.subtitle">
+                <source>Also used from a Fluid template, implicit-mode.</source>
+            </trans-unit>
+            <trans-unit id="referenced.tca.label">
+                <source>Used from a TCA override (TcaScanner target).</source>
+            </trans-unit>
+            <trans-unit id="referenced.tca.description">
+                <source>Also used from a TCA description.</source>
+            </trans-unit>
+            <trans-unit id="referenced.php.greeting">
+                <source>Used from PHP via LocalizationUtility::translate (PhpScanner target).</source>
+            </trans-unit>
+            <trans-unit id="orphan.legacy.title">
+                <source>Defined but never used — should always be reported.</source>
+            </trans-unit>
+            <trans-unit id="orphan.deprecated.button">
+                <source>Legacy key kept around by accident.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

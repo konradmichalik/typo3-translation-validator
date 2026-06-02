@@ -1,0 +1,14 @@
+# Per-extension override for translation_validator.
+# Picked up automatically by ConfigBridge when validating this extension.
+#
+# Keys mirror MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig.
+
+validators:
+  # Example of a validator-specific setting. The TYPO3 XLIFF format reference
+  # recommends lowerCamelCase as the default naming convention:
+  #   https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html
+  #
+  # Use `snake_case` only for extensions where keys deliberately mirror external
+  # identifiers, e.g. database table or column names (`fe_users.first_name`).
+  # KeyNamingConventionValidator:
+  #   convention: camelCase

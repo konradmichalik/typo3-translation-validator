@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates KeyNamingConventionValidator: mixes camelCase, kebab-case,
+  UPPER_SNAKE and dot.notation in one file.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="naming" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="user.profile.title">
+                <source>Profile</source>
+            </trans-unit>
+            <trans-unit id="userProfileSubtitle">
+                <source>Manage your profile</source>
+            </trans-unit>
+            <trans-unit id="user-profile-actions">
+                <source>Actions</source>
+            </trans-unit>
+            <trans-unit id="USER_PROFILE_AVATAR">
+                <source>Avatar</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

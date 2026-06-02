@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates MismatchValidator findings:
+  Source defines four keys; the de.* translation drops one and adds an extra key
+  that does not exist in the source.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="mismatch" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="status.online">
+                <source>Online</source>
+            </trans-unit>
+            <trans-unit id="status.offline">
+                <source>Offline</source>
+            </trans-unit>
+            <trans-unit id="status.away">
+                <source>Away</source>
+            </trans-unit>
+            <trans-unit id="status.busy">
+                <source>Busy</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates EmptyValuesValidator: empty <source> on one key, and a key whose
+  <target> in the de.* file is empty/whitespace-only.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="empty" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="field.name.label">
+                <source>Name</source>
+            </trans-unit>
+            <trans-unit id="field.name.placeholder">
+                <source></source>
+            </trans-unit>
+            <trans-unit id="field.email.label">
+                <source>Email</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

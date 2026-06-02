@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Demonstrates DuplicateKeysValidator: trans-unit id "error.required" appears
+  twice within the same file.
+-->
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+    <file source-language="en" datatype="plaintext" original="duplicates" date="2026-01-01T00:00:00Z" product-name="translation_test">
+        <header/>
+        <body>
+            <trans-unit id="error.required">
+                <source>This field is required.</source>
+            </trans-unit>
+            <trans-unit id="error.invalid">
+                <source>The value is invalid.</source>
+            </trans-unit>
+            <trans-unit id="error.required">
+                <source>This field must not be empty.</source>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>
