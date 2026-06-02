@@ -35,7 +35,7 @@ Synopsis
 
 ..  code-block:: bash
 
-    vendor/bin/typo3 translations:orphans [extension] [options]
+    vendor/bin/typo3 translations:orphans [extensions...] [options]
 
 Examples
 ========
@@ -45,14 +45,12 @@ Examples
     # Scan a single extension
     vendor/bin/typo3 translations:orphans my_extension
 
-    # Scan all your extensions (auto-discovers vendor from root composer.json)
-    vendor/bin/typo3 translations:orphans --all
+    # Scan several extensions (positional, space-separated)
+    vendor/bin/typo3 translations:orphans ext_one ext_two ext_three
 
-    # Restrict --all to specific vendors
-    vendor/bin/typo3 translations:orphans --all --vendor=acme,konradmichalik
-
-    # Explicit list, bypassing discovery
-    vendor/bin/typo3 translations:orphans --include=ext_one,ext_two
+    # Scan all extensions of one or more vendors
+    vendor/bin/typo3 translations:orphans --vendor=konradmichalik
+    vendor/bin/typo3 translations:orphans --vendor=acme,konradmichalik
 
     # CI-mode: fail when any orphan is found
     vendor/bin/typo3 translations:orphans my_extension --fail-on=orphan
@@ -77,33 +75,21 @@ Examples
 Options
 =======
 
-..  confval:: extension
+..  confval:: extensions
 
-    :type: argument
+    :type: argument (one or more)
     :Default: -
 
-    Extension key to scan. Omit when using ``--all`` or ``--include``.
-
-..  confval:: --all
-
-    :type: flag
-    :Default: false
-
-    Scan all extensions outside ``vendor/typo3/*``.
+    Extension keys to scan. Pass one or several space-separated keys, or
+    omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
 
 ..  confval:: --vendor
 
-    :type: string
-    :Default: auto-detected from root ``composer.json``
-
-    Comma-separated vendor filter for ``--all``.
-
-..  confval:: --include
-
-    :type: string
+    :type: string (comma-separated)
     :Default: -
 
-    Explicit comma-separated extension list (overrides ``--all`` discovery).
+    Discover and scan every extension owned by the given vendor(s).
+    Mutually exclusive with positional extension keys.
 
 ..  confval:: --include-missing
 

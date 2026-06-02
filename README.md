@@ -22,6 +22,8 @@ file/line-level diagnostics for `<f:translate>`, TCA, and PHP code.
 
 ### `translations:validate` — translation file validation
 
+![command-validate.png](Documentation/Images/command-validate.png)
+
 Wraps [11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) with TYPO3-native ergonomics:
 
 | Validator | Detects |
@@ -38,13 +40,15 @@ Wraps [11 upstream validators](https://move-elevator.github.io/composer-translat
 | [PlaceholderConsistency](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#placeholderconsistencyvalidator) | Placeholder mismatch and renamed tokens |
 | [XliffSchema](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#xliffschemavalidator) | XLIFF DTD / schema violations |
 
-- Pass an **extension key** instead of an absolute path
-- `--all` validates every installed extension outside `vendor/typo3/*`
+- Pass one or more **extension keys** instead of absolute paths
+- `--vendor=…` discovers every extension owned by the listed vendors
 - Output as `cli`, `json`, or `github` (GitHub Actions annotations)
 - CI gates: `--strict` / `--fail-on=warning|error` ([upstream](https://move-elevator.github.io/composer-translation-validator/configuration/schema.html#strict))
 - Per-extension [configuration](https://move-elevator.github.io/composer-translation-validator/configuration/) via `Configuration/TranslationValidator.yaml`
 
 ### `translations:orphans` — orphan + missing-reference detection
+
+![command-orphan.png](Documentation/Images/command-orphan.png)
 
 Bidirectional scan: compares XLIFF source keys against references collected by
 three scanners.
@@ -78,11 +82,13 @@ composer require --dev konradmichalik/typo3-translation-validator
 ## 🚀 Quickstart
 
 ```bash
-# Validate a single extension
+# Validate one or more extensions
 vendor/bin/typo3 translations:validate my_extension
+vendor/bin/typo3 translations:validate ext_a ext_b ext_c
 
-# Validate all your extensions (auto-discovers vendor from root composer.json)
-vendor/bin/typo3 translations:validate --all
+# Validate every extension of a given vendor (or vendors)
+vendor/bin/typo3 translations:validate --vendor=konradmichalik
+vendor/bin/typo3 translations:validate --vendor=acme,konradmichalik
 
 # Strict CI mode with GitHub Actions annotations
 vendor/bin/typo3 translations:validate my_extension --fail-on=warning --format=github

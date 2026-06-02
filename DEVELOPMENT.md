@@ -81,8 +81,8 @@ ddev 14 vendor/bin/typo3 translations:validate translation_test \
     --only='MoveElevator\\ComposerTranslationValidator\\Validator\\MismatchValidator'
 
 # Multi-extension
-ddev 14 vendor/bin/typo3 translations:validate --all --vendor=test
-ddev 14 vendor/bin/typo3 translations:validate --include=translation_test
+ddev 14 vendor/bin/typo3 translations:validate translation_test sitepackage
+ddev 14 vendor/bin/typo3 translations:validate --vendor=test
 ```
 
 ## Exercising `translations:orphans`
@@ -167,8 +167,8 @@ ddev 14 vendor/bin/typo3 cache:flush
 ddev 14 install
 ```
 
-### Fixtures not found by `--all`
+### Fixture extension not picked up automatically
 
-`--all` filters by the root project's vendor (`konradmichalik`). The fixture
-lives under vendor `test`. Use `--all --vendor=test`, `--include=translation_test`,
-or pass the extension key directly.
+The fixture lives under vendor `test`. Either pass the extension key
+explicitly (`translations:orphans translation_test`) or scan the vendor
+(`translations:orphans --vendor=test`).

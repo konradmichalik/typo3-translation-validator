@@ -33,48 +33,34 @@ Examples
     # Validate a single extension
     vendor/bin/typo3 translations:validate my_extension
 
+    # Validate several extensions (positional, space-separated)
+    vendor/bin/typo3 translations:validate ext_one ext_two ext_three
+
     # Strict CI mode with GitHub annotations
     vendor/bin/typo3 translations:validate my_extension --fail-on=warning --format=github
 
-    # Validate all your extensions (auto-discovers vendor from root composer.json)
-    vendor/bin/typo3 translations:validate --all
-
-    # Restrict --all to specific vendors
-    vendor/bin/typo3 translations:validate --all --vendor=acme,konradmichalik
-
-    # Validate an explicit list of extensions
-    vendor/bin/typo3 translations:validate --include=ext_one,ext_two
+    # Validate all extensions of one or more vendors
+    vendor/bin/typo3 translations:validate --vendor=konradmichalik
+    vendor/bin/typo3 translations:validate --vendor=acme,konradmichalik
 
 Options
 =======
 
-..  confval:: extension
+..  confval:: extensions
 
-    :type: argument
+    :type: argument (one or more)
     :Default: -
 
-    Extension key to validate. Omit when using ``--all`` or ``--include``.
-
-..  confval:: --all
-
-    :type: flag
-    :Default: false
-
-    Validate all extensions outside ``vendor/typo3/*``.
+    Extension keys to validate. Pass one or several space-separated keys, or
+    omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
 
 ..  confval:: --vendor
 
-    :type: string
-    :Default: auto-detected from root ``composer.json``
-
-    Comma-separated vendor filter for ``--all``.
-
-..  confval:: --include
-
-    :type: string
+    :type: string (comma-separated)
     :Default: -
 
-    Explicit comma-separated extension list (overrides ``--all`` discovery).
+    Discover and validate every extension owned by the given vendor(s).
+    Mutually exclusive with positional extension keys.
 
 ..  confval:: --strict
 
