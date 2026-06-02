@@ -25,6 +25,16 @@ extension only. The file is **optional** — without it the defaults apply.
       - 'plugin.tx_myext.flexform.*'
       - 'LLL:EXT:my_extension/Resources/Private/Language/locallang_dynamic.xlf:*'
 
+    # File-path globs whose missing-reference findings are suppressed
+    ignorePaths:
+      - 'Configuration/TCA/**'
+      - 'Resources/Private/Templates/Generated/*'
+
+    # Custom translation helper methods recognised by PhpScanner / ConfigurationScanner
+    translationHelperMethods:
+      - translate            # private function translate(string $key, ...): string
+      - getLll               # static TranslateUtility::getLll(string $key)
+
     # Validator selection (CLI --only / --skip override these)
     only:
       - MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator
@@ -88,6 +98,59 @@ Available keys:
       ``LocalizationUtility::translate('form.error.' . $code, ...)``
     * Database-backed key namespaces: ``'plugin.tx_myext.flexform.*'``
     * Whole-file suppressions: ``'LLL:EXT:my_ext/.../locallang_dynamic.xlf:*'``
+
+..  confval:: ignorePaths
+
+    :type: list of strings (glob patterns)
+    :Default: ``[]``
+
+    Glob patterns matched against the **relative file path** of each occurrence
+    in the missing-reference report. Matching paths are dropped from the
+    report — but their references still count for orphan detection, so keys
+    referenced only from ignored paths are not falsely flagged as orphans.
+
+    Glob syntax follows :php:`fnmatch()` without ``FNM_PATHNAME``, so ``*``
+    already matches across ``/``. The conventional ``**`` is accepted as a
+    synonym for users coming from ``.gitignore`` / ``ripgrep``.
+
+    Typical use cases:
+
+    * Silence the noisy ``$ll . '…'`` legacy TCA pattern in code that is being
+      progressively migrated: ``'Configuration/TCA/**'``
+    * Suppress findings from auto-generated templates that reference keys via
+      mechanisms the scanner cannot trace: ``'Resources/Private/Templates/Generated/*'``
+    * Exclude a vendored sub-tree: ``'Vendor/Library/**'``
+
+    Unlike :confval:`suppressions`, this targets the **source location** of
+    references rather than the LLL key itself — useful when the same key is
+    referenced in both clean and noisy paths.
+
+..  confval:: translationHelperMethods
+
+    :type: list of strings (method names)
+    :Default: ``[]``
+
+    Method names that the PHP AST scanner treats as translation helpers.
+    For each registered name, calls of the form
+    ``$x->methodName('key.path', ...)`` (instance) or
+    ``SomeClass::methodName('key.path', ...)`` (static) are emitted as
+    references to ``LLL:EXT:<currentExtension>/Resources/Private/Language/locallang.xlf:key.path``.
+
+    This closes the gap when an extension hides translation lookups behind a
+    custom helper instead of using ``LocalizationUtility::translate`` /
+    ``LanguageService::sL`` directly — for example:
+
+    ..  code-block:: php
+
+        // Recognised when 'translate' is registered:
+        $this->translate('header.greeting', 'Hello');
+
+        // Recognised when 'getLll' is registered:
+        TranslateUtility::getLll('widget.contentPlanner.title');
+
+    Only the **first** string argument is interpreted as a key; dynamic
+    expressions (``$this->translate('prefix.' . $code)``) are skipped, same
+    as for the built-in handlers.
 
 ..  confval:: only
 

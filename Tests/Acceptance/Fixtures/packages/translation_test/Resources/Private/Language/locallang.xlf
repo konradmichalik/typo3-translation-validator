@@ -15,6 +15,9 @@
             <trans-unit id="button.cancel">
                 <source>Cancel</source>
             </trans-unit>
+            <trans-unit id="referenced.helper.title">
+                <source>Used from PHP via the custom $this->translate(...) helper — bare keys resolve against locallang.xlf by convention.</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>

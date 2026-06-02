@@ -3,6 +3,18 @@
 #
 # Keys mirror MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig.
 
+# Recognise the custom $this->translate(...) helper used in HelperService.php
+# as a translation lookup. Keys passed to it count as references — without
+# this list HelperService's "referenced.helper.title" would appear as orphan.
+translationHelperMethods:
+  - translate
+
+# Suppress missing-reference findings whose source file lives under
+# Classes/Service/Ignored/. SilencedService.php deliberately points at a
+# non-existing key; the path-glob keeps it out of the report.
+ignorePaths:
+  - 'Classes/Service/Ignored/**'
+
 validators:
   # Example of a validator-specific setting. The TYPO3 XLIFF format reference
   # recommends lowerCamelCase as the default naming convention:

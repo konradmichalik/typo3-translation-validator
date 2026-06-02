@@ -83,6 +83,32 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('Invalid --format', $this->commandTester->getDisplay());
     }
 
+    public function testCustomTranslationHelperKeyIsCountedAsReferenced(): void
+    {
+        // referenced.helper.title is referenced via $this->translate('…') in
+        // HelperService.php. With `translationHelperMethods: [translate]` in
+        // the fixture YAML this key must NOT appear as orphan.
+        $this->commandTester->execute(['extensions' => ['translation_test']]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString('referenced.helper.title', $display);
+    }
+
+    public function testIgnorePathsSuppressesMissingReferencesFromMatchingFiles(): void
+    {
+        // SilencedService.php deliberately references a key that does not exist.
+        // The fixture's `ignorePaths: ['Classes/Service/Ignored/**']` keeps that
+        // finding out of the missing-reference report.
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--include-missing' => true,
+        ]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString('does.not.exist.silenced', $display);
+        self::assertStringNotContainsString('SilencedService.php', $display);
+    }
+
     public function testEmitsJsonPayloadWhenFormatIsJson(): void
     {
         $exitCode = $this->commandTester->execute([

@@ -51,19 +51,22 @@ Wraps [11 upstream validators](https://move-elevator.github.io/composer-translat
 ![command-orphan.png](Documentation/Images/command-orphan.png)
 
 Bidirectional scan: compares XLIFF source keys against references collected by
-three scanners.
+four scanners.
 
 | Direction | What it reports |
 |-----------|-----------------|
 | **Orphans** | Keys defined in XLIFF but never referenced anywhere |
 | **Missing references** | Code references to undefined keys — with **file and line** |
 
-- **Fluid** — `<f:translate>` (key, inline, implicit mode, `extensionName`, **TYPO3 v14 `domain` syntax**)
-- **TCA** — `Configuration/TCA/**/*.php` via PHP tokenizer
-- **PHP** — `LocalizationUtility::translate` + `->sL` via [`nikic/php-parser`](https://github.com/nikic/PHP-Parser) AST
+- **Fluid** — `<f:translate>` (key, inline, implicit mode, `extensionName`, **TYPO3 v14 `domain` syntax**, nested inline with `\'`-escapes)
+- **TCA** — `Configuration/TCA/**/*.php` via [`nikic/php-parser`](https://github.com/nikic/PHP-Parser) AST, resolves classic `$ll = 'LLL:…:'; $ll . 'key'` patterns
+- **PHP** — `LocalizationUtility::translate`, `->sL`, plus configurable custom translation helpers ([`translationHelperMethods`](Documentation/Configuration/Index.rst))
+- **Configuration** — `Configuration/**/*.{php,yaml,yml}` + `ext_localconf.php` / `ext_tables.php` for `Services.yaml`, Dashboard presets, Backend modules
 - CI gates via unified `--fail-on=orphan,missing,any`
 - `-v` adds per-extension and total timing stats
-- [Suppression globs](Documentation/Configuration/Index.rst) in `Configuration/TranslationValidator.yaml` silence false positives from dynamic key patterns
+- Two suppression axes in `Configuration/TranslationValidator.yaml`:
+  [`suppressions`](Documentation/Configuration/Index.rst) (key globs) and
+  [`ignorePaths`](Documentation/Configuration/Index.rst) (source-path globs)
 
 ## 🔥 Installation
 
