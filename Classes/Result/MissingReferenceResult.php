@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Result;
+
+/**
+ * MissingReferenceResult.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final readonly class MissingReferenceResult
+{
+    /**
+     * @param list<ReferenceOccurrence> $occurrences
+     */
+    public function __construct(
+        public string $key,
+        public array $occurrences,
+    ) {}
+}
