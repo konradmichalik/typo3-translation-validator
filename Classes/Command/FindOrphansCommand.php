@@ -222,10 +222,11 @@ final class FindOrphansCommand extends Command
         $occurrences = $this->scanner->scan($extensionKey, $extensionPath);
         $referencedKeys = array_values(array_unique(array_map(static fn ($occurrence) => $occurrence->key, $occurrences)));
         $suppressions = $this->configLoader->loadSuppressions($extensionPath);
+        $ignorePaths = $this->configLoader->loadIgnorePaths($extensionPath);
 
         $orphans = $this->orphanDetector->detect($definedKeys, $referencedKeys, $suppressions);
         $missing = $includeMissing
-            ? $this->missingDetector->detect($extensionKey, $definedKeys, $occurrences, $suppressions)
+            ? $this->missingDetector->detect($extensionKey, $definedKeys, $occurrences, $suppressions, $ignorePaths)
             : [];
 
         $stats = new ReportStats(

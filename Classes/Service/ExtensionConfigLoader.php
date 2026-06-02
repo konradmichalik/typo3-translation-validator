@@ -60,6 +60,16 @@ final readonly class ExtensionConfigLoader
     }
 
     /**
+     * @return list<string> glob patterns matched against the relative file path of
+     *                      each occurrence; matching paths are dropped from the
+     *                      missing-reference report
+     */
+    public function loadIgnorePaths(string $extensionPath): array
+    {
+        return $this->loadStringList($extensionPath, 'ignorePaths');
+    }
+
+    /**
      * @return list<string>
      */
     private function loadStringList(string $extensionPath, string $key): array

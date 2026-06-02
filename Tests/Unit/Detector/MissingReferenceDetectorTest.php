@@ -95,6 +95,195 @@ final class MissingReferenceDetectorTest extends TestCase
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:typo', $missing[0]->key);
     }
 
+    public function testSuppressesUndefinedReferencesInsideMultiWordExtensionSubdirInTemplates(): void
+    {
+        // bootstrap-package style: templates under Resources/Private/Templates/IndexedSearch/
+        // ship layout overrides for the indexed_search extension. Their bare keys resolve
+        // against indexed_search at runtime, not bootstrap_package — so an undefined-in-current-ext
+        // reference should not be flagged as missing.
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/locallang.xlf:form.legend',
+                'Resources/Private/Templates/IndexedSearch/Search/Search.html',
+                20,
+            ),
+        ];
+
+        $missing = $this->detector->detect('bootstrap_package', [], $occurrences);
+
+        self::assertSame([], $missing);
+    }
+
+    public function testSuppressesUndefinedReferencesInsideMultiWordExtensionSubdirInPartials(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/locallang.xlf:result.size',
+                'Resources/Private/Partials/IndexedSearch/Searchresult.html',
+                13,
+            ),
+        ];
+
+        $missing = $this->detector->detect('bootstrap_package', [], $occurrences);
+
+        self::assertSame([], $missing);
+    }
+
+    public function testReportsUndefinedReferencesInSingleWordControllerSubdir(): void
+    {
+        // powermail's Templates/Module/CheckBe.html uses bare keys that ARE defined in
+        // powermail's own XLIFFs. A typo there is a real bug — single-word PascalCase
+        // dirs are ambiguous (controller name vs. extension key) and must not trigger
+        // cross-extension suppression.
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:powermail/Resources/Private/Language/locallang.xlf:BackendCheckTitl',
+                'Resources/Private/Templates/Module/CheckBe.html',
+                9,
+            ),
+        ];
+
+        $missing = $this->detector->detect('powermail', [], $occurrences);
+
+        self::assertCount(1, $missing);
+        self::assertSame(
+            'LLL:EXT:powermail/Resources/Private/Language/locallang.xlf:BackendCheckTitl',
+            $missing[0]->key,
+        );
+    }
+
+    public function testReportsUndefinedReferencesAtTemplateRootWithoutSubdir(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:typo',
+                'Resources/Private/Templates/Demo.html',
+                3,
+            ),
+        ];
+
+        $missing = $this->detector->detect('my_ext', [], $occurrences);
+
+        self::assertCount(1, $missing);
+    }
+
+    public function testDoesNotSuppressWhenSubdirMatchesCurrentExtension(): void
+    {
+        // When scanning a multi-word extension that has its own controller of the same name
+        // (e.g. indexed_search scanning its own Templates/IndexedSearch/), suppression must
+        // not kick in — otherwise we'd silence the extension's own typos.
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:indexed_search/Resources/Private/Language/locallang.xlf:form.typo',
+                'Resources/Private/Templates/IndexedSearch/Search/Search.html',
+                10,
+            ),
+        ];
+
+        $missing = $this->detector->detect('indexed_search', [], $occurrences);
+
+        self::assertCount(1, $missing);
+    }
+
+    public function testIgnorePathsSuppressesOccurrencesUnderMatchingGlob(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Resources/Private/Templates/Calendar/Day.html',
+                15,
+            ),
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Classes/Service/Controller.php',
+                42,
+            ),
+        ];
+
+        // The Calendar/* path is ignored — only the Classes/ occurrence stays.
+        $missing = $this->detector->detect(
+            'my_ext',
+            [],
+            $occurrences,
+            [],
+            ['Resources/Private/Templates/Calendar/*'],
+        );
+
+        self::assertCount(1, $missing);
+        self::assertCount(1, $missing[0]->occurrences);
+        self::assertSame('Classes/Service/Controller.php', $missing[0]->occurrences[0]->file);
+    }
+
+    public function testIgnorePathsDropsEntireFindingIfAllOccurrencesMatch(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Resources/Private/Templates/Calendar/Day.html',
+                15,
+            ),
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Resources/Private/Templates/Calendar/Month.html',
+                30,
+            ),
+        ];
+
+        $missing = $this->detector->detect(
+            'my_ext',
+            [],
+            $occurrences,
+            [],
+            ['Resources/Private/Templates/Calendar/*'],
+        );
+
+        self::assertSame([], $missing);
+    }
+
+    public function testIgnorePathsAcceptsRecursiveGlobs(): void
+    {
+        // Single `*` already matches `/` since we don't pass FNM_PATHNAME,
+        // so users writing `**` get the same recursive semantics intuitively.
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Resources/Private/Templates/Calendar/Subfolder/Deep.html',
+                10,
+            ),
+        ];
+
+        $missing = $this->detector->detect(
+            'my_ext',
+            [],
+            $occurrences,
+            [],
+            ['Resources/Private/Templates/Calendar/**'],
+        );
+
+        self::assertSame([], $missing);
+    }
+
+    public function testIgnorePathsDoesNotAffectOccurrencesOutsidePattern(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence(
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:undefined',
+                'Resources/Private/Templates/News/Detail.html',
+                5,
+            ),
+        ];
+
+        $missing = $this->detector->detect(
+            'my_ext',
+            [],
+            $occurrences,
+            [],
+            ['Resources/Private/Templates/Calendar/*'],
+        );
+
+        self::assertCount(1, $missing);
+    }
+
     public function testGroupsMultipleOccurrencesUnderSameKey(): void
     {
         $occurrences = [
