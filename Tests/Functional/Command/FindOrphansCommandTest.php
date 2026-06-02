@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Tests\Functional\Command;
+
+use KonradMichalik\Typo3TranslationValidator\Command\FindOrphansCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
+
+/**
+ * FindOrphansCommandTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class FindOrphansCommandTest extends FunctionalTestCase
+{
+    protected array $testExtensionsToLoad = [
+        'konradmichalik/typo3-translation-validator',
+        '../Tests/Acceptance/Fixtures/packages/translation_test',
+    ];
+
+    private CommandTester $commandTester;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->commandTester = new CommandTester($this->get(FindOrphansCommand::class));
+    }
+
+    public function testScansSingleExtensionAndReportsOrphans(): void
+    {
+        $exitCode = $this->commandTester->execute(['extensions' => ['translation_test']]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        $display = $this->commandTester->getDisplay();
+        self::assertStringContainsString('Extension: translation_test', $display);
+        self::assertStringContainsString('orphan.legacy.title', $display);
+    }
+
+    public function testFailsWhenFailOnOrphanIsSetAndOrphansExist(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'orphan',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+    }
+
+    public function testIncludeMissingReportsBrokenReferencesWithFileAndLine(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--include-missing' => true,
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        $display = $this->commandTester->getDisplay();
+        self::assertMatchesRegularExpression('/missing reference/i', $display);
+    }
+
+    public function testReturnsFailureForInvalidFormat(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--format' => 'xml',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid --format', $this->commandTester->getDisplay());
+    }
+
+    public function testEmitsJsonPayloadWhenFormatIsJson(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--format' => 'json',
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        $payload = json_decode($this->commandTester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+        self::assertArrayHasKey('extensions', $payload);
+        self::assertSame('translation_test', $payload['extensions'][0]['extension']);
+    }
+}

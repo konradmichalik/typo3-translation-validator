@@ -26,13 +26,22 @@ commands have a real target.
 ## Tests
 
 ```bash
-ddev composer test                             # all PHPUnit tests
-ddev composer test:coverage                    # with coverage (pcov)
+ddev composer test                             # unit + functional
+ddev composer test:unit                        # PHPUnit unit suite
+ddev composer test:functional                  # PHPUnit functional suite (SQLite default)
+ddev composer test:coverage                    # both suites with coverage (pcov)
 ddev exec vendor/bin/phpunit Tests/Unit/Service/ConfigBridgeTest.php
 ddev exec vendor/bin/phpunit --filter testBuildsConfigWithDefaultsFromInput
 ddev exec vendor/bin/phpunit --testdox         # readable test names
 ddev exec vendor/bin/phpunit --order-by=defects --stop-on-defect
 ```
+
+Functional tests bootstrap a real TYPO3 instance via
+`typo3/testing-framework` and exercise both CLI commands end-to-end against
+the bundled fixture extension at
+`Tests/Acceptance/Fixtures/packages/translation_test`. They default to an
+in-memory SQLite database for speed; CI overrides this with MySQL via env
+vars (`typo3DatabaseHost`, `typo3DatabaseName`, …).
 
 Coverage uses **pcov** (preconfigured via `.ddev/config.yaml` and
 `.ddev/php/pcov.ini`). If pcov is missing after cloning, run
