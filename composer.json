@@ -1,0 +1,81 @@
+{
+	"name": "konradmichalik/typo3-translation-validator",
+	"description": "TYPO3 extension for validating translation files and detecting orphan translation keys.",
+	"license": [
+		"GPL-2.0-or-later"
+	],
+	"type": "typo3-cms-extension",
+	"authors": [
+		{
+			"name": "Konrad Michalik",
+			"email": "hej@konradmichalik.dev"
+		}
+	],
+	"require": {
+		"php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+		"move-elevator/composer-translation-validator": "^1.0",
+		"nikic/php-parser": "^5.0",
+		"psr/log": "^3.0",
+		"symfony/console": "^7.0 || ^8.0",
+		"symfony/yaml": "^7.0 || ^8.0",
+		"typo3/cms-core": "^13.4 || ^14.0"
+	},
+	"require-dev": {
+		"eliashaeussler/version-bumper": "^3.1.1",
+		"phpunit/phpcov": "^10.0 || ^11.0 || ^13.0",
+		"phpunit/phpunit": "^11.0 || ^12.0 || ^13.0",
+		"typo3/cms-base-distribution": "^13.4 || ^14.0"
+	},
+	"autoload": {
+		"psr-4": {
+			"KonradMichalik\\Typo3TranslationValidator\\": "Classes"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"KonradMichalik\\Typo3TranslationValidator\\Tests\\": "Tests"
+		}
+	},
+	"config": {
+		"allow-plugins": {
+			"eliashaeussler/version-bumper": true,
+			"ergebnis/composer-normalize": true,
+			"move-elevator/composer-translation-validator": true,
+			"php-http/discovery": true,
+			"typo3/class-alias-loader": true,
+			"typo3/cms-composer-installers": true
+		},
+		"audit": {
+			"block-insecure": false
+		},
+		"platform": {
+			"php": "8.2"
+		},
+		"sort-packages": true
+	},
+	"extra": {
+		"konradmichalik/php-cs-fixer-preset": {
+			"copyright": 2026
+		},
+		"typo3/cms": {
+			"extension-key": "translation_validator",
+			"web-dir": "public"
+		}
+	},
+	"scripts": {
+		"post-install-cmd": [
+			"@cgl install"
+		],
+		"cgl": "@composer -d Tests/CGL --",
+		"docs": [
+			"@docs:cleanup",
+			"@docs:build",
+			"@docs:open"
+		],
+		"docs:build": "docker compose run --rm docs",
+		"docs:cleanup": "rm -rf .Build/docs",
+		"docs:open": "open .Build/docs/Index.html",
+		"test": "@test:coverage --no-coverage",
+		"test:coverage": "phpunit -c phpunit.xml"
+	}
+}
