@@ -9,7 +9,7 @@ Installation
 Requirements
 ============
 
-*   TYPO3 ``^13.4`` or ``^14.0``
+*   TYPO3 ``^13.4`` or ``^14.3``
 *   PHP ``8.2``, ``8.3``, ``8.4`` or ``8.5``
 
 Composer
