@@ -17,3 +17,4 @@ pre_setup 12
 # This function is called after the main installation process to finalize the setup.
 # It typically includes tasks such as configuring settings, modifying files, and other necessary adjustments.
 post_setup
+
