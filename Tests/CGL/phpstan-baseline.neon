@@ -1,0 +1,7 @@
+parameters:
+	ignoreErrors:
+		# typePerfect rule wants the concrete logger type. We keep the LoggerInterface
+		# parameter for DI flexibility and testability.
+		-
+			message: '#Parameter \d+ should use "Symfony\\Component\\Console\\Logger\\ConsoleLogger" type as the only type passed to this method#'
+			path: ../../Classes/Command/ValidateCommand.php
