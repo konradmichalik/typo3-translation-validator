@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the "translation_validator" TYPO3 CMS extension.
+ *
+ * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
+
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * ExtensionConfigLoaderTest.
+ *
+ * @author Konrad Michalik <hej@konradmichalik.dev>
+ * @license GPL-2.0-or-later
+ */
+final class ExtensionConfigLoaderTest extends TestCase
+{
+    private string $sandbox;
+
+    private ExtensionConfigLoader $loader;
+
+    protected function setUp(): void
+    {
+        $this->sandbox = sys_get_temp_dir().'/translation_validator_'.uniqid('cfg_', true);
+        mkdir($this->sandbox.'/Configuration', 0777, true);
+        $this->loader = new ExtensionConfigLoader();
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->sandbox.'/Configuration/TranslationValidator.yaml');
+        @rmdir($this->sandbox.'/Configuration');
+        @rmdir($this->sandbox);
+    }
+
+    public function testReturnsEmptyArrayWhenConfigFileMissing(): void
+    {
+        self::assertSame([], $this->loader->load($this->sandbox));
+    }
+
+    public function testParsesYamlContentsIntoArray(): void
+    {
+        $this->writeConfig("foo: bar\nlist:\n  - a\n  - b\n");
+
+        self::assertSame(['foo' => 'bar', 'list' => ['a', 'b']], $this->loader->load($this->sandbox));
+    }
+
+    public function testReturnsEmptyArrayForNonAssociativeYamlScalar(): void
+    {
+        $this->writeConfig("just-a-string\n");
+
+        self::assertSame([], $this->loader->load($this->sandbox));
+    }
+
+    public function testLoadSuppressionsReturnsEmptyListWhenKeyMissing(): void
+    {
+        $this->writeConfig("foo: bar\n");
+
+        self::assertSame([], $this->loader->loadSuppressions($this->sandbox));
+    }
+
+    public function testLoadSuppressionsFiltersNonStringEntries(): void
+    {
+        $this->writeConfig("suppressions:\n  - 'form.error.*'\n  - ''\n  - 42\n  - 'plugin.tx_myext.*'\n");
+
+        self::assertSame(
+            ['form.error.*', 'plugin.tx_myext.*'],
+            $this->loader->loadSuppressions($this->sandbox),
+        );
+    }
+
+    public function testLoadSuppressionsReturnsEmptyListWhenValueIsNotArray(): void
+    {
+        $this->writeConfig("suppressions: 'not-a-list'\n");
+
+        self::assertSame([], $this->loader->loadSuppressions($this->sandbox));
+    }
+
+    private function writeConfig(string $contents): void
+    {
+        file_put_contents($this->sandbox.'/Configuration/TranslationValidator.yaml', $contents);
+    }
+}
