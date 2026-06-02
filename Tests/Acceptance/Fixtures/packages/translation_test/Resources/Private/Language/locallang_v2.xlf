@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XLIFF 2.0 baseline (TYPO3 v14+ recommended format).
+
+  Mirrors `locallang.xlf` but uses the v2.0 schema:
+    * <xliff version="2.0" srcLang="..." [trgLang="..."]>
+    * <file id="...">
+    * <unit id="..."><segment [state="..."]><source>/<target></segment></unit>
+
+  Exercises the upstream XliffParser's isVersion2 code path
+  (vendor/move-elevator/composer-translation-validator/src/Parser/XliffParser.php).
+-->
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
+    <file id="messages_v2">
+        <unit id="v2.welcome.title">
+            <segment>
+                <source>Welcome (XLIFF 2.0)</source>
+            </segment>
+        </unit>
+        <unit id="v2.welcome.subtitle">
+            <segment>
+                <source>Get started with Translation Validator using the new XLIFF 2.0 format.</source>
+            </segment>
+        </unit>
+        <unit id="v2.button.save">
+            <segment>
+                <source>Save</source>
+            </segment>
+        </unit>
+        <unit id="v2.button.cancel">
+            <segment>
+                <source>Cancel</source>
+            </segment>
+        </unit>
+    </file>
+</xliff>

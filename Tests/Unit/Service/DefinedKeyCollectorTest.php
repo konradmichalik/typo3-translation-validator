@@ -131,6 +131,75 @@ final class DefinedKeyCollectorTest extends TestCase
         );
     }
 
+    public function testCollectsKeysFromXliff20SourceFile(): void
+    {
+        // TYPO3 v14+ recommended format: <unit id="…"><segment><source>…</source></segment></unit>
+        // instead of v1.2's <trans-unit id="…"><source>…</source></trans-unit>.
+        $this->writeXliff20('locallang.xlf', ['v2.welcome.title', 'v2.button.save']);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:v2.welcome.title',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:v2.button.save',
+            ],
+            $this->collector->collect('my_ext', $this->extPath),
+        );
+    }
+
+    public function testSkipsXliff20TargetLanguageVariant(): void
+    {
+        // trgLang="de" must classify the file as a translation variant, just
+        // like target-language="de" does for v1.2.
+        $this->writeXliff20('locallang.xlf', ['shared.key']);
+        $this->writeXliff20('de.locallang.xlf', ['shared.key'], targetLanguage: 'de');
+
+        $keys = $this->collector->collect('my_ext', $this->extPath);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:shared.key'],
+            $keys,
+        );
+    }
+
+    public function testAggregatesXliff12AndXliff20SourceFiles(): void
+    {
+        $this->writeXliff('locallang.xlf', ['legacy.key']);
+        $this->writeXliff20('locallang_v2.xlf', ['modern.key']);
+
+        $keys = $this->collector->collect('my_ext', $this->extPath);
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:legacy.key',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_v2.xlf:modern.key',
+            ],
+            $keys,
+        );
+    }
+
+    /**
+     * @param list<string> $keys
+     */
+    private function writeXliff20(string $filename, array $keys, ?string $targetLanguage = null): void
+    {
+        $trgLangAttr = null !== $targetLanguage ? sprintf(' trgLang="%s"', $targetLanguage) : '';
+        $units = '';
+        foreach ($keys as $key) {
+            $target = null !== $targetLanguage ? "<target>{$key}</target>" : '';
+            $units .= "<unit id=\"{$key}\"><segment><source>{$key}</source>{$target}</segment></unit>";
+        }
+
+        $xml = <<<XML
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en"{$trgLangAttr}>
+    <file id="messages">{$units}</file>
+</xliff>
+XML;
+
+        file_put_contents($this->extPath.'/Resources/Private/Language/'.$filename, $xml);
+    }
+
     /**
      * @param list<string> $keys
      */

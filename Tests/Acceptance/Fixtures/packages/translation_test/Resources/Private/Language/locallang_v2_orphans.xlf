@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XLIFF 2.0 orphan-detection fixture.
+
+  All keys here are deliberately NOT referenced from any scanner target —
+  they MUST show up as orphans in `translations:orphans translation_test`
+  once XLIFF 2.0 parsing is wired through DefinedKeyCollector.
+
+  Mirrors the intent of `locallang_orphans.xlf` but in v2.0 schema, so the
+  upstream XliffParser->isVersion2 path is exercised end-to-end (unit IDs
+  read from <unit id="…"> instead of <trans-unit id="…">).
+-->
+<xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
+    <file id="orphans_v2">
+        <unit id="orphan.v2.legacy.title">
+            <segment>
+                <source>Defined in XLIFF 2.0 but never referenced — should always be reported.</source>
+            </segment>
+        </unit>
+        <unit id="orphan.v2.deprecated.button">
+            <segment>
+                <source>Legacy XLIFF 2.0 key kept around by accident.</source>
+            </segment>
+        </unit>
+        <unit id="orphan.v2.unused.label">
+            <segment>
+                <source>Unused label using the new unit/segment structure.</source>
+            </segment>
+        </unit>
+    </file>
+</xliff>

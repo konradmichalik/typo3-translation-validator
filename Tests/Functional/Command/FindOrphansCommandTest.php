@@ -50,6 +50,19 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('orphan.legacy.title', $display);
     }
 
+    public function testReportsOrphansFromXliff20Files(): void
+    {
+        // locallang_v2_orphans.xlf uses the TYPO3 v14 XLIFF 2.0 schema
+        // (<unit><segment><source>) — orphan keys defined there must surface
+        // alongside the v1.2 ones, proving the upstream parser's isVersion2
+        // path is wired through DefinedKeyCollector end-to-end.
+        $this->commandTester->execute(['extensions' => ['translation_test']]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringContainsString('orphan.v2.legacy.title', $display);
+        self::assertStringContainsString('orphan.v2.deprecated.button', $display);
+    }
+
     public function testFailsWhenFailOnOrphanIsSetAndOrphansExist(): void
     {
         $exitCode = $this->commandTester->execute([
