@@ -21,9 +21,12 @@ Install the extension as a dev dependency:
 
     composer require --dev konradmichalik/typo3-translation-validator
 
-The CLI command ``translations:validate`` is automatically registered via TYPO3's
-service container and becomes available through:
+Both CLI commands are automatically registered via TYPO3's service container
+and become available through ``vendor/bin/typo3``:
 
 ..  code-block:: bash
 
     vendor/bin/typo3 translations:validate <extension_key>
+    vendor/bin/typo3 translations:orphans <extension_key>
+
+See :ref:`Usage <usage>` for the full command reference.

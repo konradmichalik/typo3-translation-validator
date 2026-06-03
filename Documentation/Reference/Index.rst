@@ -20,9 +20,11 @@ scenes and how they interact:
         translation files: mismatches, duplicate keys, encoding, placeholders,
         schema compliance, naming conventions and more.
     * - :ref:`Scanners <reference-scanners>`
-      - The three reference collectors ``translations:orphans`` uses to build
-        its "used keys" set: TcaScanner (PHP tokenizer), FluidScanner (regex)
-        and PhpScanner (AST via nikic/php-parser).
+      - The four reference collectors ``translations:orphans`` uses to build
+        its "used keys" set: TcaScanner (PHP tokenizer + concat resolver),
+        FluidScanner (regex), PhpScanner (AST via nikic/php-parser) and
+        ConfigurationScanner (covers ``Configuration/`` outside TCA plus
+        ``ext_localconf.php`` / ``ext_tables.php``).
 
 ..  toctree::
     :titlesonly:

@@ -12,7 +12,13 @@ The extension ships with three CLI output formats designed for CI use:
 *   ``json`` — machine-parseable output for custom integrations
 *   ``github`` — GitHub Actions ``::error`` / ``::warning`` annotations
 
-Use ``--fail-on=warning`` (or the equivalent ``--strict``) to fail the build on warnings.
+Both commands accept positional extension keys or ``--vendor=<name>`` to fan
+out across every extension owned by one or more vendors. The fail-gate
+grammar differs:
+
+*   ``translations:validate`` — ``--fail-on=warning|error`` (or the equivalent
+    ``--strict`` for warning level)
+*   ``translations:orphans`` — ``--fail-on=orphan|missing|any``
 
 GitHub Actions
 ==============
@@ -36,7 +42,12 @@ GitHub Actions
               php-version: '8.3'
               tools: composer:v2
           - run: composer install --no-progress
-          - run: vendor/bin/typo3 translations:validate --all --fail-on=warning --format=github
+          - run: vendor/bin/typo3 translations:validate --vendor=my_vendor --fail-on=warning --format=github
+          - run: vendor/bin/typo3 translations:orphans --vendor=my_vendor --include-missing --fail-on=any --format=github
+
+Replace ``--vendor=my_vendor`` with a comma-separated list
+(``--vendor=acme,my_vendor``) or list extension keys explicitly
+(``translations:validate ext_a ext_b ext_c``).
 
 GitLab CI
 =========
@@ -52,4 +63,5 @@ GitLab CI
         - curl -sS https://getcomposer.org/installer | php
         - php composer.phar install --no-progress
       script:
-        - vendor/bin/typo3 translations:validate --all --fail-on=warning
+        - vendor/bin/typo3 translations:validate --vendor=my_vendor --fail-on=warning
+        - vendor/bin/typo3 translations:orphans --vendor=my_vendor --include-missing --fail-on=any

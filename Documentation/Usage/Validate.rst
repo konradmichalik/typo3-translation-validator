@@ -131,10 +131,11 @@ Validators
 ..  seealso::
 
     The :ref:`Validators reference <reference-validators>` page lists the 11
-    shipped checks (mismatches, duplicates, encoding, placeholders, HTML drift,
-    schema, naming, key count, key depth, duplicate values) with one-line
-    descriptions and deep-links into the upstream
-    ``composer-translation-validator`` documentation.
+    shipped checks (mismatches, duplicate keys, duplicate values, empty values,
+    encoding, HTML drift, key count, key depth, key naming convention,
+    placeholder consistency, XLIFF schema) with one-line descriptions and
+    deep-links into the upstream ``composer-translation-validator``
+    documentation.
 
 Quick reminder: validators live in the
 ``MoveElevator\ComposerTranslationValidator\Validator\`` namespace. Pass the

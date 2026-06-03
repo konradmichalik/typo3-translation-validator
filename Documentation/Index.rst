@@ -81,14 +81,16 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
     ..  card::  Reference
 
         Background on the 11 validators driving ``translations:validate`` and the
-        three scanners feeding ``translations:orphans``.
+        four scanners feeding ``translations:orphans``.
 
         ..  card-footer::   :ref:`Validators and scanners <reference>`
             :button-style: btn btn-secondary stretched-link
 
     ..  card::  Configuration
 
-        Configure validators per extension via ``Configuration/TranslationValidator.yaml``.
+        Per-extension settings for validators and orphan detection via
+        ``Configuration/TranslationValidator.yaml`` — suppressions,
+        ``ignorePaths``, translation helpers and validator overrides.
 
         ..  card-footer::   :ref:`View configuration options <configuration>`
             :button-style: btn btn-secondary stretched-link

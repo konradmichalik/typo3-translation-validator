@@ -25,12 +25,14 @@ translations:
       - Purpose
     * - :ref:`translations:validate <usage-validate>`
       - Checks XLIFF files for structural problems — missing keys, duplicates,
-        schema violations, HTML drift, placeholder mismatches, naming
-        conventions, …
+        empty values, schema violations, HTML drift, placeholder mismatches
+        and naming conventions. See :ref:`Validators <reference-validators>`
+        for the complete list.
     * - :ref:`translations:orphans <usage-orphans>`
       - Detects keys that are defined but never referenced (and references
         that point at undefined keys), by scanning Fluid templates, TCA
-        configuration and PHP source code.
+        configuration, PHP source code and the remaining ``Configuration/``
+        files.
 
 Both commands operate on **extension keys** (``my_extension``) instead of
 absolute paths, integrate with TYPO3's own console at ``vendor/bin/typo3``
@@ -54,8 +56,10 @@ This extension adds the pieces a TYPO3 project typically needs on top:
 - **TYPO3-aware scanners** for orphan detection:
 
   - Fluid (``<f:translate>`` incl. TYPO3 v14 ``domain`` syntax)
-  - TCA (``Configuration/TCA/**/*.php``)
+  - TCA (``Configuration/TCA/**/*.php`` with ``$ll`` prefix-concat resolution)
   - PHP (``LocalizationUtility::translate``, ``BackendUtility::sL``)
+  - Configuration (rest of ``Configuration/`` plus ``ext_localconf.php`` /
+    ``ext_tables.php``)
 - **Per-extension YAML configuration** at
   ``Configuration/TranslationValidator.yaml``
 
@@ -73,11 +77,11 @@ Orphan vs. missing references
       - Meaning
     * - **Orphan**
       - A key is defined in an XLIFF source file but never referenced
-        anywhere in the extension's Fluid / TCA / PHP code. The key is a
+        anywhere in the extension's Fluid / TCA / PHP / Configuration code. The key is a
         candidate for deletion — or for being added to ``suppressions:`` if
         it is referenced dynamically (e.g. concatenated at runtime).
     * - **Missing reference**
-      - A reference exists in Fluid / TCA / PHP code but the key cannot be
+      - A reference exists in Fluid / TCA / PHP / Configuration code but the key cannot be
         resolved against any XLIFF source file of the same extension. Usually
         a typo (``titel`` instead of ``title``) or a key that was renamed but
         not propagated to all call sites.

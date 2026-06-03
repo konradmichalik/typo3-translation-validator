@@ -10,8 +10,11 @@ Scanners
     :ref:`translations:orphans <usage-orphans>`
 
 The orphan detector is fed by a registered set of scanners, each focused on one
-source layer of a TYPO3 extension. The shipped scanners cover ~75–85 % of the
-statically resolvable cases.
+source layer of a TYPO3 extension. Four scanners ship with the extension —
+:ref:`TcaScanner <tca-scanner>` for ``Configuration/TCA``, :ref:`FluidScanner
+<fluid-scanner>` for templates, :ref:`PhpScanner <php-scanner>` for
+``Classes/`` and :ref:`ConfigurationScanner <configuration-scanner>` for the
+rest of ``Configuration/`` plus the ``ext_*.php`` entry files.
 
 Third-party developers can register custom scanners by implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``. The DI tag
@@ -19,29 +22,42 @@ Third-party developers can register custom scanners by implementing
 the ``CompositeScanner`` picks new scanners up without further configuration.
 
 
+..  _tca-scanner:
+
 TcaScanner
 ==========
 
 :Scope:     ``Configuration/TCA/**/*.php``
-:Tech:      PHP tokenizer (no full AST, no regex on raw content)
-:Detected:  every ``'LLL:EXT:...'`` literal that ends up in the parsed token
-            stream — labels, descriptions, ``items`` arrays, dynamic select
-            options, etc.
+:Tech:      PHP tokenizer for direct literals plus AST-based resolution of the
+            classic ``$ll`` concat pattern (via ``LllConcatVisitor``).
+:Detected:  every ``'LLL:EXT:...'`` literal in the parsed token stream — labels,
+            descriptions, ``items`` arrays, dynamic select options — **and**
+            keys built by concatenating a prefix variable with a key fragment
+            (``$ll = 'LLL:EXT:my_ext/.../locallang_db.xlf:'; $ll . 'field.label'``).
 :Ignored:   ``//``, ``#``, ``/* */`` comments; variable interpolation
-            (``"foo {$bar}"``); strings with concatenation.
+            (``"foo {$bar}"``); concatenations with non-string operands
+            (``'error.' . $code``).
 
-The tokeniser-based approach gives the robustness of an AST visitor without
-the cost of building the full parse tree — TCA files contain mostly static
-configuration arrays, so this is the right cost/benefit point.
+The tokeniser handles the common case at near-zero cost; the AST pass kicks in
+only when a prefix-concat pattern is detected, which is the convention TYPO3
+core itself uses in larger TCA files.
 
 ..  code-block:: php
 
-    // Detected
+    // Detected: plain literal
     'label' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:field.label',
 
-    // Not detected (would require dynamic evaluation)
-    'label' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:' . $context,
+    // Detected: $ll prefix concat
+    $ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:';
+    return [
+        'label' => $ll . 'field.label',
+    ];
 
+    // Skipped: dynamic right-hand side
+    'label' => 'LLL:EXT:my_ext/.../locallang_db.xlf:' . $context,
+
+
+..  _fluid-scanner:
 
 FluidScanner
 ============
@@ -84,6 +100,8 @@ FluidScanner
     <!-- Skipped: variable key -->
     <f:translate key="{dynamicKey}" />
 
+
+..  _php-scanner:
 
 PhpScanner
 ==========
@@ -128,3 +146,46 @@ nested several layers deep in real code.
 
     // Skipped: dynamic concatenation
     return LocalizationUtility::translate('error.' . $code, 'my_ext');
+
+
+..  _configuration-scanner:
+
+ConfigurationScanner
+====================
+
+:Scope:     ``Configuration/**/*.{php,yaml,yml}`` (excluding
+            ``Configuration/TCA/`` — that is :ref:`TcaScanner <tca-scanner>`'s
+            territory) plus the two root entry files ``ext_localconf.php`` and
+            ``ext_tables.php``.
+:Tech:      Tokeniser-based literal extraction for PHP, plain-string matching
+            for YAML, plus optional AST-based detection of configured
+            :ref:`translationHelperMethods <configuration>`.
+:Detected:  ``LLL:EXT:...`` literals in PHP arrays (Backend modules, AJAX
+            routes, Dashboard widgets, custom service definitions) and in
+            YAML files (``Services.yaml``, ``Site/Set/<set>/config.yaml``,
+            ``Backend/Routes.yaml``); when ``translationHelperMethods`` is
+            configured, helper calls like ``TranslateUtility::getLll('key')``
+            are resolved via AST.
+:Ignored:   ``Configuration/TCA/**`` (delegated to :ref:`TcaScanner
+            <tca-scanner>`); variable arguments; concatenation with non-string
+            operands.
+
+The split between TcaScanner and ConfigurationScanner reflects the way TYPO3
+extensions are laid out: TCA carries the bulk of database-bound labels and
+warrants its own concat-resolution pass, while the rest of ``Configuration/``
+holds smaller, mostly literal label references that the lighter
+extractor handles efficiently.
+
+..  code-block:: php
+
+    // Detected in Configuration/Backend/Modules.php
+    return [
+        'web_demo' => [
+            'title' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:module.title',
+        ],
+    ];
+
+..  code-block:: yaml
+
+    # Detected in Configuration/Site/Set/my_set/config.yaml
+    label: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:set.label'
