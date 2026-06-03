@@ -7,7 +7,7 @@ Reference
 =========
 
 Background material for the two CLI commands — the detection units behind the
-scenes and how they interact:
+scenes, the second-direction check, and the known limits of static analysis:
 
 ..  list-table::
     :header-rows: 1
@@ -25,9 +25,17 @@ scenes and how they interact:
         FluidScanner (regex), PhpScanner (AST via nikic/php-parser) and
         ConfigurationScanner (covers ``Configuration/`` outside TCA plus
         ``ext_localconf.php`` / ``ext_tables.php``).
+    * - :ref:`Missing references <reference-missing-references>`
+      - The ``--include-missing`` companion check — what it catches, when to
+        enable it, and how cross-extension references are filtered out.
+    * - :ref:`Limitations <reference-limitations>`
+      - Known gaps of the orphan/missing detector and how to silence false
+        positives via ``suppressions`` and ``ignorePaths``.
 
 ..  toctree::
     :titlesonly:
 
     Validators
     Scanners
+    MissingReferences
+    Limitations
