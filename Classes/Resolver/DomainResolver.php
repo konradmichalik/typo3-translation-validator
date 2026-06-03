@@ -16,6 +16,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Resolver;
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
 
 use function in_array;
+use function is_array;
 use function is_string;
 use function sprintf;
 
