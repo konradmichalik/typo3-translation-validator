@@ -120,11 +120,13 @@ is loaded automatically by `ConfigBridge`. Tweak validator settings or
 suppressions there — e.g. enforce TYPO3's recommended **lowerCamelCase**:
 
 ```yaml
-validators:
-  KeyNamingConventionValidator:
-    convention: camelCase
-suppressions:
-  - 'form.error.*'
+validate:
+  validators:
+    KeyNamingConventionValidator:
+      convention: camelCase
+orphans:
+  suppressions:
+    - 'form.error.*'
 ```
 
 The [TYPO3 XLIFF format reference](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html)

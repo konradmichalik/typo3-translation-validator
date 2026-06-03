@@ -1,26 +1,31 @@
 # Per-extension override for typo3_translation_validator.
 # Picked up automatically by ConfigBridge when validating this extension.
 #
-# Keys mirror MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig.
+# Settings are grouped under two top-level keys matching the two CLI commands:
+#   validate: → translations:validate (only, skip, exclude, validators)
+#   orphans:  → translations:orphans  (domainNamingScheme, suppressions,
+#                                      ignorePaths, translationHelperMethods)
 
-# Recognise the custom $this->translate(...) helper used in HelperService.php
-# as a translation lookup. Keys passed to it count as references — without
-# this list HelperService's "referenced.helper.title" would appear as orphan.
-translationHelperMethods:
-  - translate
+validate:
+  validators:
+    # Example of a validator-specific setting. The TYPO3 XLIFF format reference
+    # recommends lowerCamelCase as the default naming convention:
+    #   https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html
+    #
+    # Use `snake_case` only for extensions where keys deliberately mirror external
+    # identifiers, e.g. database table or column names (`fe_users.first_name`).
+    # KeyNamingConventionValidator:
+    #   convention: camelCase
 
-# Suppress missing-reference findings whose source file lives under
-# Classes/Service/Ignored/. SilencedService.php deliberately points at a
-# non-existing key; the path-glob keeps it out of the report.
-ignorePaths:
-  - 'Classes/Service/Ignored/**'
+orphans:
+  # Recognise the custom $this->translate(...) helper used in HelperService.php
+  # as a translation lookup. Keys passed to it count as references — without
+  # this list HelperService's "referenced.helper.title" would appear as orphan.
+  translationHelperMethods:
+    - translate
 
-validators:
-  # Example of a validator-specific setting. The TYPO3 XLIFF format reference
-  # recommends lowerCamelCase as the default naming convention:
-  #   https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html
-  #
-  # Use `snake_case` only for extensions where keys deliberately mirror external
-  # identifiers, e.g. database table or column names (`fe_users.first_name`).
-  # KeyNamingConventionValidator:
-  #   convention: camelCase
+  # Suppress missing-reference findings whose source file lives under
+  # Classes/Service/Ignored/. SilencedService.php deliberately points at a
+  # non-existing key; the path-glob keeps it out of the report.
+  ignorePaths:
+    - 'Classes/Service/Ignored/**'

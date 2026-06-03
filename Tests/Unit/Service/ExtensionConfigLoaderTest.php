@@ -70,7 +70,7 @@ final class ExtensionConfigLoaderTest extends TestCase
 
     public function testLoadSuppressionsFiltersNonStringEntries(): void
     {
-        $this->writeConfig("suppressions:\n  - 'form.error.*'\n  - ''\n  - 42\n  - 'plugin.tx_myext.*'\n");
+        $this->writeConfig("orphans:\n  suppressions:\n    - 'form.error.*'\n    - ''\n    - 42\n    - 'plugin.tx_myext.*'\n");
 
         self::assertSame(
             ['form.error.*', 'plugin.tx_myext.*'],
@@ -80,7 +80,7 @@ final class ExtensionConfigLoaderTest extends TestCase
 
     public function testLoadSuppressionsReturnsEmptyListWhenValueIsNotArray(): void
     {
-        $this->writeConfig("suppressions: 'not-a-list'\n");
+        $this->writeConfig("orphans:\n  suppressions: 'not-a-list'\n");
 
         self::assertSame([], $this->loader->loadSuppressions($this->sandbox));
     }

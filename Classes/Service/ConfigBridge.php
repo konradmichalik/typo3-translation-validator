@@ -37,28 +37,29 @@ final readonly class ConfigBridge
     {
         $extPath = $this->pathResolver->resolve($extensionKey);
         $perExtConfig = $this->configLoader->load($extPath);
+        $validateConfig = is_array($perExtConfig['validate'] ?? null) ? $perExtConfig['validate'] : [];
 
         $config = (new TranslationValidatorConfig())
             ->setPaths([$this->pathResolver->getLanguageDirectory($extensionKey)])
             ->setStrict((bool) $input->getOption('strict'))
             ->setFormat((string) ($input->getOption('format') ?? 'cli'));
 
-        $only = $this->resolveList($input->getOption('only'), $perExtConfig['only'] ?? null);
+        $only = $this->resolveList($input->getOption('only'), $validateConfig['only'] ?? null);
         if ([] !== $only) {
             $config->setOnly($only);
         }
 
-        $skip = $this->resolveList($input->getOption('skip'), $perExtConfig['skip'] ?? null);
+        $skip = $this->resolveList($input->getOption('skip'), $validateConfig['skip'] ?? null);
         if ([] !== $skip) {
             $config->setSkip($skip);
         }
 
-        $exclude = $this->resolveList($input->getOption('exclude'), $perExtConfig['exclude'] ?? null);
+        $exclude = $this->resolveList($input->getOption('exclude'), $validateConfig['exclude'] ?? null);
         if ([] !== $exclude) {
             $config->setExclude($exclude);
         }
 
-        $validatorSettings = $perExtConfig['validators'] ?? null;
+        $validatorSettings = $validateConfig['validators'] ?? null;
         if (is_array($validatorSettings)) {
             /* @var array<string, array<string, mixed>> $validatorSettings */
             $config->setValidatorSettings($validatorSettings);

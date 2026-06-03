@@ -232,7 +232,7 @@ PHP);
 
     public function testCollectsCustomTranslationHelperCallsWhenConfigured(): void
     {
-        $this->writeConfig("translationHelperMethods:\n  - translate\n");
+        $this->writeConfig("orphans:\n  translationHelperMethods:\n    - translate\n");
         $this->writePhpFile('Classes/Service/Helper.php', <<<'PHP'
 <?php
 namespace My\Ext\Service;
@@ -252,7 +252,7 @@ PHP);
 
     public function testCollectsMultipleConfiguredHelperMethods(): void
     {
-        $this->writeConfig("translationHelperMethods:\n  - translate\n  - translateLabel\n");
+        $this->writeConfig("orphans:\n  translationHelperMethods:\n    - translate\n    - translateLabel\n");
         $this->writePhpFile('Classes/Service/Multi.php', <<<'PHP'
 <?php
 namespace My\Ext\Service;
@@ -296,7 +296,7 @@ PHP);
 
     public function testCollectsStaticHelperCallsWhenConfigured(): void
     {
-        $this->writeConfig("translationHelperMethods:\n  - getLll\n");
+        $this->writeConfig("orphans:\n  translationHelperMethods:\n    - getLll\n");
         $this->writePhpFile('Classes/Service/StaticHelper.php', <<<'PHP'
 <?php
 namespace My\Ext\Service;
@@ -316,7 +316,7 @@ PHP);
 
     public function testStaticAndInstanceHelpersResolveSideBySide(): void
     {
-        $this->writeConfig("translationHelperMethods:\n  - getLll\n  - translate\n");
+        $this->writeConfig("orphans:\n  translationHelperMethods:\n    - getLll\n    - translate\n");
         $this->writePhpFile('Classes/Service/Mixed.php', <<<'PHP'
 <?php
 namespace My\Ext\Service;
@@ -344,7 +344,7 @@ PHP);
 
     public function testSkipsDynamicKeysInCustomHelper(): void
     {
-        $this->writeConfig("translationHelperMethods:\n  - translate\n");
+        $this->writeConfig("orphans:\n  translationHelperMethods:\n    - translate\n");
         $this->writePhpFile('Classes/Service/Dynamic.php', <<<'PHP'
 <?php
 namespace My\Ext\Service;

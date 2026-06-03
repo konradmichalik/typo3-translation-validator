@@ -174,7 +174,7 @@ YAML);
     {
         // Real-world v14 pattern: Dashboard widgets registered in Configuration/Services.php
         // use a custom static helper like TranslateUtility::getLll('key') instead of inline LLL strings.
-        $this->writeFile('Configuration/TranslationValidator.yaml', "translationHelperMethods:\n  - getLll\n");
+        $this->writeFile('Configuration/TranslationValidator.yaml', "orphans:\n  translationHelperMethods:\n    - getLll\n");
         $this->writeFile('Configuration/Services.php', <<<'PHP'
 <?php
 use My\Vendor\Utility\TranslateUtility;
@@ -199,7 +199,7 @@ PHP);
     {
         // Backward-compat: file mixing direct LLL refs and static helpers
         // — both must be reported, no double-counting.
-        $this->writeFile('Configuration/TranslationValidator.yaml', "translationHelperMethods:\n  - getLll\n");
+        $this->writeFile('Configuration/TranslationValidator.yaml', "orphans:\n  translationHelperMethods:\n    - getLll\n");
         $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
 <?php
 return [

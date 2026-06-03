@@ -101,7 +101,7 @@ final class ConfigBridgeTest extends TestCase
         mkdir($this->extPath.'/Configuration', 0o775, true);
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
-            "validators:\n  KeyCountValidator:\n    threshold: 500\n",
+            "validate:\n  validators:\n    KeyCountValidator:\n      threshold: 500\n",
         );
 
         $input = $this->createInputMock([
@@ -123,14 +123,15 @@ final class ConfigBridgeTest extends TestCase
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
             <<<'YAML'
-only:
-  - Vendor\OnlyA
-  - Vendor\OnlyB
-skip:
-  - Vendor\Skipped
-exclude:
-  - "**/backup/**"
-  - "**/*.bak"
+validate:
+  only:
+    - Vendor\OnlyA
+    - Vendor\OnlyB
+  skip:
+    - Vendor\Skipped
+  exclude:
+    - "**/backup/**"
+    - "**/*.bak"
 YAML,
         );
 
@@ -155,10 +156,11 @@ YAML,
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
             <<<'YAML'
-only:
-  - Vendor\YamlOnly
-exclude:
-  - "**/yaml-pattern"
+validate:
+  only:
+    - Vendor\YamlOnly
+  exclude:
+    - "**/yaml-pattern"
 YAML,
         );
 

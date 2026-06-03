@@ -48,7 +48,7 @@ final readonly class ExtensionConfigLoader
      */
     public function loadSuppressions(string $extensionPath): array
     {
-        return $this->loadStringList($extensionPath, 'suppressions');
+        return $this->loadStringList($extensionPath, 'orphans', 'suppressions');
     }
 
     /**
@@ -56,7 +56,7 @@ final readonly class ExtensionConfigLoader
      */
     public function loadTranslationHelperMethods(string $extensionPath): array
     {
-        return $this->loadStringList($extensionPath, 'translationHelperMethods');
+        return $this->loadStringList($extensionPath, 'orphans', 'translationHelperMethods');
     }
 
     /**
@@ -66,15 +66,20 @@ final readonly class ExtensionConfigLoader
      */
     public function loadIgnorePaths(string $extensionPath): array
     {
-        return $this->loadStringList($extensionPath, 'ignorePaths');
+        return $this->loadStringList($extensionPath, 'orphans', 'ignorePaths');
     }
 
     /**
      * @return list<string>
      */
-    private function loadStringList(string $extensionPath, string $key): array
+    private function loadStringList(string $extensionPath, string $section, string $key): array
     {
-        $values = $this->load($extensionPath)[$key] ?? null;
+        $sectionData = $this->load($extensionPath)[$section] ?? null;
+        if (!is_array($sectionData)) {
+            return [];
+        }
+
+        $values = $sectionData[$key] ?? null;
         if (!is_array($values)) {
             return [];
         }

@@ -62,7 +62,7 @@ final class DomainResolverTest extends TestCase
         mkdir($this->extPath.'/Configuration', 0o775, true);
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
-            "domainNamingScheme: direct\n",
+            "orphans:\n  domainNamingScheme: direct\n",
         );
 
         $resolver = new DomainResolver(new ExtensionConfigLoader());
@@ -121,7 +121,7 @@ final class DomainResolverTest extends TestCase
         mkdir($this->extPath.'/Configuration', 0o775, true);
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
-            "domainNamingScheme: nonsense\n",
+            "orphans:\n  domainNamingScheme: nonsense\n",
         );
 
         $resolver = new DomainResolver(new ExtensionConfigLoader());

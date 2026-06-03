@@ -68,13 +68,13 @@ which don't exist, before they cause silent fallback labels in production.
 
 - Four scanners cover **Fluid** (`<f:translate>`), **TCA**, **PHP** (`LocalizationUtility::translate`, `->sL` + configurable helpers) and **`Configuration/`** files
 - CI gates via unified `--fail-on=orphan,missing,any`
-- Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `suppressions` (key globs) and `ignorePaths` (source-path globs)
+- Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs)
 - See [`Documentation/Reference/Scanners.rst`](Documentation/Reference/Scanners.rst) for the full scanner matrix
 
 > [!IMPORTANT]
 > Static scanners can produce **false positives** for keys referenced via
 > dynamic strings, TypoScript, database values, or generated code. Use
-> `suppressions` / `ignorePaths` in `Configuration/TranslationValidator.yaml`
+> `orphans.suppressions` / `orphans.ignorePaths` in `Configuration/TranslationValidator.yaml`
 > to silence known cases.
 
 ## 🔥 Installation

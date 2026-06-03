@@ -9,105 +9,179 @@ Configuration
 Per-extension configuration
 ===========================
 
-Place a ``Configuration/TranslationValidator.yaml`` file inside the extension you
-want to scan. Settings declared there override the global defaults for that
-extension only. The file is **optional** — without it the defaults apply.
+Place a ``Configuration/TranslationValidator.yaml`` file inside the extension
+you want to scan. Settings declared there override the global defaults for
+that extension only. The file is **optional** — without it the defaults apply.
+
+Top-level keys group settings by the command they affect:
+
+*   ``validate:`` — settings consumed by :ref:`translations:validate
+    <usage-validate>`
+*   ``orphans:`` — settings consumed by :ref:`translations:orphans
+    <usage-orphans>`
 
 ..  code-block:: yaml
     :caption: EXT:my_extension/Configuration/TranslationValidator.yaml
 
-    # TYPO3 v14 domain-syntax mapping
-    domainNamingScheme: locallang_prefix    # or: direct
+    validate:
+      # Default validator selection (CLI --only / --skip override these)
+      only:
+        - MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator
+        - MoveElevator\ComposerTranslationValidator\Validator\DuplicateKeysValidator
+      skip:
+        - MoveElevator\ComposerTranslationValidator\Validator\HtmlTagValidator
 
-    # Orphan / missing-reference suppression list
-    suppressions:
-      - 'form.error.*'
-      - 'plugin.tx_myext.flexform.*'
-      - 'LLL:EXT:my_extension/Resources/Private/Language/locallang_dynamic.xlf:*'
+      # File-path globs to exclude from validation (CLI --exclude overrides)
+      exclude:
+        - "**/backup/**"
+        - "**/*.bak"
 
-    # File-path globs whose missing-reference findings are suppressed
-    ignorePaths:
-      - 'Configuration/TCA/**'
-      - 'Resources/Private/Templates/Generated/*'
+      # Validator-specific options
+      validators:
+        KeyCountValidator:
+          threshold: 500
+        KeyNamingConventionValidator:
+          convention: camelCase
 
-    # Custom translation helper methods recognised by PhpScanner / ConfigurationScanner
-    translationHelperMethods:
-      - translate            # private function translate(string $key, ...): string
-      - getLll               # static TranslateUtility::getLll(string $key)
+    orphans:
+      # TYPO3 v14 domain-syntax mapping
+      domainNamingScheme: locallang_prefix    # or: direct
 
-    # Validator selection (CLI --only / --skip override these)
-    only:
-      - MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator
-      - MoveElevator\ComposerTranslationValidator\Validator\DuplicateKeysValidator
-    skip:
-      - MoveElevator\ComposerTranslationValidator\Validator\HtmlTagValidator
+      # Key-glob suppression list for orphan / missing-reference detection
+      suppressions:
+        - 'form.error.*'
+        - 'plugin.tx_myext.flexform.*'
+        - 'LLL:EXT:my_extension/Resources/Private/Language/locallang_dynamic.xlf:*'
 
-    # File-path globs to exclude from validation (CLI --exclude overrides)
-    exclude:
-      - "**/backup/**"
-      - "**/*.bak"
+      # Reference-source-path globs whose missing-reference findings are dropped
+      ignorePaths:
+        - 'Configuration/TCA/**'
+        - 'Resources/Private/Templates/Generated/*'
 
-    # Validator-specific options
-    validators:
-      KeyCountValidator:
-        threshold: 500
-      KeyNamingConventionValidator:
-        convention: camelCase
+      # Custom translation helper methods recognised by PhpScanner / ConfigurationScanner
+      translationHelperMethods:
+        - translate            # private function translate(string $key, ...): string
+        - getLll               # static TranslateUtility::getLll(string $key)
 
-Available keys:
 
-..  confval:: domainNamingScheme
+Validate settings
+=================
 
-    :type: string (``locallang_prefix`` | ``direct``)
-    :Default: auto-detected from the extension's ``Resources/Private/Language/`` directory
+Settings consumed by :ref:`translations:validate <usage-validate>`. All
+options live under the top-level ``validate:`` key.
 
-    Controls how TYPO3 v14 domain syntax (``<f:translate domain="ext.file" key="..." />``)
-    maps to an actual XLIFF filename:
+..  confval:: validate.only
 
-    * ``locallang_prefix`` — ``ext.messages`` → ``locallang_messages.xlf``
-      (TYPO3 convention; matches ``locallang_db.xlf``, ``locallang_be.xlf`` style)
-    * ``direct`` — ``ext.messages`` → ``messages.xlf``
+    :type: list of strings (FQCNs)
+    :Default: ``[]`` (run all available validators)
 
-    The ``DomainResolver`` auto-detects the dominant scheme from the filesystem
-    when no explicit value is provided. Set this explicitly when your extension
-    mixes both schemes or when auto-detection produces the wrong result.
+    Default ``--only`` value for ``translations:validate`` on this extension.
+    Each entry is the fully-qualified class name of a validator (e.g.
+    ``MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator``).
+    The CLI flag overrides this list when supplied.
 
-..  confval:: suppressions
+..  confval:: validate.skip
+
+    :type: list of strings (FQCNs)
+    :Default: ``[]`` (run all available validators)
+
+    Default ``--skip`` value for ``translations:validate``. Same FQCN format
+    as ``only``. The CLI flag overrides this list when supplied.
+
+..  confval:: validate.exclude
 
     :type: list of strings (glob patterns)
     :Default: ``[]``
 
-    Glob patterns that exclude matching keys from orphan and missing-reference
-    detection. Patterns are evaluated against both the bare key
-    (``form.error.required``) and the full LLL path
+    File-path globs that ``translations:validate`` skips during XLIFF file
+    collection (e.g. ``**/backup/**``, ``**/*.bak``). Useful when an extension
+    ships template / reference XLIFFs that should not count as live
+    translations. The CLI flag ``--exclude`` overrides this list when
+    supplied.
+
+..  confval:: validate.validators
+
+    :type: array
+
+    Map of validator class basename to validator-specific options. Keys
+    correspond to the ``setValidatorSettings()`` interface of the underlying
+    composer-translation-validator library — see its
+    `validator reference <https://move-elevator.github.io/composer-translation-validator/reference/validators.html>`__
+    for the full list of per-validator options.
+
+    The upstream
+    `configuration file reference
+    <https://move-elevator.github.io/composer-translation-validator/configuration/config-file.html>`__
+    lists every supported key, but ``typo3_translation_validator`` honours
+    only the subset shown above. Upstream keys like ``paths``, ``format`` and
+    ``recursive`` are derived from the TYPO3 extension context or CLI flags
+    instead.
+
+
+Orphan detection settings
+=========================
+
+Settings consumed by :ref:`translations:orphans <usage-orphans>`. All options
+live under the top-level ``orphans:`` key.
+
+..  confval:: orphans.domainNamingScheme
+
+    :type: string (``locallang_prefix`` | ``direct``)
+    :Default: auto-detected from the extension's ``Resources/Private/Language/`` directory
+
+    Controls how TYPO3 v14 domain syntax
+    (``<f:translate domain="ext.file" key="..." />``) maps to an actual
+    XLIFF filename:
+
+    *   ``locallang_prefix`` — ``ext.messages`` → ``locallang_messages.xlf``
+        (TYPO3 convention; matches ``locallang_db.xlf``, ``locallang_be.xlf``
+        style)
+    *   ``direct`` — ``ext.messages`` → ``messages.xlf``
+
+    The ``DomainResolver`` auto-detects the dominant scheme from the
+    filesystem when no explicit value is provided. Set this explicitly when
+    your extension mixes both schemes or when auto-detection produces the
+    wrong result.
+
+..  confval:: orphans.suppressions
+
+    :type: list of strings (glob patterns)
+    :Default: ``[]``
+
+    Glob patterns that exclude matching **keys** from orphan and
+    missing-reference detection. Patterns are evaluated against both the bare
+    key (``form.error.required``) and the full LLL path
     (``LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:form.error.required``),
     so the shorter form is usually enough.
 
     Glob syntax:
 
-    * ``*`` — matches any sequence of characters (including dots)
-    * ``?`` — matches a single character
-    * Everything else is literal (regex metacharacters are escaped)
+    *   ``*`` — matches any sequence of characters (including dots)
+    *   ``?`` — matches a single character
+    *   Everything else is literal (regex metacharacters are escaped)
 
     Patterns are **anchored** — a pattern like ``form`` does not match
     ``form.error.required``. Use ``form.*`` or ``form*`` instead.
 
     Typical use cases:
 
-    * Dynamically constructed keys: ``'form.error.*'`` for
-      ``LocalizationUtility::translate('form.error.' . $code, ...)``
-    * Database-backed key namespaces: ``'plugin.tx_myext.flexform.*'``
-    * Whole-file suppressions: ``'LLL:EXT:my_ext/.../locallang_dynamic.xlf:*'``
+    *   Dynamically constructed keys: ``'form.error.*'`` for
+        ``LocalizationUtility::translate('form.error.' . $code, ...)``
+    *   Database-backed key namespaces: ``'plugin.tx_myext.flexform.*'``
+    *   Whole-file suppressions:
+        ``'LLL:EXT:my_ext/.../locallang_dynamic.xlf:*'``
 
-..  confval:: ignorePaths
+..  confval:: orphans.ignorePaths
 
     :type: list of strings (glob patterns)
     :Default: ``[]``
 
-    Glob patterns matched against the **relative file path** of each occurrence
-    in the missing-reference report. Matching paths are dropped from the
-    report — but their references still count for orphan detection, so keys
-    referenced only from ignored paths are not falsely flagged as orphans.
+    Glob patterns matched against the **relative file path** of each
+    reference occurrence in the missing-reference report. Matching paths are
+    dropped from the report.
+
+    Their references still count for orphan detection, so keys referenced
+    only from ignored paths are not falsely flagged as orphans.
 
     Glob syntax follows :php:`fnmatch()` without ``FNM_PATHNAME``, so ``*``
     already matches across ``/``. The conventional ``**`` is accepted as a
@@ -115,26 +189,28 @@ Available keys:
 
     Typical use cases:
 
-    * Silence the noisy ``$ll . '…'`` legacy TCA pattern in code that is being
-      progressively migrated: ``'Configuration/TCA/**'``
-    * Suppress findings from auto-generated templates that reference keys via
-      mechanisms the scanner cannot trace: ``'Resources/Private/Templates/Generated/*'``
-    * Exclude a vendored sub-tree: ``'Vendor/Library/**'``
+    *   Silence the noisy ``$ll . '…'`` legacy TCA pattern in code that is
+        being progressively migrated: ``'Configuration/TCA/**'``
+    *   Suppress findings from auto-generated templates that reference keys
+        via mechanisms the scanner cannot trace:
+        ``'Resources/Private/Templates/Generated/*'``
+    *   Exclude a vendored sub-tree: ``'Vendor/Library/**'``
 
-    Unlike :confval:`suppressions`, this targets the **source location** of
-    references rather than the LLL key itself — useful when the same key is
-    referenced in both clean and noisy paths.
+    Unlike :confval:`orphans.suppressions`, this targets the **source
+    location** of references rather than the LLL key itself — useful when the
+    same key is referenced from both clean and noisy paths.
 
-..  confval:: translationHelperMethods
+..  confval:: orphans.translationHelperMethods
 
     :type: list of strings (method names)
     :Default: ``[]``
 
-    Method names that the PHP AST scanner treats as translation helpers.
-    For each registered name, calls of the form
+    Method names that the PHP AST scanner and the ConfigurationScanner treat
+    as translation helpers. For each registered name, calls of the form
     ``$x->methodName('key.path', ...)`` (instance) or
     ``SomeClass::methodName('key.path', ...)`` (static) are emitted as
-    references to ``LLL:EXT:<currentExtension>/Resources/Private/Language/locallang.xlf:key.path``.
+    references to
+    ``LLL:EXT:<currentExtension>/Resources/Private/Language/locallang.xlf:key.path``.
 
     This closes the gap when an extension hides translation lookups behind a
     custom helper instead of using ``LocalizationUtility::translate`` /
@@ -152,59 +228,44 @@ Available keys:
     expressions (``$this->translate('prefix.' . $code)``) are skipped, same
     as for the built-in handlers.
 
-..  confval:: only
 
-    :type: list of strings (FQCNs)
-    :Default: ``[]`` (run all available validators)
+Filter mechanisms at a glance
+=============================
 
-    Default ``--only`` value for ``translations:validate`` on this extension.
-    Each entry is the fully-qualified class name of a validator (e.g.
-    ``MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator``).
-    The CLI flag overrides this list when supplied.
+Three settings filter findings out of the report. They target different axes
+and apply to different commands — picking the right one matters:
 
-..  confval:: skip
+..  list-table::
+    :header-rows: 1
+    :widths: 22 18 30 30
 
-    :type: list of strings (FQCNs)
-    :Default: ``[]`` (run all available validators)
+    * - Setting
+      - Command
+      - Filters by
+      - Stage
+    * - :confval:`orphans.suppressions`
+      - ``translations:orphans``
+      - Translation **key** (glob)
+      - After detection
+    * - :confval:`orphans.ignorePaths`
+      - ``translations:orphans`` (``--include-missing`` only)
+      - Reference **source path** (glob)
+      - Report filter — keys still count for orphan detection
+    * - :confval:`validate.exclude`
+      - ``translations:validate``
+      - XLIFF **file path** (glob)
+      - Pre-collection — files are never parsed
 
-    Default ``--skip`` value for ``translations:validate``. Same FQCN format as
-    ``only``. The CLI flag overrides this list when supplied.
-
-..  confval:: exclude
-
-    :type: list of strings (glob patterns)
-    :Default: ``[]``
-
-    File-path globs that ``translations:validate`` skips during file collection
-    (e.g. ``**/backup/**``, ``**/*.bak``). Useful when an extension ships
-    template / reference XLIFFs that should not count as live translations.
-    The CLI flag ``--exclude`` overrides this list when supplied.
-
-..  confval:: validators
-
-    :type: array
-
-    Map of validator class basename to validator-specific options. Keys
-    correspond to the ``setValidatorSettings()`` interface of the underlying
-    composer-translation-validator library — see its
-    `validator reference <https://move-elevator.github.io/composer-translation-validator/reference/validators.html>`__
-    for the full list of per-validator options. The full upstream
-    `configuration file reference
-    <https://move-elevator.github.io/composer-translation-validator/configuration/config-file.html>`__
-    documents all available settings — note that ``typo3_translation_validator``
-    only honours the subset listed on this page; ``paths``, ``format``,
-    ``recursive`` and similar are derived from the TYPO3 extension context or
-    CLI flags instead.
 
 Custom scanners
 ===============
 
-For cases where glob suppressions or YAML settings are not enough — for example
-emitting synthetic references derived from database values — write a class
-implementing
+For cases where glob suppressions or YAML settings are not enough — for
+example emitting synthetic references derived from database values — write a
+class implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface`` and
 register it with the ``typo3_translation_validator.scanner`` DI tag in your
-project's ``Configuration/Services.yaml``. The ``CompositeScanner`` picks it up
-automatically and merges its findings with the bundled scanners. No additional
-PSR-14 event surface is provided — custom scanners cover the same extension
-points with less API churn.
+project's ``Configuration/Services.yaml``. The ``CompositeScanner`` picks it
+up automatically and merges its findings with the bundled scanners. No
+additional PSR-14 event surface is provided — custom scanners cover the same
+extension points with less API churn.

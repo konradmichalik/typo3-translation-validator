@@ -199,7 +199,7 @@ HTML);
         mkdir($this->extPath.'/Configuration', 0o775, true);
         file_put_contents(
             $this->extPath.'/Configuration/TranslationValidator.yaml',
-            "domainNamingScheme: direct\n",
+            "orphans:\n  domainNamingScheme: direct\n",
         );
         $this->writeTemplate('Templates/Domain.html', <<<'HTML'
 <f:translate domain="my_ext.messages" key="greeting" />

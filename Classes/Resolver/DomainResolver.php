@@ -79,7 +79,8 @@ final class DomainResolver
         }
 
         $config = $this->configLoader->load($scannedExtensionPath);
-        $explicit = $config['domainNamingScheme'] ?? null;
+        $orphansSection = is_array($config['orphans'] ?? null) ? $config['orphans'] : [];
+        $explicit = $orphansSection['domainNamingScheme'] ?? null;
         if (is_string($explicit) && in_array($explicit, self::KNOWN_SCHEMES, true)) {
             return $this->schemeCache[$scannedExtensionPath] = $explicit;
         }
