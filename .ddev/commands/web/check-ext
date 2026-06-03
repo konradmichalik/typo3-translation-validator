@@ -1,0 +1,80 @@
+#!/bin/bash
+
+## Description: Run translations:validate + translations:orphans against an external composer-installed extension.
+## Usage: check-ext [--v=14|13] <vendor/package> [extra-args...]
+## Example: ddev check-ext georgringer/news --include-missing
+## Example: ddev check-ext --v=13 some/extension
+
+# Installs <vendor/package> into the v14 (or v13) sandbox via composer require,
+# derives the extension key from extra.typo3/cms.extension-key in the package's
+# composer.json, and runs both translations:validate and translations:orphans
+# against it. Extra args after <vendor/package> are forwarded to BOTH commands.
+#
+# Re-runs against the same package are cheap — composer require is idempotent.
+# To remove a package later, run: ddev <version> composer remove <vendor/package>
+
+set -eo pipefail
+. .ddev/.setup/scripts/utils.sh
+
+VERSION=14
+
+while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+        --v=*)
+            VERSION="${1#--v=}"
+            shift
+            ;;
+        -h|--help)
+            grep -E '^## ' "$0" | sed 's/^## //'
+            exit 0
+            ;;
+        *)
+            message red "Unknown flag: $1"
+            exit 1
+            ;;
+    esac
+done
+
+PKG="${1:-}"
+if [[ -z "$PKG" || "$PKG" != */* ]]; then
+    message red "Missing or invalid <vendor/package> argument. Try: ddev check-ext --help"
+    exit 1
+fi
+shift
+
+BASE="/var/www/html/.Build/$VERSION"
+if [[ ! -d "$BASE" ]]; then
+    message red "Sandbox $BASE not found. Run 'ddev $VERSION install' first."
+    exit 1
+fi
+
+message magenta "[v$VERSION] composer require $PKG"
+composer -d "$BASE" require "$PKG" --no-progress --no-interaction
+
+PKG_DIR="$BASE/vendor/$PKG"
+if [[ ! -f "$PKG_DIR/composer.json" ]]; then
+    message red "Package did not install at $PKG_DIR — aborting"
+    exit 1
+fi
+
+EXTKEY=$(/usr/bin/php -r "echo json_decode(file_get_contents('$PKG_DIR/composer.json'), true)['extra']['typo3/cms']['extension-key'] ?? '';")
+if [[ -z "$EXTKEY" ]]; then
+    message red "Could not derive extra.typo3/cms.extension-key from $PKG_DIR/composer.json"
+    exit 1
+fi
+message blue "Detected extension key: $EXTKEY"
+
+cd "$BASE"
+
+EXIT_V=0
+message magenta "[v$VERSION] translations:validate $EXTKEY $*"
+/usr/bin/php vendor/bin/typo3 translations:validate "$EXTKEY" "$@" || EXIT_V=$?
+echo ""
+
+EXIT_O=0
+message magenta "[v$VERSION] translations:orphans $EXTKEY --include-missing $*"
+/usr/bin/php vendor/bin/typo3 translations:orphans "$EXTKEY" --include-missing "$@" || EXIT_O=$?
+
+if [[ "$EXIT_V" -ne 0 || "$EXIT_O" -ne 0 ]]; then
+    exit 1
+fi

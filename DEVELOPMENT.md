@@ -132,6 +132,27 @@ orphans:
 The [TYPO3 XLIFF format reference](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html)
 allows `snake_case` for keys mirroring DB identifiers (`fe_users.first_name`).
 
+## Testing against external extensions
+
+Use `ddev check-ext` to install a Packagist-hosted extension into the v14
+(or v13) sandbox and run both validators against it in one shot:
+
+```bash
+# Install georgringer/news in the v14 sandbox and validate it
+ddev check-ext georgringer/news
+
+# Forward extra flags to BOTH translations:validate and translations:orphans
+ddev check-ext georgringer/news --fail-on=warning
+
+# Use the v13 sandbox instead
+ddev check-ext --v=13 some/extension
+```
+
+The extension key is derived from `extra.typo3/cms.extension-key` in the
+installed package's `composer.json`. Re-runs against the same package are
+cheap — `composer require` is idempotent. To clean up, run
+`ddev <version> composer remove <vendor/package>`.
+
 ## DDEV Cheat Sheet
 
 | Command | Purpose |
@@ -141,6 +162,7 @@ allows `snake_case` for keys mirroring DB identifiers (`fe_users.first_name`).
 | `ddev 13 install` / `ddev 14 install` | Bootstrap a TYPO3 sandbox |
 | `ddev 14 vendor/bin/typo3 <cmd>` | Run a TYPO3 CLI command against the v14 sandbox |
 | `ddev 14 vendor/bin/typo3 cache:flush` | Flush DI cache after constructor changes |
+| `ddev check-ext <vendor/package>` | Install + validate an external extension in the sandbox |
 | `ddev ssh` | Open a container shell (avoids backslash escaping) |
 
 ## Troubleshooting
