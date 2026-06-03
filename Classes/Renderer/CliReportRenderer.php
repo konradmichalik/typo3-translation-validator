@@ -110,7 +110,7 @@ final readonly class CliReportRenderer implements ReportRendererInterface
 
         $this->io->block(
             'Some entries may be false positives. '
-            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Usage/Orphans.rst#limitations',
+            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Reference/Limitations.rst',
             'INFO',
             'fg=default',
             ' ',
@@ -150,8 +150,8 @@ final readonly class CliReportRenderer implements ReportRendererInterface
         ));
 
         $this->io->block(
-            'Some entries may be false positives. '
-            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Usage/Orphans.rst#missing-references',
+            'Cross-extension references are filtered; remaining entries may still be false positives. '
+            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Reference/MissingReferences.rst',
             'INFO',
             'fg=default',
             ' ',
