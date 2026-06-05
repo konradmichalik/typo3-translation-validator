@@ -19,8 +19,8 @@ Validates TYPO3 XLIFF translation files and detects orphan or missing
 translation keys — with TYPO3-native CLI ergonomics, CI-gate support, and
 file/line-level diagnostics for `<f:translate>`, TCA, and PHP code.
 
-> [!NOTE]
-> Built on top of [`move-elevator/composer-translation-validator`](https://move-elevator.github.io/composer-translation-validator/) — extends it with TYPO3 extension-key resolution, Fluid/TCA/PHP scanners for orphan detection, and out-of-the-box CI integration.
+> [!WARNING]
+> This package is in early development stage and may change significantly in the future. I am working steadily to release a stable version as soon as possible.
 
 ## ✨ Features
 
@@ -32,7 +32,7 @@ Keeps the XLIFF translation files of one or more TYPO3 extensions structurally
 healthy — catching missing keys, duplicates, broken HTML, placeholder drift and
 schema violations before they ship to production or reach a translator.
 
-Wraps [11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) with TYPO3-native ergonomics:
+Powered by [`move-elevator/composer-translation-validator`](https://move-elevator.github.io/composer-translation-validator/) — this extension wires its [11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) into TYPO3-native ergonomics:
 
 | Validator | Detects |
 |-----------|---------|
