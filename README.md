@@ -68,6 +68,7 @@ which don't exist, before they cause silent fallback labels in production.
 
 - Four scanners cover **Fluid** (`<f:translate>`), **TCA**, **PHP** (`LocalizationUtility::translate`, `->sL` + configurable helpers) and **`Configuration/`** files
 - CI gates via unified `--fail-on=orphan,missing,any`
+- **Baseline / ratchet** (`--generate-baseline` + `--baseline`) to adopt CI gating on legacy extensions — fails only on findings introduced after the snapshot
 - Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs)
 - See [`Documentation/Reference/Scanners.rst`](Documentation/Reference/Scanners.rst) for the full scanner matrix
 
@@ -113,6 +114,10 @@ vendor/bin/typo3 translations:orphans my_extension --include-missing
 
 # CI gate: fail when any finding appears
 vendor/bin/typo3 translations:orphans my_extension --fail-on=any
+
+# Adopt CI gating on a legacy extension: freeze the backlog, then fail only on new findings
+vendor/bin/typo3 translations:orphans my_extension --generate-baseline
+vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
 ```
 
 ## 📙 Documentation
