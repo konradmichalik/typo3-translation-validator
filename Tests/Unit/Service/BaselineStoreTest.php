@@ -122,6 +122,65 @@ final class BaselineStoreTest extends TestCase
         $this->store->load($path);
     }
 
+    public function testLoadThrowsWhenJsonRootIsNotAnObject(): void
+    {
+        $path = $this->sandbox.'/baseline.json';
+        file_put_contents($path, '"just a string"');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(1788928389);
+
+        $this->store->load($path);
+    }
+
+    public function testLoadReturnsEmptyBaselineWhenOrphansAndMissingReferencesAreMissing(): void
+    {
+        $path = $this->sandbox.'/baseline.json';
+        file_put_contents($path, json_encode(['generatedAt' => '2026-06-23']));
+
+        $baseline = $this->store->load($path);
+
+        self::assertNotNull($baseline);
+        self::assertFalse($baseline->containsOrphan('any.key'));
+    }
+
+    public function testLoadFiltersNonStringOrphanEntries(): void
+    {
+        $path = $this->sandbox.'/baseline.json';
+        file_put_contents($path, json_encode([
+            'orphans' => ['valid.key', 42, '', null, 'another.key'],
+            'missingReferences' => [],
+        ]));
+
+        $baseline = $this->store->load($path);
+
+        self::assertNotNull($baseline);
+        self::assertTrue($baseline->containsOrphan('valid.key'));
+        self::assertTrue($baseline->containsOrphan('another.key'));
+        self::assertFalse($baseline->containsOrphan(''));
+    }
+
+    public function testLoadFiltersMalformedMissingReferenceEntries(): void
+    {
+        $path = $this->sandbox.'/baseline.json';
+        file_put_contents($path, json_encode([
+            'orphans' => [],
+            'missingReferences' => [
+                ['key' => 'valid.key', 'file' => 'Classes/Foo.php'],
+                'not-an-array',
+                ['key' => '', 'file' => 'Classes/Bar.php'],
+                ['file' => 'Classes/Baz.php'],
+                ['key' => 'no-file'],
+            ],
+        ]));
+
+        $baseline = $this->store->load($path);
+
+        self::assertNotNull($baseline);
+        self::assertTrue($baseline->containsMissingReference('valid.key', 'Classes/Foo.php'));
+        self::assertFalse($baseline->containsMissingReference('', 'Classes/Bar.php'));
+    }
+
     /**
      * @param list<string>                         $orphans
      * @param list<array{0:string,1:string,2:int}> $missing [key, file, line]
