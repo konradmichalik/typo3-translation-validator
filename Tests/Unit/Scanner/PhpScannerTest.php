@@ -131,6 +131,24 @@ PHP);
         );
     }
 
+    public function testDoesNotEmitDuplicateOccurrencesForSlReferences(): void
+    {
+        // An sL('LLL:EXT:…') call is seen both by the translation-call extractor
+        // and by the loose-literal pass. The same (key, file, line) must only be
+        // reported once.
+        $this->writePhpFile('Classes/Service/Backend.php', <<<'PHP'
+<?php
+namespace My\Ext\Service;
+final class Backend {
+    public function label(): string {
+        return $GLOBALS['LANG']->sL('LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:module.title');
+    }
+}
+PHP);
+
+        self::assertCount(1, $this->scanner->scan('my_ext', $this->extPath));
+    }
+
     public function testSkipsSlCallsThatAreNotLllReferences(): void
     {
         $this->writePhpFile('Classes/Service/NonLll.php', <<<'PHP'
@@ -165,7 +183,7 @@ PHP);
         self::assertSame([], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
     }
 
-    public function testIgnoresLllStringsInsideCommentsAndStrings(): void
+    public function testIgnoresLllStringsInCommentsButCollectsLooseLiterals(): void
     {
         $this->writePhpFile('Classes/Service/CommentNoise.php', <<<'PHP'
 <?php
@@ -184,10 +202,40 @@ final class CommentNoise {
 }
 PHP);
 
-        // Loose string literals are intentionally not detected — only explicit
-        // translation-function calls. The docblock and line comment must never appear.
+        // Docblock and line-comment references must never appear (they are not
+        // string-literal nodes), but loose `LLL:EXT:` string literals are real
+        // references and are collected alongside explicit translate() calls.
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+
         self::assertSame(
-            ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:actual.call'],
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:actual.call',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:loose.string',
+            ],
+            $keys,
+        );
+    }
+
+    public function testCollectsLllConcatWithClassConstantInClassArrays(): void
+    {
+        // The flash-message idiom in controllers: a label built as
+        // 'LLL:EXT:' . self::EXT_KEY . '/…:key' inside a plain array — not a
+        // translate() call. The known extension key fills the constant slot.
+        $this->writePhpFile('Classes/Controller/ProxyController.php', <<<'PHP'
+<?php
+namespace My\Ext\Controller;
+final class ProxyController {
+    public function flash(): array {
+        return [
+            'title' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_be.xlf:message.assignee.changed.success.title',
+        ];
+    }
+}
+PHP);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:message.assignee.changed.success.title'],
             $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
         );
     }

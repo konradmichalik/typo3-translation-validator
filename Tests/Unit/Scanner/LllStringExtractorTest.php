@@ -294,6 +294,50 @@ PHP;
         self::assertSame(6, $found[0][1]);
     }
 
+    public function testResolvesConcatWithClassConstantUsingExtensionKey(): void
+    {
+        // The pervasive TYPO3 idiom: 'LLL:EXT:' . self::EXT_KEY . '/…:key'.
+        // The middle operand is a class constant the parser cannot evaluate, but
+        // it occupies the extension-key slot — substitute the known key.
+        $php = <<<'PHP'
+<?php
+return [
+    'label' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_db.xlf:pages.tx_status',
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php, 'my_ext')), 0);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:pages.tx_status'],
+            $keys,
+        );
+    }
+
+    public function testDoesNotSubstituteClassConstantConcatWithoutExtensionKey(): void
+    {
+        // Backward compatibility: callers that do not pass an extension key get
+        // the previous behaviour (the unresolvable constant means no candidate).
+        $php = <<<'PHP'
+<?php
+return ['label' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_db.xlf:pages.tx_status'];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+    }
+
+    public function testSkipsClassConstantConcatWhenAppendedKeyIsDynamic(): void
+    {
+        // The key fragment itself is dynamic — substituting the extension key
+        // would still leave an unresolved key, so nothing must be emitted.
+        $php = <<<'PHP'
+<?php
+return ['label' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_db.xlf:' . $dynamicKey];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php, 'my_ext')));
+    }
+
     public function testExtractReferencesFindsKeyedLllStringsInArbitraryText(): void
     {
         $text = "plugin.tx_my.view {\n"

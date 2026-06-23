@@ -30,6 +30,8 @@ use function is_string;
  */
 final class LllConcatVisitor extends NodeVisitorAbstract
 {
+    private const LLL_PREFIX = 'LLL:EXT:';
+
     /**
      * Maps variable name → resolved literal value, or null if the variable is
      * ambiguous (reassigned with a different value or assigned to a non-literal).
@@ -43,6 +45,17 @@ final class LllConcatVisitor extends NodeVisitorAbstract
 
     /** @var list<Concat> */
     private array $concats = [];
+
+    /**
+     * @param string|null $extensionKey when set, unresolvable operands sitting in
+     *                                  the extension-key slot (directly after the
+     *                                  ``LLL:EXT:`` prefix) are substituted with
+     *                                  this key — covers the pervasive
+     *                                  ``'LLL:EXT:' . self::EXT_KEY . '/…:key'`` idiom
+     */
+    public function __construct(
+        private readonly ?string $extensionKey = null,
+    ) {}
 
     public function enterNode(Node $node): null
     {
@@ -106,24 +119,58 @@ final class LllConcatVisitor extends NodeVisitorAbstract
 
     private function resolveConcat(Concat $concat): ?string
     {
-        if (!$concat->left instanceof Variable
-            || !is_string($concat->left->name)
-            || !$concat->right instanceof String_
-        ) {
+        $result = '';
+        foreach ($this->flatten($concat) as $operand) {
+            $part = $this->resolveOperand($operand);
+            if (null !== $part) {
+                $result .= $part;
+                continue;
+            }
+
+            // Unresolvable operand (class constant, dynamic expression, …).
+            // Only tolerable in the extension-key slot directly after the
+            // ``LLL:EXT:`` prefix, where the known extension key fills the gap.
+            if (null !== $this->extensionKey && str_ends_with($result, self::LLL_PREFIX)) {
+                $result .= $this->extensionKey;
+                continue;
+            }
+
             return null;
         }
 
-        $prefix = $this->varMap[$concat->left->name] ?? null;
-        if (null === $prefix) {
-            return null;
+        return str_starts_with($result, self::LLL_PREFIX) ? $result : null;
+    }
+
+    /**
+     * Flatten a (left-associative) concat tree into its operands, in source order.
+     *
+     * @return list<Expr>
+     */
+    private function flatten(Concat $concat): array
+    {
+        $operands = [];
+        foreach ([$concat->left, $concat->right] as $side) {
+            if ($side instanceof Concat) {
+                foreach ($this->flatten($side) as $nested) {
+                    $operands[] = $nested;
+                }
+                continue;
+            }
+            $operands[] = $side;
         }
 
-        // Guard: if the right operand already looks like a full LLL reference,
-        // it makes no semantic sense to glue it onto the prefix — skip.
-        if (str_contains($concat->right->value, 'LLL:EXT:')) {
-            return null;
+        return $operands;
+    }
+
+    private function resolveOperand(Expr $operand): ?string
+    {
+        if ($operand instanceof String_) {
+            return $operand->value;
+        }
+        if ($operand instanceof Variable && is_string($operand->name)) {
+            return $this->varMap[$operand->name] ?? null;
         }
 
-        return $prefix.$concat->right->value;
+        return null;
     }
 }
