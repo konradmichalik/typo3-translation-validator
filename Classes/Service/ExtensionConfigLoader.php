@@ -70,6 +70,21 @@ final readonly class ExtensionConfigLoader
     }
 
     /**
+     * @return string|null relative path (to the extension root) of the baseline file, when configured
+     */
+    public function loadBaselinePath(string $extensionPath): ?string
+    {
+        $sectionData = $this->load($extensionPath)['orphans'] ?? null;
+        if (!is_array($sectionData)) {
+            return null;
+        }
+
+        $value = $sectionData['baseline'] ?? null;
+
+        return is_string($value) && '' !== $value ? $value : null;
+    }
+
+    /**
      * @return list<string>
      */
     private function loadStringList(string $extensionPath, string $section, string $key): array
