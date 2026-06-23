@@ -11,8 +11,9 @@ Orphan detection
 
 Detects orphan (unused) translation keys in one or more TYPO3 extensions by
 comparing the keys defined in source-language XLIFF files against references
-collected from the extension's Fluid templates, TCA configuration, PHP source
-and the remaining ``Configuration/`` files.
+collected from the extension's Fluid templates, TCA configuration, PHP source,
+the remaining ``Configuration/`` files, TypoScript / TSconfig, FlexForm data
+structures and ``Resources/Public/`` JavaScript / JSON.
 
 A key is reported as orphan when it appears in an XLIFF source file but never
 shows up in any registered scanner's output.

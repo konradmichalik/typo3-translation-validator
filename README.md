@@ -66,7 +66,7 @@ which don't exist, before they cause silent fallback labels in production.
 | **Orphans** | Keys defined in XLIFF but never referenced anywhere |
 | **Missing references** | Code references to undefined keys — with **file and line** |
 
-- Four scanners cover **Fluid** (`<f:translate>`), **TCA**, **PHP** (`LocalizationUtility::translate`, `->sL` + configurable helpers) and **`Configuration/`** files
+- Seven scanners cover **Fluid** (`<f:translate>`), **TCA**, **PHP** (`LocalizationUtility::translate`, `->sL` + configurable helpers), **`Configuration/`** files, **TypoScript/TSconfig**, **FlexForms** and **JS/JSON** (`LLL:` literals + `TYPO3.lang[...]`)
 - CI gates via unified `--fail-on=orphan,missing,any`
 - **Baseline / ratchet** (`--generate-baseline` + `--baseline`) to adopt CI gating on legacy extensions — fails only on findings introduced after the snapshot
 - Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs)
