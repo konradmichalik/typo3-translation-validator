@@ -38,7 +38,7 @@ final readonly class BaselineStore
 
         $raw = @file_get_contents($path);
         if (false === $raw) {
-            throw new RuntimeException(sprintf('Baseline file "%s" is not readable.', $path));
+            throw new RuntimeException(sprintf('Baseline file "%s" is not readable.', $path), 7673989880);
         }
 
         try {
@@ -48,7 +48,7 @@ final readonly class BaselineStore
         }
 
         if (!is_array($data)) {
-            throw new RuntimeException(sprintf('Baseline file "%s" does not contain a JSON object.', $path));
+            throw new RuntimeException(sprintf('Baseline file "%s" does not contain a JSON object.', $path), 1788928389);
         }
 
         return new Baseline(
@@ -84,7 +84,7 @@ final readonly class BaselineStore
 
         $directory = dirname($path);
         if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
-            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory));
+            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory), 7258849509);
         }
 
         file_put_contents($path, json_encode($payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)."\n");
