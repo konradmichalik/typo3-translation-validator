@@ -36,7 +36,7 @@ final class TcaScanner extends AbstractScanner
                 continue;
             }
             $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
-            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content) as [$key, $line]) {
+            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey) as [$key, $line]) {
                 $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }
         }

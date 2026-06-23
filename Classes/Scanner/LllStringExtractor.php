@@ -80,7 +80,7 @@ final class LllStringExtractor
      *
      * @return iterable<array{0: string, 1: int}>
      */
-    public static function extractFromPhpResolvingConcats(string $content): iterable
+    public static function extractFromPhpResolvingConcats(string $content, ?string $extensionKey = null): iterable
     {
         try {
             $ast = (new ParserFactory())->createForHostVersion()->parse($content);
@@ -92,7 +92,7 @@ final class LllStringExtractor
             return;
         }
 
-        $visitor = new LllConcatVisitor();
+        $visitor = new LllConcatVisitor($extensionKey);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);

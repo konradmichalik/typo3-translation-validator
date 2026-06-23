@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
 
 /**
@@ -45,8 +46,38 @@ final class PhpScanner extends AbstractScanner
             foreach ($this->astExtractor->extract($content, $file->getRealPath(), $extensionKey, $relativePath, $helperMethods) as $occurrence) {
                 $occurrences[] = $occurrence;
             }
+            // Labels are frequently referenced as plain `LLL:EXT:` literals or
+            // `'LLL:EXT:' . self::EXT_KEY . '/…:key'` concatenations inside config
+            // arrays (flash messages, registrations) rather than translate() calls.
+            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey) as [$key, $line]) {
+                $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
+            }
         }
 
-        return $occurrences;
+        return $this->deduplicate($occurrences);
+    }
+
+    /**
+     * Drop duplicate occurrences — an ``sL('LLL:EXT:…')`` call is seen by both the
+     * translation-call extractor and the loose-literal pass at the same location.
+     *
+     * @param list<ReferenceOccurrence> $occurrences
+     *
+     * @return list<ReferenceOccurrence>
+     */
+    private function deduplicate(array $occurrences): array
+    {
+        $seen = [];
+        $unique = [];
+        foreach ($occurrences as $occurrence) {
+            $identity = $occurrence->key."\0".$occurrence->file."\0".$occurrence->line;
+            if (isset($seen[$identity])) {
+                continue;
+            }
+            $seen[$identity] = true;
+            $unique[] = $occurrence;
+        }
+
+        return $unique;
     }
 }
