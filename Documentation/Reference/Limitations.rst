@@ -26,14 +26,23 @@ below lists known gaps and the recommended workaround.
         and register the class with the
         ``typo3_translation_validator.scanner`` DI tag. Custom scanners can
         emit synthetic references (e.g. derived from database values) and
-        join the existing :ref:`Fluid / TCA / PHP / Configuration
-        <reference-scanners>` pipeline.
+        join the :ref:`bundled scanners <reference-scanners>` pipeline.
+    * - Bare keys resolve against the default ``locallang.xlf``
+      - Bare (non-``LLL:EXT:``) keys in Fluid (``<f:translate key="x" />``) and
+        JavaScript (``TYPO3.lang['x']``) are resolved against the scanned
+        extension's default ``Resources/Private/Language/locallang.xlf`` by
+        convention. A key that actually lives in another file (e.g.
+        ``locallang_be.xlf``) or is registered at runtime from a different
+        extension can therefore show up as a false orphan or false missing
+        reference. Use ``orphans.suppressions`` to silence such keys, or set
+        ``extensionName`` / a full ``LLL:EXT:`` path at the call site.
     * - Binary detection only (no confidence levels)
       - A future version may add a ``Confidence`` axis (high/medium/low) plus
         a prefix-cluster heuristic for dynamic patterns
         (``'error.' . $code`` etc.).
-    * - No scanners for FlexForm / TypoScript / ``ext_conf_template.txt``
-      - May be added on demand, driven by real-world reports.
+    * - No scanner for ``ext_conf_template.txt``
+      - Extension-configuration labels are not yet scanned. May be added on
+        demand, driven by real-world reports.
 
 False-positive handling
 =======================
