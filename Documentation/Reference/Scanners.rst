@@ -10,11 +10,15 @@ Scanners
     :ref:`translations:orphans <usage-orphans>`
 
 The orphan detector is fed by a registered set of scanners, each focused on one
-source layer of a TYPO3 extension. Four scanners ship with the extension —
+source layer of a TYPO3 extension. Seven scanners ship with the extension —
 :ref:`TcaScanner <tca-scanner>` for ``Configuration/TCA``, :ref:`FluidScanner
 <fluid-scanner>` for templates, :ref:`PhpScanner <php-scanner>` for
-``Classes/`` and :ref:`ConfigurationScanner <configuration-scanner>` for the
-rest of ``Configuration/`` plus the ``ext_*.php`` entry files.
+``Classes/``, :ref:`ConfigurationScanner <configuration-scanner>` for the
+rest of ``Configuration/`` plus the ``ext_*.php`` entry files,
+:ref:`TypoScriptScanner <typoscript-scanner>` for ``*.typoscript`` /
+``*.tsconfig``, :ref:`FlexFormScanner <flexform-scanner>` for FlexForm data
+structures and :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
+JavaScript and JSON.
 
 Third-party developers can register custom scanners by implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``. The DI tag
@@ -189,3 +193,72 @@ extractor handles efficiently.
 
     # Detected in Configuration/Site/Set/my_set/config.yaml
     label: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:set.label'
+
+
+..  _typoscript-scanner:
+
+TypoScriptScanner
+=================
+
+:Scope:     ``Configuration/**/*.{typoscript,tsconfig}``
+:Tech:      Anchored regex for keyed ``LLL:EXT:...:<key>`` references over the
+            raw file content.
+:Detected:  ``LLL:EXT:`` references in TypoScript setup/constants and page/user
+            TSconfig — plugin titles, ``templateLayouts``, backend-layout labels,
+            ``mod.*`` wizard and module labels.
+:Ignored:   legacy ``.ts`` / ``.txt`` TypoScript files (use the modern
+            ``.typoscript`` / ``.tsconfig`` extensions); whole-file references
+            without a ``:key`` suffix.
+
+..  code-block:: typoscript
+
+    # Detected in Configuration/TypoScript/setup.typoscript
+    plugin.tx_my.view.templateLayouts.1 = LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:layout.default
+
+
+..  _flexform-scanner:
+
+FlexFormScanner
+===============
+
+:Scope:     ``Configuration/FlexForms/**/*.xml``
+:Tech:      Anchored regex for keyed ``LLL:EXT:...:<key>`` references over the
+            raw XML; the pattern terminates at the closing ``<`` so element
+            text and attribute values are both covered.
+:Detected:  sheet titles, field labels and item labels referenced via
+            ``LLL:EXT:`` in FlexForm data structures.
+:Ignored:   whole-file references without a ``:key`` suffix.
+
+..  code-block:: xml
+
+    <!-- Detected in Configuration/FlexForms/flexform_main.xml -->
+    <label>LLL:EXT:my_ext/Resources/Private/Language/locallang_flex.xlf:field.title</label>
+
+
+..  _js-scanner:
+
+JsScanner
+=========
+
+:Scope:     ``Resources/Public/**/*.{js,mjs,json}``
+:Tech:      Anchored regex for keyed ``LLL:EXT:`` literals (all file types) plus
+            a dedicated pattern for ``TYPO3.lang['key']`` bracket accesses
+            (``.js`` / ``.mjs`` only).
+:Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses —
+            the bare key is resolved against the scanned extension's default
+            ``locallang.xlf`` (the same implicit-mode convention used by the
+            Fluid and PHP scanners).
+:Ignored:   dot-notation ``TYPO3.lang.key`` access; dynamic keys
+            (``TYPO3.lang[variable]``); whole-file references without a ``:key``
+            suffix.
+
+..  code-block:: javascript
+
+    // Detected: explicit LLL literal
+    const label = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:btn.save';
+
+    // Detected: bracket access resolves against the extension's locallang.xlf
+    alert(TYPO3.lang['confirm.delete']);
+
+    // Skipped: dynamic key
+    alert(TYPO3.lang[dynamicKey]);

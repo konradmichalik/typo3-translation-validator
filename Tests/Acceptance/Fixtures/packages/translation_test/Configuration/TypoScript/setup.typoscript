@@ -1,0 +1,8 @@
+# Proves the TypoScript scanner: this is the only reference to scanner.typoscript.label
+plugin.tx_translationtest {
+    view {
+        templateLayouts {
+            1 = LLL:EXT:translation_test/Resources/Private/Language/locallang_scanners.xlf:scanner.typoscript.label
+        }
+    }
+}

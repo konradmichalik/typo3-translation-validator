@@ -179,6 +179,19 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('not found', $this->commandTester->getDisplay());
     }
 
+    public function testKeysReferencedOnlyViaTypoScriptFlexFormOrJsAreNotReportedAsOrphans(): void
+    {
+        // Each of these keys lives in locallang_scanners.xlf and is referenced
+        // exclusively from one non-PHP/Fluid/TCA source — proving the TypoScript,
+        // FlexForm and JS scanners feed the orphan comparison end-to-end.
+        $this->commandTester->execute(['extensions' => ['translation_test']]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString('scanner.typoscript.label', $display);
+        self::assertStringNotContainsString('scanner.flexform.label', $display);
+        self::assertStringNotContainsString('scanner.js.label', $display);
+    }
+
     public function testEmitsJsonPayloadWhenFormatIsJson(): void
     {
         $exitCode = $this->commandTester->execute([

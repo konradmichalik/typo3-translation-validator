@@ -30,6 +30,15 @@ final class LllStringExtractor
     private const LLL_PREFIX = 'LLL:EXT:';
     private const YAML_PATTERN = '/(LLL:EXT:[^\s\'"#]+)/';
 
+    /**
+     * Anchored on the `…<file>.xlf:<key>` shape so the match terminates at the
+     * first character that cannot belong to a reference (quote, ``<``, ``)``,
+     * whitespace, …). Works uniformly across TypoScript, XML/FlexForm, JS and
+     * JSON without needing format-specific delimiter handling. Whole-file
+     * references (no ``:key`` suffix) are intentionally not matched.
+     */
+    private const REFERENCE_PATTERN = '#LLL:EXT:[\w\-./]+\.(?:xlf|xliff):[\w.\-]+#';
+
     private function __construct() {}
 
     /**
@@ -114,6 +123,23 @@ final class LllStringExtractor
                 continue;
             }
             yield [$value, StringUtility::lineFromByteOffset($stripped, $offset)];
+        }
+    }
+
+    /**
+     * Yield `[$lllString, $line]` pairs found in arbitrary text content
+     * (TypoScript, FlexForm XML, JavaScript, JSON …). Only keyed references
+     * matching {@see REFERENCE_PATTERN} are returned.
+     *
+     * @return iterable<array{0: string, 1: int}>
+     */
+    public static function extractReferences(string $content): iterable
+    {
+        preg_match_all(self::REFERENCE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
+        /** @var list<array{0: non-falsy-string, 1: int<-1, max>}> $captures */
+        $captures = $matches[0];
+        foreach ($captures as [$value, $offset]) {
+            yield [$value, StringUtility::lineFromByteOffset($content, $offset)];
         }
     }
 
