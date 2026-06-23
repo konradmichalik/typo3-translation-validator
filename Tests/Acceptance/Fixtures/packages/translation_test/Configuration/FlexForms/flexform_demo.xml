@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<T3DataStructure>
+    <sheets>
+        <sDEF>
+            <ROOT>
+                <TCEforms>
+                    <sheetTitle>LLL:EXT:translation_test/Resources/Private/Language/locallang_scanners.xlf:scanner.flexform.label</sheetTitle>
+                </TCEforms>
+                <el>
+                    <settings.header>
+                        <TCEforms>
+                            <label>LLL:EXT:translation_test/Resources/Private/Language/locallang_scanners.xlf:scanner.flexform.label</label>
+                            <config>
+                                <type>input</type>
+                            </config>
+                        </TCEforms>
+                    </settings.header>
+                </el>
+            </ROOT>
+        </sDEF>
+    </sheets>
+</T3DataStructure>

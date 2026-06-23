@@ -294,6 +294,44 @@ PHP;
         self::assertSame(6, $found[0][1]);
     }
 
+    public function testExtractReferencesFindsKeyedLllStringsInArbitraryText(): void
+    {
+        $text = "plugin.tx_my.view {\n"
+            ."  templateLayouts.1 = LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:layout.default\n"
+            ."}\n";
+
+        $found = $this->toArray(LllStringExtractor::extractReferences($text));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:layout.default', $found[0][0]);
+        self::assertSame(2, $found[0][1]);
+    }
+
+    public function testExtractReferencesStopsAtXmlAngleBracket(): void
+    {
+        $xml = '<label>LLL:EXT:my_ext/Resources/Private/Language/locallang_flex.xlf:field.title</label>';
+
+        $found = $this->toArray(LllStringExtractor::extractReferences($xml));
+
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang_flex.xlf:field.title', $found[0][0]);
+    }
+
+    public function testExtractReferencesStopsAtQuoteInJavaScript(): void
+    {
+        $js = "const label = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:btn.save';";
+
+        $found = $this->toArray(LllStringExtractor::extractReferences($js));
+
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:btn.save', $found[0][0]);
+    }
+
+    public function testExtractReferencesIgnoresWholeFileReferenceWithoutKey(): void
+    {
+        $text = 'mod.web_list.allowedNewTables = LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf';
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractReferences($text)));
+    }
+
     /**
      * @param iterable<array{0: string, 1: int}> $iterable
      *

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
+use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use SplFileInfo;
 use Symfony\Component\Finder\Finder;
 
@@ -74,5 +75,33 @@ abstract class AbstractScanner implements ScannerInterface
     protected function relativePath(string $extensionRoot, string $absolutePath): string
     {
         return ltrim(substr($absolutePath, strlen($extensionRoot)), '/');
+    }
+
+    /**
+     * Shared helper for text-based scanners: collect keyed ``LLL:EXT:`` literals
+     * from every matching file beneath the given directories.
+     *
+     * @param list<string> $directories paths relative to the (normalised) extension root
+     * @param list<string> $extensions  file extensions without leading dot
+     *
+     * @return list<ReferenceOccurrence>
+     */
+    protected function collectLllLiterals(string $extensionRoot, array $directories, array $extensions): array
+    {
+        $occurrences = [];
+        foreach ($directories as $directory) {
+            foreach ($this->findFiles($extensionRoot.'/'.$directory, $extensions) as $file) {
+                $content = @file_get_contents($file->getRealPath());
+                if (false === $content) {
+                    continue;
+                }
+                $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
+                foreach (LllStringExtractor::extractReferences($content) as [$key, $line]) {
+                    $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
+                }
+            }
+        }
+
+        return $occurrences;
     }
 }
