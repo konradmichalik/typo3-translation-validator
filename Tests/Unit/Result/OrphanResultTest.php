@@ -30,5 +30,4 @@ final class OrphanResultTest extends TestCase
 
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:orphan.key', $result->key);
     }
-
 }

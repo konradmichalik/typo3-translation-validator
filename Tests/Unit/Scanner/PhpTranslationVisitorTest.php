@@ -34,23 +34,6 @@ final class PhpTranslationVisitorTest extends TestCase
         $this->normalizer = new ReferenceNormalizer();
     }
 
-    /**
-     * @param list<string> $helperMethods
-     *
-     * @return list<ReferenceOccurrence>
-     */
-    private function extractOccurrences(string $php, string $extensionKey = 'my_ext', array $helperMethods = []): array
-    {
-        $parser = (new ParserFactory())->createForHostVersion();
-        $ast = $parser->parse($php) ?? [];
-        $visitor = new PhpTranslationVisitor($this->normalizer, $extensionKey, 'Classes/Demo.php', $helperMethods);
-        $traverser = new NodeTraverser();
-        $traverser->addVisitor($visitor);
-        $traverser->traverse($ast);
-
-        return $visitor->getOccurrences();
-    }
-
     public function testCollectsLocalizationUtilityStaticCall(): void
     {
         $php = <<<'PHP'
@@ -213,4 +196,20 @@ PHP;
         self::assertCount(3, $occurrences);
     }
 
+    /**
+     * @param list<string> $helperMethods
+     *
+     * @return list<ReferenceOccurrence>
+     */
+    private function extractOccurrences(string $php, string $extensionKey = 'my_ext', array $helperMethods = []): array
+    {
+        $parser = (new ParserFactory())->createForHostVersion();
+        $ast = $parser->parse($php) ?? [];
+        $visitor = new PhpTranslationVisitor($this->normalizer, $extensionKey, 'Classes/Demo.php', $helperMethods);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        return $visitor->getOccurrences();
+    }
 }

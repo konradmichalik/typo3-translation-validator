@@ -25,21 +25,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class LllConcatVisitorTest extends TestCase
 {
-    /**
-     * @return list<array{0: string, 1: int}>
-     */
-    private function getCandidates(string $php, ?string $extensionKey = null): array
-    {
-        $parser = (new ParserFactory())->createForHostVersion();
-        $ast = $parser->parse($php) ?? [];
-        $visitor = new LllConcatVisitor($extensionKey);
-        $traverser = new NodeTraverser();
-        $traverser->addVisitor($visitor);
-        $traverser->traverse($ast);
-
-        return iterator_to_array($visitor->getCandidates(), false);
-    }
-
     public function testCollectsDirectLllLiteral(): void
     {
         $php = "<?php \$x = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key';";
@@ -180,5 +165,20 @@ PHP;
         $keys = array_column($candidates, 0);
         self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:greeting', $keys);
         self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:greeting', $keys);
+    }
+
+    /**
+     * @return list<array{0: string, 1: int}>
+     */
+    private function getCandidates(string $php, ?string $extensionKey = null): array
+    {
+        $parser = (new ParserFactory())->createForHostVersion();
+        $ast = $parser->parse($php) ?? [];
+        $visitor = new LllConcatVisitor($extensionKey);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        return iterator_to_array($visitor->getCandidates(), false);
     }
 }

@@ -24,11 +24,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class BaselineFilterResultTest extends TestCase
 {
-    private function makeReport(): OrphanReport
-    {
-        return new OrphanReport('my_ext', 10, 10, []);
-    }
-
     public function testStaleCountIsZeroWhenNoStaleEntries(): void
     {
         $result = new BaselineFilterResult($this->makeReport(), [], []);
@@ -91,5 +86,10 @@ final class BaselineFilterResultTest extends TestCase
         $result = new BaselineFilterResult($this->makeReport(), [], $refs);
 
         self::assertSame($refs, $result->staleMissingReferences);
+    }
+
+    private function makeReport(): OrphanReport
+    {
+        return new OrphanReport('my_ext', 10, 10, []);
     }
 }

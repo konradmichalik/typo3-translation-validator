@@ -41,5 +41,4 @@ final class ReportStatsTest extends TestCase
         self::assertSame(0, $stats->xliffFileCount);
         self::assertSame(0, $stats->referenceSourceFileCount);
     }
-
 }

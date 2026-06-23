@@ -43,5 +43,4 @@ final class ReferenceOccurrenceTest extends TestCase
 
         self::assertSame(0, $occurrence->line);
     }
-
 }

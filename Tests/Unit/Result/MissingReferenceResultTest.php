@@ -50,5 +50,4 @@ final class MissingReferenceResultTest extends TestCase
         self::assertSame($occurrences, $result->occurrences);
         self::assertCount(2, $result->occurrences);
     }
-
 }
