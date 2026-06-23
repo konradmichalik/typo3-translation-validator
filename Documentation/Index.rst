@@ -72,8 +72,9 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
     ..  card::  Orphan detection
 
         Detect unused translation keys by diffing XLIFF sources against references
-        in Fluid templates, TCA configuration and PHP code. Bidirectional mode
-        also catches typo'd / dangling references.
+        in Fluid, TCA, PHP, ``Configuration/``, TypoScript, FlexForms and
+        JavaScript / JSON. Bidirectional mode also catches typo'd / dangling
+        references; a baseline mode supports incremental CI adoption.
 
         ..  card-footer::   :ref:`translations:orphans <usage-orphans>`
             :button-style: btn btn-secondary stretched-link
@@ -81,7 +82,7 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
     ..  card::  Reference
 
         Background on the 11 validators driving ``translations:validate`` and the
-        four scanners feeding ``translations:orphans``.
+        seven scanners feeding ``translations:orphans``.
 
         ..  card-footer::   :ref:`Validators and scanners <reference>`
             :button-style: btn btn-secondary stretched-link

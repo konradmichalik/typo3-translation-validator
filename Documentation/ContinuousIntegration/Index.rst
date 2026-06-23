@@ -20,6 +20,24 @@ grammar differs:
     ``--strict`` for warning level)
 *   ``translations:orphans`` — ``--fail-on=orphan|missing|any``
 
+Adopting orphan detection on an existing extension
+==================================================
+
+Extensions with a backlog of orphans would fail ``--fail-on`` from day one.
+Freeze the current findings into a committed baseline and let CI fail only on
+findings introduced *afterwards* (the PHPStan/Psalm ratchet pattern):
+
+..  code-block:: bash
+
+    # Once: snapshot current findings and commit the generated file
+    vendor/bin/typo3 translations:orphans my_extension --generate-baseline
+
+    # In CI: only new findings fail the build
+    vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
+
+See the :ref:`baseline workflow <usage-orphans-baseline>` for the file format
+and stale-entry handling.
+
 GitHub Actions
 ==============
 

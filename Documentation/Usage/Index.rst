@@ -22,8 +22,11 @@ The extension ships two CLI commands:
     * - :ref:`Orphan detection <usage-orphans>`
       - ``translations:orphans``
       - Detects orphan (unused) translation keys by diffing XLIFF source keys
-        against references collected from Fluid, TCA and PHP sources. Bidirectional
-        check via ``--include-missing`` also reports broken references.
+        against references collected from Fluid, TCA, PHP, ``Configuration/``,
+        TypoScript, FlexForms and JavaScript / JSON. Bidirectional check via
+        ``--include-missing`` also reports broken references; ``--baseline`` /
+        ``--generate-baseline`` freeze an existing backlog for incremental CI
+        adoption.
 
 ..  toctree::
     :titlesonly:

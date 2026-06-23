@@ -32,19 +32,26 @@ TcaScanner
 ==========
 
 :Scope:     ``Configuration/TCA/**/*.php``
-:Tech:      PHP tokenizer for direct literals plus AST-based resolution of the
-            classic ``$ll`` concat pattern (via ``LllConcatVisitor``).
+:Tech:      PHP tokenizer for direct literals plus AST-based resolution of
+            concatenations (via ``LllConcatVisitor``).
 :Detected:  every ``'LLL:EXT:...'`` literal in the parsed token stream — labels,
             descriptions, ``items`` arrays, dynamic select options — **and**
-            keys built by concatenating a prefix variable with a key fragment
-            (``$ll = 'LLL:EXT:my_ext/.../locallang_db.xlf:'; $ll . 'field.label'``).
-:Ignored:   ``//``, ``#``, ``/* */`` comments; variable interpolation
-            (``"foo {$bar}"``); concatenations with non-string operands
-            (``'error.' . $code``).
+            concatenations whose dynamic part can be resolved:
 
-The tokeniser handles the common case at near-zero cost; the AST pass kicks in
-only when a prefix-concat pattern is detected, which is the convention TYPO3
-core itself uses in larger TCA files.
+            - a string-prefix variable
+              (``$ll = 'LLL:EXT:my_ext/.../locallang_db.xlf:'; $ll . 'field.label'``)
+            - the pervasive ``'LLL:EXT:' . self::EXT_KEY . '/…:key'`` idiom —
+              the class constant in the extension-key slot (directly after the
+              ``LLL:EXT:`` prefix) cannot be evaluated statically, so the scanned
+              extension's own key is substituted there.
+
+:Ignored:   ``//``, ``#``, ``/* */`` comments; variable interpolation
+            (``"foo {$bar}"``); concatenations whose **key fragment** is dynamic
+            (``'LLL:EXT:…:' . $code``).
+
+The tokeniser handles the common case at near-zero cost; the AST pass resolves
+the prefix-variable and extension-key-constant patterns that TYPO3 extensions
+commonly use in larger TCA files.
 
 ..  code-block:: php
 
@@ -57,7 +64,10 @@ core itself uses in larger TCA files.
         'label' => $ll . 'field.label',
     ];
 
-    // Skipped: dynamic right-hand side
+    // Detected: 'LLL:EXT:' . CONST . '/…:key' — the extension key fills the constant slot
+    'label' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_db.xlf:field.label',
+
+    // Skipped: dynamic key fragment
     'label' => 'LLL:EXT:my_ext/.../locallang_db.xlf:' . $context,
 
 
@@ -112,9 +122,12 @@ PhpScanner
 
 :Scope:     ``Classes/**/*.php``
 :Tech:      Full AST via `nikic/php-parser <https://github.com/nikic/PHP-Parser>`__
-            (``ParserFactory::createForHostVersion()``) with a single ``NodeVisitor``
-            walking ``StaticCall`` and ``MethodCall`` nodes.
-:Detected:  two call patterns:
+            (``ParserFactory::createForHostVersion()``). A ``NodeVisitor`` walks
+            ``StaticCall`` / ``MethodCall`` nodes for translation calls, **and** a
+            second pass collects loose ``LLL:EXT:`` literals and resolved
+            concatenations (tokenizer + ``LllConcatVisitor``). Duplicate
+            occurrences at the same ``(key, file, line)`` are removed.
+:Detected:  three patterns:
 
             - ``LocalizationUtility::translate('key', 'extName')`` — short form
               (with ``use ...\\LocalizationUtility``) and fully-qualified
@@ -125,16 +138,19 @@ PhpScanner
               (``$GLOBALS['LANG']->sL(...)``, ``$this->getLanguageService()->sL(...)``,
               custom variable names). The argument must start with ``LLL:EXT:`` to be
               counted, since ``sL`` is occasionally used for plain text.
+            - **loose ``LLL:EXT:`` literals and concatenations** in plain code —
+              array configs, flash-message definitions and registration arrays
+              that are not ``translate()`` calls — including the
+              ``'LLL:EXT:' . self::EXT_KEY . '/…:key'`` idiom (same extension-key
+              substitution as the :ref:`TcaScanner <tca-scanner>`).
 
-:Ignored:   docblocks, line comments and loose string literals
-            (the AST never visits them as call arguments); variable arguments
-            (``LocalizationUtility::translate($key, 'ext')``); concatenation
-            (``'error.' . $code``); ``sprintf`` and other dynamic constructs.
+:Ignored:   docblocks and comments (never string-literal nodes); variable
+            arguments (``LocalizationUtility::translate($key, 'ext')``); a dynamic
+            key fragment (``'error.' . $code``); ``sprintf`` and other dynamic
+            constructs.
 
-The AST approach is more expensive than tokenisation but eliminates false
-positives in commented-out code and prevents subtle bugs around heredoc syntax,
-which is worth the cost given that ``LocalizationUtility`` calls are typically
-nested several layers deep in real code.
+The AST approach eliminates false positives from commented-out code (comments
+are never string-literal nodes) and prevents subtle bugs around heredoc syntax.
 
 ..  code-block:: php
 
@@ -142,11 +158,14 @@ nested several layers deep in real code.
     use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
     return LocalizationUtility::translate('greeting', 'my_ext');
 
-    // Detected: fully-qualified
-    return \TYPO3\CMS\Extbase\Utility\LocalizationUtility::translate('error', 'my_ext');
-
     // Detected: $languageService->sL with explicit LLL
     return $GLOBALS['LANG']->sL('LLL:EXT:my_ext/.../locallang_be.xlf:module.title');
+
+    // Detected: loose literal / concat in a config array (not a translate() call)
+    $flash = ['title' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_be.xlf:message.saved'];
+
+    // Skipped: dynamic key fragment
+    return LocalizationUtility::translate('error.' . $code, 'my_ext');
 
     // Skipped: dynamic concatenation
     return LocalizationUtility::translate('error.' . $code, 'my_ext');
