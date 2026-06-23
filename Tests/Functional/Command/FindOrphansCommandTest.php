@@ -33,11 +33,20 @@ final class FindOrphansCommandTest extends FunctionalTestCase
 
     private CommandTester $commandTester;
 
+    private string $baselineFile;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->commandTester = new CommandTester($this->get(FindOrphansCommand::class));
+        $this->baselineFile = sys_get_temp_dir().'/typo3_translation_validator_baseline_'.bin2hex(random_bytes(8)).'.json';
+    }
+
+    protected function tearDown(): void
+    {
+        @unlink($this->baselineFile);
+        parent::tearDown();
     }
 
     public function testScansSingleExtensionAndReportsOrphans(): void
@@ -120,6 +129,54 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         $display = $this->commandTester->getDisplay();
         self::assertStringNotContainsString('does.not.exist.silenced', $display);
         self::assertStringNotContainsString('SilencedService.php', $display);
+    }
+
+    public function testGenerateBaselineWritesSnapshotFileAndExitsZero(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--generate-baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertFileExists($this->baselineFile);
+        $data = json_decode((string) file_get_contents($this->baselineFile), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertContains(
+            'LLL:EXT:translation_test/Resources/Private/Language/locallang_orphans.xlf:orphan.legacy.title',
+            $data['orphans'],
+        );
+    }
+
+    public function testBaselineSuppressesKnownOrphansSoFailOnPasses(): void
+    {
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--generate-baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+        ]);
+
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+            '--fail-on' => 'orphan',
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        self::assertStringNotContainsString('orphan.legacy.title', $this->commandTester->getDisplay());
+    }
+
+    public function testBaselineErrorsWhenFileMissing(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('not found', $this->commandTester->getDisplay());
     }
 
     public function testEmitsJsonPayloadWhenFormatIsJson(): void

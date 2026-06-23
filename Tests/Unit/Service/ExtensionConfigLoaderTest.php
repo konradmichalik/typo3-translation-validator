@@ -85,6 +85,27 @@ final class ExtensionConfigLoaderTest extends TestCase
         self::assertSame([], $this->loader->loadSuppressions($this->sandbox));
     }
 
+    public function testLoadBaselinePathReturnsNullWhenNotConfigured(): void
+    {
+        $this->writeConfig("orphans:\n  suppressions:\n    - 'foo.*'\n");
+
+        self::assertNull($this->loader->loadBaselinePath($this->sandbox));
+    }
+
+    public function testLoadBaselinePathReturnsConfiguredRelativePath(): void
+    {
+        $this->writeConfig("orphans:\n  baseline: 'Tests/translation-baseline.json'\n");
+
+        self::assertSame('Tests/translation-baseline.json', $this->loader->loadBaselinePath($this->sandbox));
+    }
+
+    public function testLoadBaselinePathReturnsNullForNonStringValue(): void
+    {
+        $this->writeConfig("orphans:\n  baseline:\n    - 'a'\n");
+
+        self::assertNull($this->loader->loadBaselinePath($this->sandbox));
+    }
+
     private function writeConfig(string $contents): void
     {
         file_put_contents($this->sandbox.'/Configuration/TranslationValidator.yaml', $contents);

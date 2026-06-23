@@ -63,6 +63,9 @@ Top-level keys group settings by the command they affect:
         - translate            # private function translate(string $key, ...): string
         - getLll               # static TranslateUtility::getLll(string $key)
 
+      # Path to the committed baseline file (relative to the extension root)
+      baseline: Configuration/TranslationValidator.baseline.json
+
 
 Validate settings
 =================
@@ -228,6 +231,18 @@ live under the top-level ``orphans:`` key.
     expressions (``$this->translate('prefix.' . $code)``) are skipped, same
     as for the built-in handlers.
 
+..  confval:: orphans.baseline
+
+    :type: string (path)
+    :Default: ``Configuration/TranslationValidator.baseline.json``
+
+    Path (relative to the extension root) of the baseline file used by the
+    ``--baseline`` / ``--generate-baseline`` flags of
+    :ref:`translations:orphans <usage-orphans>`. The CLI flag
+    :confval:`--baseline-file` overrides this value. See the
+    :ref:`baseline workflow <usage-orphans-baseline>` for the ratchet pattern
+    and file format.
+
 
 Filter mechanisms at a glance
 =============================
@@ -251,6 +266,10 @@ and apply to different commands — picking the right one matters:
       - ``translations:orphans`` (``--include-missing`` only)
       - Reference **source path** (glob)
       - Report filter — keys still count for orphan detection
+    * - :confval:`orphans.baseline`
+      - ``translations:orphans`` (``--baseline`` only)
+      - Previously **accepted findings** (snapshot)
+      - Report filter — only findings added after the snapshot remain
     * - :confval:`validate.exclude`
       - ``translations:validate``
       - XLIFF **file path** (glob)

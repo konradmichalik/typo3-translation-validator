@@ -89,6 +89,12 @@ Examples
     # GitHub Actions annotations (inline diff comments on PRs)
     vendor/bin/typo3 translations:orphans my_extension --include-missing --format=github
 
+    # Freeze the current findings as an accepted baseline (CI ratchet)
+    vendor/bin/typo3 translations:orphans my_extension --generate-baseline
+
+    # Fail only on findings introduced after the baseline was taken
+    vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
+
 
 Options
 =======
@@ -151,6 +157,36 @@ Options
     *   ``--fail-on=orphan,missing`` — fail on either finding kind
     *   ``--fail-on=any`` — alias for ``orphan,missing``
 
+..  confval:: --baseline
+
+    :type: flag
+    :Default: false
+
+    Ignore findings recorded in the baseline file and fail only on findings
+    introduced afterwards. Combine with ``--fail-on`` to gate CI on new
+    findings only. Errors out when the baseline file does not exist — run
+    ``--generate-baseline`` first. See :ref:`Baseline <usage-orphans-baseline>`.
+
+..  confval:: --generate-baseline
+
+    :type: flag
+    :Default: false
+
+    Write the current findings to the baseline file and exit ``0`` (ignores
+    ``--fail-on``). Re-run after intentionally accepting the remaining debt or
+    to prune stale entries. Honours ``--include-missing``: missing references
+    are only snapshotted when that flag (or ``--fail-on=missing``) is set.
+
+..  confval:: --baseline-file
+
+    :type: string (path)
+    :Default: ``<ext>/Configuration/TranslationValidator.baseline.json`` (or :confval:`orphans.baseline`)
+
+    Override the baseline file path used by ``--baseline`` and
+    ``--generate-baseline``. With ``--vendor`` / multiple extensions this single
+    path is shared across all of them, so rely on the per-extension default in
+    that case.
+
 
 Output
 ======
@@ -175,14 +211,64 @@ key lives:
      [WARNING] Found 5 orphan key(s) across 2 XLIFF file(s) — 12 defined, 7 referenced.
 
 
+..  _usage-orphans-baseline:
+
+Baseline
+========
+
+For existing extensions with a backlog of findings, freeze the current state
+into a **baseline** and let CI fail only on *new* findings. This is the ratchet
+pattern known from PHPStan / Psalm.
+
+..  code-block:: bash
+
+    # 1. Snapshot the current findings (commit the generated file)
+    vendor/bin/typo3 translations:orphans my_extension --generate-baseline
+
+    # 2. From now on, CI only fails on findings added after the snapshot
+    vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
+
+The baseline is stored per extension as JSON (default location
+``Configuration/TranslationValidator.baseline.json``, override via
+:confval:`orphans.baseline` or :confval:`--baseline-file`) and is meant to be
+committed to version control. Entries are human-readable and sorted for clean
+diffs:
+
+..  code-block:: json
+
+    {
+        "generatedAt": "2026-06-23",
+        "orphans": [
+            "LLL:EXT:my_extension/Resources/Private/Language/locallang.xlf:legacy.label"
+        ],
+        "missingReferences": [
+            { "key": "LLL:EXT:my_extension/Resources/Private/Language/locallang.xlf:typo.key", "file": "Classes/Controller/FooController.php" }
+        ]
+    }
+
+Identity is deliberately line-independent: orphans are tracked by their full
+LLL key, missing references by key **and source file** (not line number), so
+unrelated edits do not invalidate baselined entries.
+
+When a baselined finding is later fixed, its entry becomes **stale**. The CLI
+output reports the stale count (it never fails the build) — re-run
+``--generate-baseline`` to prune them.
+
+Adding a new scanner can only move keys from *orphan* to *used* (or *missing* to
+*resolved*), never the reverse, so an existing baseline never produces false CI
+failures after an upgrade; it may only gain stale entries to prune.
+
+
 Exit codes
 ==========
 
 ==== ===========================================================================
 Code Meaning
 ==== ===========================================================================
-0    Clean run, or findings without a matching ``--fail-on`` flag
+0    Clean run, findings without a matching ``--fail-on`` flag, or a successful
+     ``--generate-baseline`` run
 1    ``--fail-on`` includes ``orphan`` and at least one orphan was found, **or**
      ``--fail-on`` includes ``missing`` and at least one missing reference was
-     found, **or** an unknown extension / invalid argument was passed
+     found, **or** ``--baseline`` was used without an existing baseline file,
+     **or** an unknown extension / invalid argument was passed
 ==== ===========================================================================
