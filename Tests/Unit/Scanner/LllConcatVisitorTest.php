@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\LllConcatVisitor;
+use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndex, LllConcatVisitor};
 use PhpParser\{NodeTraverser, ParserFactory};
 use PHPUnit\Framework\TestCase;
 
@@ -167,14 +167,86 @@ PHP;
         self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:greeting', $keys);
     }
 
+    public function testResolvesExplicitClassConstantFromIndexInConcatenation(): void
+    {
+        $index = new ClassConstantIndex();
+        $index->addSource("<?php class Field { public const TABLE_NAME = 'tx_powermail_domain_model_field'; }");
+        $php = "<?php \$x = 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:' . Field::TABLE_NAME . '.autocomplete_token';";
+
+        $candidates = $this->getCandidates($php, null, $index);
+
+        $keys = array_column($candidates, 0);
+        self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:tx_powermail_domain_model_field.autocomplete_token', $keys);
+    }
+
+    public function testClassConstantInKeySlotIsDroppedWithoutIndex(): void
+    {
+        $php = "<?php \$x = 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:' . Field::TABLE_NAME . '.autocomplete_token';";
+
+        $candidates = $this->getCandidates($php, null, null);
+
+        $keys = array_column($candidates, 0);
+        self::assertNotContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:tx_powermail_domain_model_field.autocomplete_token', $keys);
+    }
+
+    public function testUnknownClassConstantNotInIndexIsDropped(): void
+    {
+        $index = new ClassConstantIndex();
+        $index->addSource("<?php class Other { public const FOO = 'bar'; }");
+        $php = "<?php \$x = 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:' . Field::TABLE_NAME . '.field';";
+
+        $candidates = $this->getCandidates($php, null, $index);
+
+        $keys = array_column($candidates, 0);
+        foreach ($keys as $key) {
+            self::assertStringEndsNotWith('.field', $key);
+        }
+    }
+
+    public function testResolvesExplicitStaticPropertyFromIndexInConcatenation(): void
+    {
+        $index = new ClassConstantIndex();
+        $index->addSource("<?php class AddAutocompleteTokens { public static string \$LLL = 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.'; }");
+        $php = "<?php \$x = AddAutocompleteTokens::\$LLL . 'name';";
+
+        $candidates = $this->getCandidates($php, null, $index);
+
+        $keys = array_column($candidates, 0);
+        self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.name', $keys);
+    }
+
+    public function testResolvesSelfStaticPropertyWithinDefiningClass(): void
+    {
+        $index = new ClassConstantIndex();
+        $php = <<<'PHP'
+<?php
+class AddAutocompleteTokens {
+    public static string $LLL = 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.';
+    public static function items(): array {
+        return [
+            ['label' => self::$LLL . 'name'],
+            ['label' => self::$LLL . 'email'],
+        ];
+    }
+}
+PHP;
+        $index->addSource($php);
+
+        $candidates = $this->getCandidates($php, null, $index);
+
+        $keys = array_column($candidates, 0);
+        self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.name', $keys);
+        self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.email', $keys);
+    }
+
     /**
      * @return list<array{0: string, 1: int}>
      */
-    private function getCandidates(string $php, ?string $extensionKey = null): array
+    private function getCandidates(string $php, ?string $extensionKey = null, ?ClassConstantIndex $constants = null): array
     {
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($php) ?? [];
-        $visitor = new LllConcatVisitor($extensionKey);
+        $visitor = new LllConcatVisitor($extensionKey, $constants);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);

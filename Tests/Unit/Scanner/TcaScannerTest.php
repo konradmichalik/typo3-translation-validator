@@ -150,6 +150,37 @@ PHP);
         );
     }
 
+    public function testResolvesCrossFileClassConstantInTcaLabel(): void
+    {
+        // The pervasive TYPO3 idiom: a TCA label built from a model's TABLE_NAME
+        // constant defined in a *different* file under Classes/.
+        $this->writePhpFile('Classes/Domain/Model/Answer.php', <<<'PHP'
+<?php
+namespace In2code\Powermail\Domain\Model;
+class Answer {
+    public const TABLE_NAME = 'tx_powermail_domain_model_answer';
+}
+PHP);
+        $this->writePhpFile('Configuration/TCA/tx_powermail_domain_model_answer.php', <<<'PHP'
+<?php
+use In2code\Powermail\Domain\Model\Answer;
+return [
+    'columns' => [
+        'value_type' => [
+            'label' => 'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:' . Answer::TABLE_NAME . '.value_type.0',
+        ],
+    ],
+];
+PHP);
+
+        $keys = $this->keysOf($this->scanner->scan('powermail', $this->extPath));
+
+        self::assertContains(
+            'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:tx_powermail_domain_model_answer.value_type.0',
+            $keys,
+        );
+    }
+
     public function testSkipsBareLlPrefixWithoutSubsequentConcat(): void
     {
         // A standalone prefix literal (no use site) is a concat-artefact and

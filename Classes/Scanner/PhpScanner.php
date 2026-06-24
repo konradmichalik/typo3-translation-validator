@@ -29,12 +29,14 @@ final class PhpScanner extends AbstractScanner
     public function __construct(
         private readonly AstTranslationExtractor $astExtractor,
         private readonly ExtensionConfigLoader $configLoader = new ExtensionConfigLoader(),
+        private readonly ClassConstantIndexFactory $constantIndexFactory = new ClassConstantIndexFactory(),
     ) {}
 
     public function scan(string $extensionKey, string $extensionPath): array
     {
         $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
         $helperMethods = $this->configLoader->loadTranslationHelperMethods($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $occurrences = [];
         foreach ($this->findFiles($extensionRoot.'/'.self::CLASSES_RELATIVE_PATH, ['php']) as $file) {
@@ -49,7 +51,7 @@ final class PhpScanner extends AbstractScanner
             // Labels are frequently referenced as plain `LLL:EXT:` literals or
             // `'LLL:EXT:' . self::EXT_KEY . '/…:key'` concatenations inside config
             // arrays (flash messages, registrations) rather than translate() calls.
-            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey) as [$key, $line]) {
+            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
                 $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }
         }
