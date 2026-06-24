@@ -36,6 +36,28 @@ below lists known gaps and the recommended workaround.
         extension can therefore show up as a false orphan or false missing
         reference. Use ``orphans.suppressions`` to silence such keys, or set
         ``extensionName`` / a full ``LLL:EXT:`` path at the call site.
+    * - Keys assembled at runtime from fragments
+      - The scanners reconstruct keys built from **statically resolvable**
+        fragments — file-scope variables, class constants and static properties
+        are followed across files when the surrounding parts are literals:
+
+        *   ``Answer::TABLE_NAME . '.value_type.0'`` (class constant in TCA)
+        *   ``self::$LLL . 'name'`` (static-property prefix + literal suffix)
+        *   ``$ll = 'LLL:EXT:…:'; … $ll . 'tx_demo'`` (file-scope variable)
+
+        A fragment that only exists at **runtime** still cannot be resolved and
+        its target shows up as a false orphan:
+
+        *   dynamic suffix —
+            ``translate('validationerror_validation.' . $field->getValidation())``
+        *   helper methods that prepend a fixed prefix *and* use a non-default
+            language file — ``$this->getLabel('formnote.noform')`` resolving to
+            ``…/locallang_db.xlf:flexform.main.formnote.noform``
+
+        Silence the affected keys with ``orphans.suppressions`` (glob patterns
+        such as ``validationerror_validation.*`` or
+        ``flexform.main.formnote.*``), or emit synthetic references from a
+        custom scanner when the fragments can be enumerated statically.
     * - Binary detection only (no confidence levels)
       - A future version may add a ``Confidence`` axis (high/medium/low) plus
         a prefix-cluster heuristic for dynamic patterns
