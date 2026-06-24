@@ -240,6 +240,36 @@ PHP);
         );
     }
 
+    public function testResolvesStaticPropertyPrefixWithLiteralSuffix(): void
+    {
+        // The powermail AddAutocompleteTokens idiom: a static-property prefix
+        // ending in a dot, concatenated with literal suffixes inside an array.
+        $this->writePhpFile('Classes/Tca/AddAutocompleteTokens.php', <<<'PHP'
+<?php
+namespace My\Ext\Tca;
+class AddAutocompleteTokens {
+    public static string $LLL = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:autocomplete_token.';
+    public static function items(): array {
+        return [
+            ['label' => self::$LLL . 'name', 'value' => 'name'],
+            ['label' => self::$LLL . 'email', 'value' => 'email'],
+        ];
+    }
+}
+PHP);
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:autocomplete_token.email',
+                'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:autocomplete_token.name',
+            ],
+            $keys,
+        );
+    }
+
     public function testHandlesUnparseablePhpFilesGracefully(): void
     {
         $this->writePhpFile('Classes/Service/Broken.php', '<?php this is not valid php');

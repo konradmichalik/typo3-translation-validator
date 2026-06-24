@@ -25,9 +25,14 @@ final class TcaScanner extends AbstractScanner
 {
     private const TCA_RELATIVE_PATH = 'Configuration/TCA';
 
+    public function __construct(
+        private readonly ClassConstantIndexFactory $constantIndexFactory = new ClassConstantIndexFactory(),
+    ) {}
+
     public function scan(string $extensionKey, string $extensionPath): array
     {
         $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $occurrences = [];
         foreach ($this->findFiles($extensionRoot.'/'.self::TCA_RELATIVE_PATH, ['php']) as $file) {
@@ -36,7 +41,7 @@ final class TcaScanner extends AbstractScanner
                 continue;
             }
             $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
-            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey) as [$key, $line]) {
+            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
                 $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }
         }
