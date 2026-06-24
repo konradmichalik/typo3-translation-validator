@@ -57,10 +57,12 @@ This extension adds the pieces a TYPO3 project typically needs on top:
 - **TYPO3-aware scanners** for orphan detection:
 
   - Fluid (``<f:translate>`` incl. TYPO3 v14 ``domain`` syntax)
-  - TCA (``Configuration/TCA/**/*.php`` with ``$ll`` and
-    ``'LLL:EXT:' . self::EXT_KEY . '…'`` concat resolution)
+  - TCA (``Configuration/TCA/**/*.php`` with ``$ll`` prefix, cross-file class
+    constant (``Model::TABLE_NAME . '.field'``) and static-property
+    (``self::$LLL . 'name'``) concat resolution)
   - PHP (``LocalizationUtility::translate``, ``->sL`` plus loose ``LLL:EXT:``
-    literals / concatenations in ``Classes/``)
+    literals / concatenations in ``Classes/``, with the same class-member
+    resolution)
   - Configuration (rest of ``Configuration/`` plus ``ext_localconf.php`` /
     ``ext_tables.php``)
   - TypoScript / TSconfig, FlexForms, and ``Resources/Public/`` JavaScript /

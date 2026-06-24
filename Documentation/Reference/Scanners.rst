@@ -36,7 +36,7 @@ TcaScanner
             concatenations (via ``LllConcatVisitor``).
 :Detected:  every ``'LLL:EXT:...'`` literal in the parsed token stream — labels,
             descriptions, ``items`` arrays, dynamic select options — **and**
-            concatenations whose dynamic part can be resolved:
+            concatenations whose fragments are **statically resolvable**:
 
             - a string-prefix variable
               (``$ll = 'LLL:EXT:my_ext/.../locallang_db.xlf:'; $ll . 'field.label'``)
@@ -44,14 +44,24 @@ TcaScanner
               the class constant in the extension-key slot (directly after the
               ``LLL:EXT:`` prefix) cannot be evaluated statically, so the scanned
               extension's own key is substituted there.
+            - **cross-file class constants** in the key fragment — the pervasive
+              ``Model::TABLE_NAME . '.field'`` idiom. Constants are resolved via
+              an extension-wide index built once from ``Classes/`` and
+              ``Configuration/``, so the value is found even when defined in a
+              different file.
+            - **static properties** used as a prefix —
+              ``self::$LLL . 'name'`` (and ``OtherClass::$LLL . 'name'``), the
+              idiom select-item label builders use. ``self``/``static`` resolve
+              against the enclosing class.
 
 :Ignored:   ``//``, ``#``, ``/* */`` comments; variable interpolation
-            (``"foo {$bar}"``); concatenations whose **key fragment** is dynamic
-            (``'LLL:EXT:…:' . $code``).
+            (``"foo {$bar}"``); concatenations whose key fragment is only known
+            at **runtime** (``'LLL:EXT:…:' . $code``,
+            ``'…:' . $this->getValidation()``).
 
 The tokeniser handles the common case at near-zero cost; the AST pass resolves
-the prefix-variable and extension-key-constant patterns that TYPO3 extensions
-commonly use in larger TCA files.
+the prefix-variable, class-constant and static-property patterns that TYPO3
+extensions commonly use in larger TCA files.
 
 ..  code-block:: php
 
@@ -67,7 +77,10 @@ commonly use in larger TCA files.
     // Detected: 'LLL:EXT:' . CONST . '/…:key' — the extension key fills the constant slot
     'label' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_db.xlf:field.label',
 
-    // Skipped: dynamic key fragment
+    // Detected: cross-file class constant in the key (Model::TABLE_NAME defined elsewhere)
+    'label' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:' . Field::TABLE_NAME . '.field',
+
+    // Skipped: runtime key fragment
     'label' => 'LLL:EXT:my_ext/.../locallang_db.xlf:' . $context,
 
 
@@ -142,12 +155,15 @@ PhpScanner
               array configs, flash-message definitions and registration arrays
               that are not ``translate()`` calls — including the
               ``'LLL:EXT:' . self::EXT_KEY . '/…:key'`` idiom (same extension-key
-              substitution as the :ref:`TcaScanner <tca-scanner>`).
+              substitution as the :ref:`TcaScanner <tca-scanner>`), cross-file
+              class constants (``Model::TABLE_NAME . '.field'``) and static
+              properties (``self::$LLL . 'name'``) resolved via the same
+              extension-wide constant index.
 
 :Ignored:   docblocks and comments (never string-literal nodes); variable
-            arguments (``LocalizationUtility::translate($key, 'ext')``); a dynamic
-            key fragment (``'error.' . $code``); ``sprintf`` and other dynamic
-            constructs.
+            arguments (``LocalizationUtility::translate($key, 'ext')``); a
+            **runtime** key fragment (``'error.' . $code``); ``sprintf`` and
+            other dynamic constructs.
 
 The AST approach eliminates false positives from commented-out code (comments
 are never string-literal nodes) and prevents subtle bugs around heredoc syntax.
@@ -164,10 +180,11 @@ are never string-literal nodes) and prevents subtle bugs around heredoc syntax.
     // Detected: loose literal / concat in a config array (not a translate() call)
     $flash = ['title' => 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang_be.xlf:message.saved'];
 
-    // Skipped: dynamic key fragment
-    return LocalizationUtility::translate('error.' . $code, 'my_ext');
+    // Detected: static-property prefix + literal suffix (select-item label builder)
+    public static string $LLL = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:autocomplete_token.';
+    $items[] = ['label' => self::$LLL . 'name'];
 
-    // Skipped: dynamic concatenation
+    // Skipped: runtime key fragment
     return LocalizationUtility::translate('error.' . $code, 'my_ext');
 
 
