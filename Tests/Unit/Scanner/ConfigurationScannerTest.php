@@ -150,8 +150,11 @@ YAML);
         self::assertCount(2, $occurrences);
     }
 
-    public function testSkipsConcatenationArtifactsInBoth(): void
+    public function testSkipsBarePrefixArtifactsButResolvesPhpConcats(): void
     {
+        // A bare `LLL:EXT:…:` prefix (no key) must never be emitted. A PHP concat with a
+        // statically-resolvable prefix (file-scope variable or class constant) IS resolved —
+        // consistent with PhpScanner. YAML has no concat resolution, so only its literal key remains.
         $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
 <?php
 $ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
@@ -167,7 +170,10 @@ YAML);
 
         $keys = array_map(static fn (ReferenceOccurrence $o) => $o->key, $occurrences);
         sort($keys);
-        self::assertSame(['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real'], $keys);
+        self::assertSame([
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real',
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real_key',
+        ], $keys);
     }
 
     public function testCollectsStaticHelperCallsFromConfigurationServicesPhp(): void
@@ -191,6 +197,35 @@ PHP);
                 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widget.contentPlanner.description',
                 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widget.contentPlanner.title',
             ],
+            $keys,
+        );
+    }
+
+    public function testResolvesClassConstantConcatLllInServicesPhp(): void
+    {
+        // Real-world v14 pattern: Configuration/Services.php registers dashboard widgets
+        // with LLL refs built as 'LLL:EXT:' . Configuration::EXT_KEY . '/…:key'.
+        $this->writeFile('Classes/Configuration.php', <<<'PHP'
+<?php
+namespace My\Ext;
+final class Configuration
+{
+    public const EXT_KEY = 'my_ext';
+}
+PHP);
+        $this->writeFile('Configuration/Services.php', <<<'PHP'
+<?php
+use My\Ext\Configuration;
+return static function ($services) {
+    $services->set('dashboard.widget.configurable')
+        ->arg('$title', 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang.xlf:widgets.configurable.title');
+};
+PHP);
+
+        $keys = array_map(static fn (ReferenceOccurrence $o) => $o->key, $this->scanner->scan('my_ext', $this->extPath));
+
+        self::assertContains(
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:widgets.configurable.title',
             $keys,
         );
     }

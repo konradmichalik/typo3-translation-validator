@@ -32,16 +32,18 @@ final class ConfigurationScanner extends AbstractScanner
     public function __construct(
         private readonly AstTranslationExtractor $astExtractor,
         private readonly ExtensionConfigLoader $configLoader = new ExtensionConfigLoader(),
+        private readonly ClassConstantIndexFactory $constantIndexFactory = new ClassConstantIndexFactory(),
     ) {}
 
     public function scan(string $extensionKey, string $extensionPath): array
     {
         $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
         $helperMethods = $this->configLoader->loadTranslationHelperMethods($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $occurrences = [];
         foreach ($this->collectFiles($extensionRoot) as $absolutePath) {
-            foreach ($this->scanFile($absolutePath, $extensionRoot, $extensionKey, $helperMethods) as $occurrence) {
+            foreach ($this->scanFile($absolutePath, $extensionRoot, $extensionKey, $helperMethods, $constants) as $occurrence) {
                 $occurrences[] = $occurrence;
             }
         }
@@ -54,7 +56,7 @@ final class ConfigurationScanner extends AbstractScanner
      *
      * @return iterable<ReferenceOccurrence>
      */
-    private function scanFile(string $absolutePath, string $extensionRoot, string $extensionKey, array $helperMethods): iterable
+    private function scanFile(string $absolutePath, string $extensionRoot, string $extensionKey, array $helperMethods, ClassConstantIndex $constants): iterable
     {
         $content = @file_get_contents($absolutePath);
         if (false === $content) {
@@ -71,10 +73,11 @@ final class ConfigurationScanner extends AbstractScanner
             return;
         }
 
-        // PHP path: direct LLL literals via tokenizer (covers array configs
-        // like Backend/Modules.php) plus AST-based detection for translation
-        // helpers like `TranslateUtility::getLll('key')` when configured.
-        foreach (LllStringExtractor::extractFromPhp($content) as [$key, $line]) {
+        // PHP path: LLL literals via tokenizer (covers array configs like
+        // Backend/Modules.php) including `'LLL:EXT:' . Configuration::EXT_KEY . '/…:key'`
+        // concatenations common in DI config (Configuration/Services.php), plus
+        // AST-based detection for translation helpers like `TranslateUtility::getLll('key')`.
+        foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
             yield new ReferenceOccurrence($key, $relativePath, $line);
         }
         if ([] !== $helperMethods) {
