@@ -58,13 +58,10 @@ below lists known gaps and the recommended workaround.
         such as ``validationerror_validation.*`` or
         ``flexform.main.formnote.*``), or emit synthetic references from a
         custom scanner when the fragments can be enumerated statically.
-    * - Binary detection only (no confidence levels)
-      - A future version may add a ``Confidence`` axis (high/medium/low) plus
-        a prefix-cluster heuristic for dynamic patterns
-        (``'error.' . $code`` etc.).
-    * - No scanner for ``ext_conf_template.txt``
-      - Extension-configuration labels are not yet scanned. May be added on
-        demand, driven by real-world reports.
+    * - Labels referenced only from ``ext_conf_template.txt``
+      - Extension-configuration labels are not scanned, so keys used solely
+        there can surface as false orphans. Silence them with
+        ``orphans.suppressions``.
 
 False-positive handling
 =======================

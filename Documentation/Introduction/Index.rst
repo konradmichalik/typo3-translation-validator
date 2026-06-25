@@ -54,17 +54,10 @@ This extension adds the pieces a TYPO3 project typically needs on top:
   ``--path=vendor/…/Resources/Private/Language``
 - **Multi-extension orchestration** — validate or scan many extensions at
   once via positional arguments or ``--vendor=…``
-- **TYPO3-aware scanners** for orphan detection:
-
-  - Fluid (``<f:translate>`` incl. TYPO3 v14 ``domain`` syntax)
-  - TCA (``Configuration/TCA/**/*.php`` with ``$ll`` and
-    ``'LLL:EXT:' . self::EXT_KEY . '…'`` concat resolution)
-  - PHP (``LocalizationUtility::translate``, ``->sL`` plus loose ``LLL:EXT:``
-    literals / concatenations in ``Classes/``)
-  - Configuration (rest of ``Configuration/`` plus ``ext_localconf.php`` /
-    ``ext_tables.php``)
-  - TypoScript / TSconfig, FlexForms, and ``Resources/Public/`` JavaScript /
-    JSON (``LLL:`` literals + ``TYPO3.lang[...]``)
+- **TYPO3-aware scanners** for orphan detection — covering Fluid, TCA, PHP,
+  ``Configuration/``, TypoScript / TSconfig, FlexForms and
+  ``Resources/Public/`` JavaScript / JSON (see :ref:`Scanners
+  <reference-scanners>` for what each one detects)
 - **Baseline / ratchet mode** (``--generate-baseline`` / ``--baseline``) to
   adopt CI gating on extensions with an existing backlog
 - **Per-extension YAML configuration** at
@@ -96,25 +89,6 @@ Orphan vs. missing references
 
 Enable the missing-reference check with ``--include-missing`` — it reports
 each finding with the **file and line number** of the offending reference.
-
-
-When to use what
-================
-
-..  list-table::
-    :header-rows: 1
-    :widths: 45 55
-
-    * - Use case
-      - Command
-    * - Catch typos and structural problems in translation files
-      - ``translations:validate``
-    * - Catch unused or dangling translation keys
-      - ``translations:orphans``
-    * - CI gate for a translation-quality regression
-      - Both, with ``--fail-on=…`` and ``--format=github``
-    * - Quick local check during a refactor
-      - ``translations:orphans --include-missing`` on the affected extensions
 
 
 Next steps
