@@ -32,8 +32,8 @@ TcaScanner
 ==========
 
 :Scope:     ``Configuration/TCA/**/*.php``
-:Tech:      PHP tokenizer for direct literals plus AST-based resolution of
-            concatenations (via ``LllConcatVisitor``).
+:Tech:      Static analysis — direct ``LLL:EXT:`` literals plus statically
+            resolvable concatenations.
 :Detected:  every ``'LLL:EXT:...'`` literal in the parsed token stream — labels,
             descriptions, ``items`` arrays, dynamic select options — **and**
             concatenations whose dynamic part can be resolved:
@@ -48,10 +48,6 @@ TcaScanner
 :Ignored:   ``//``, ``#``, ``/* */`` comments; variable interpolation
             (``"foo {$bar}"``); concatenations whose **key fragment** is dynamic
             (``'LLL:EXT:…:' . $code``).
-
-The tokeniser handles the common case at near-zero cost; the AST pass resolves
-the prefix-variable and extension-key-constant patterns that TYPO3 extensions
-commonly use in larger TCA files.
 
 ..  code-block:: php
 
@@ -77,8 +73,8 @@ FluidScanner
 ============
 
 :Scope:     ``Resources/Private/**/*.{html,xhtml}``
-:Tech:      Regex over comment-stripped content for ``<ns:translate>``
-            attribute syntax and ``{ns:translate(...)}`` inline syntax.
+:Tech:      Matches both ``<f:translate>`` attribute and
+            ``{f:translate(...)}`` inline syntax; comments are stripped first.
 :Detected:  six ``f:translate`` forms (any namespace prefix matches —
             ``<my:translate>`` works the same as ``<f:translate>``):
 
@@ -127,12 +123,9 @@ PhpScanner
 ==========
 
 :Scope:     ``Classes/**/*.php``
-:Tech:      Full AST via `nikic/php-parser <https://github.com/nikic/PHP-Parser>`__
-            (``ParserFactory::createForHostVersion()``). A ``NodeVisitor`` walks
-            ``StaticCall`` / ``MethodCall`` nodes for translation calls, **and** a
-            second pass collects loose ``LLL:EXT:`` literals and resolved
-            concatenations (tokenizer + ``LllConcatVisitor``). Duplicate
-            occurrences at the same ``(key, file, line)`` are removed.
+:Tech:      AST-based — recognises translation calls plus loose ``LLL:EXT:``
+            literals and statically resolvable concatenations. Comments and
+            docblocks are never matched.
 :Detected:  three patterns:
 
             - ``LocalizationUtility::translate('key', 'extName')`` — short form
@@ -154,9 +147,6 @@ PhpScanner
             arguments (``LocalizationUtility::translate($key, 'ext')``); a dynamic
             key fragment (``'error.' . $code``); ``sprintf`` and other dynamic
             constructs.
-
-The AST approach eliminates false positives from commented-out code (comments
-are never string-literal nodes) and prevents subtle bugs around heredoc syntax.
 
 ..  code-block:: php
 
@@ -186,10 +176,8 @@ ConfigurationScanner
             ``Configuration/TCA/`` — that is :ref:`TcaScanner <tca-scanner>`'s
             territory) plus the two root entry files ``ext_localconf.php`` and
             ``ext_tables.php``.
-:Tech:      Tokeniser-based literal extraction plus AST-based concat resolution
-            for PHP (the same ``LllConcatVisitor`` pass as the :ref:`TcaScanner
-            <tca-scanner>` and :ref:`PhpScanner <php-scanner>`), plain-string
-            matching for YAML, plus optional AST-based detection of configured
+:Tech:      Static analysis for PHP (literals + resolvable concatenations) and
+            plain-string matching for YAML; optionally resolves configured
             :ref:`translationHelperMethods <configuration>`.
 :Detected:  ``LLL:EXT:...`` literals **and statically resolvable concatenations**
             in PHP arrays (Backend modules, AJAX routes, Dashboard widgets,
@@ -205,11 +193,10 @@ ConfigurationScanner
             <tca-scanner>`); variable arguments; bare ``LLL:EXT:…:`` prefixes
             without a key; concatenations whose **key fragment** is dynamic.
 
-The split between TcaScanner and ConfigurationScanner reflects the way TYPO3
-extensions are laid out: TCA carries the bulk of database-bound labels and
-warrants its own scanner, while the rest of ``Configuration/`` holds module,
-route and widget label references. Both share the same concat-resolution pass,
-so the ``EXT_KEY``-constant idiom is detected wherever it appears.
+The split mirrors how TYPO3 extensions are laid out: TCA carries the bulk of
+database-bound labels and warrants its own scanner, while the rest of
+``Configuration/`` holds module, route and widget label references. The
+``EXT_KEY``-constant idiom is resolved in both.
 
 ..  code-block:: php
 
@@ -238,8 +225,7 @@ TypoScriptScanner
 =================
 
 :Scope:     ``Configuration/**/*.{typoscript,tsconfig}``
-:Tech:      Anchored regex for keyed ``LLL:EXT:...:<key>`` references over the
-            raw file content.
+:Tech:      Matches keyed ``LLL:EXT:...:<key>`` references in the raw file.
 :Detected:  ``LLL:EXT:`` references in TypoScript setup/constants and page/user
             TSconfig — plugin titles, ``templateLayouts``, backend-layout labels,
             ``mod.*`` wizard and module labels.
@@ -259,9 +245,8 @@ FlexFormScanner
 ===============
 
 :Scope:     ``Configuration/FlexForms/**/*.xml``
-:Tech:      Anchored regex for keyed ``LLL:EXT:...:<key>`` references over the
-            raw XML; the pattern terminates at the closing ``<`` so element
-            text and attribute values are both covered.
+:Tech:      Matches keyed ``LLL:EXT:...:<key>`` references in the raw XML —
+            both element text and attribute values.
 :Detected:  sheet titles, field labels and item labels referenced via
             ``LLL:EXT:`` in FlexForm data structures.
 :Ignored:   whole-file references without a ``:key`` suffix.
@@ -278,10 +263,9 @@ JsScanner
 =========
 
 :Scope:     ``Resources/Public/**/*.{js,mjs,json}``
-:Tech:      Anchored regex for keyed ``LLL:EXT:`` literals (all file types) plus
-            a dedicated pattern for ``TYPO3.lang['key']`` bracket accesses —
-            with or without optional chaining (``TYPO3.lang?.['key']``)
-            (``.js`` / ``.mjs`` only).
+:Tech:      Matches keyed ``LLL:EXT:`` literals (all file types) plus
+            ``TYPO3.lang['key']`` bracket accesses, with or without optional
+            chaining (``TYPO3.lang?.['key']``; ``.js`` / ``.mjs`` only).
 :Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses
             (including the optional-chaining form ``TYPO3.lang?.['key']`` common
             in defensively-written backend modules) — the bare key is resolved

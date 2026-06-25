@@ -21,10 +21,9 @@ scenes, the second-direction check, and the known limits of static analysis:
         schema compliance, naming conventions and more.
     * - :ref:`Scanners <reference-scanners>`
       - The seven reference collectors ``translations:orphans`` uses to build
-        its "used keys" set: TcaScanner, FluidScanner, PhpScanner,
-        ConfigurationScanner, TypoScriptScanner, FlexFormScanner and JsScanner
-        (covering Fluid, TCA, PHP, the rest of ``Configuration/``, TypoScript /
-        TSconfig, FlexForms and ``Resources/Public/`` JavaScript / JSON).
+        its "used keys" set — covering Fluid, TCA, PHP, the rest of
+        ``Configuration/``, TypoScript / TSconfig, FlexForms and
+        ``Resources/Public/`` JavaScript / JSON.
     * - :ref:`Missing references <reference-missing-references>`
       - The ``--include-missing`` companion check — what it catches, when to
         enable it, and how cross-extension references are filtered out.

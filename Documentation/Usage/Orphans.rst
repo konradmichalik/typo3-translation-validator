@@ -263,13 +263,12 @@ failures after an upgrade; it may only gain stale entries to prune.
 Exit codes
 ==========
 
-==== ===========================================================================
-Code Meaning
-==== ===========================================================================
-0    Clean run, findings without a matching ``--fail-on`` flag, or a successful
-     ``--generate-baseline`` run
-1    ``--fail-on`` includes ``orphan`` and at least one orphan was found, **or**
-     ``--fail-on`` includes ``missing`` and at least one missing reference was
-     found, **or** ``--baseline`` was used without an existing baseline file,
-     **or** an unknown extension / invalid argument was passed
-==== ===========================================================================
+**0** — clean run, findings without a matching ``--fail-on`` flag, or a
+successful ``--generate-baseline`` run.
+
+**1** — any of the following:
+
+*   ``--fail-on`` includes ``orphan`` and at least one orphan was found
+*   ``--fail-on`` includes ``missing`` and at least one missing reference was found
+*   ``--baseline`` was used without an existing baseline file
+*   an unknown extension / invalid argument was passed

@@ -71,10 +71,10 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
 
     ..  card::  Orphan detection
 
-        Detect unused translation keys by diffing XLIFF sources against references
-        in Fluid, TCA, PHP, ``Configuration/``, TypoScript, FlexForms and
-        JavaScript / JSON. Bidirectional mode also catches typo'd / dangling
-        references; a baseline mode supports incremental CI adoption.
+        Detect unused translation keys by diffing XLIFF sources against
+        references across all of an extension's source layers. Bidirectional
+        mode also catches typo'd / dangling references; a baseline mode supports
+        incremental CI adoption.
 
         ..  card-footer::   :ref:`translations:orphans <usage-orphans>`
             :button-style: btn btn-secondary stretched-link
