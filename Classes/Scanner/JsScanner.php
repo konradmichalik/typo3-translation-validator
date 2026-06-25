@@ -18,6 +18,7 @@ use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 
 use function str_contains;
+use function strlen;
 
 /**
  * JsScanner.
@@ -62,17 +63,29 @@ final class JsScanner extends AbstractScanner
     private function extractInlineLang(string $content, string $extensionKey, string $relativePath): iterable
     {
         preg_match_all(self::TYPO3_LANG_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
-        /** @var list<array{0: non-empty-string, 1: int<-1, max>}> $captures */
-        $captures = $matches[1];
-        foreach ($captures as [$key, $offset]) {
+        /** @var list<array{0: string, 1: int<-1, max>}> $fullMatches */
+        $fullMatches = $matches[0];
+        foreach ($matches[1] as $index => [$key, $offset]) {
             if (str_contains($key, 'LLL:EXT:')) {
                 continue;
             }
+            [$fullMatch, $fullOffset] = $fullMatches[$index];
             yield new ReferenceOccurrence(
                 $this->normalizer->normalize($key, null, $extensionKey),
                 $relativePath,
                 StringUtility::lineFromByteOffset($content, $offset),
+                $this->hasInlineFallback($content, $fullOffset + strlen($fullMatch)),
             );
         }
+    }
+
+    /**
+     * A `TYPO3.lang['x']` access immediately followed by a `||` or `??` operator
+     * carries a hard-coded fallback (`TYPO3.lang['x'] || 'Cancel'`) — the JS
+     * analog of Fluid's `default` argument — so it cannot fail at runtime.
+     */
+    private function hasInlineFallback(string $content, int $endOffset): bool
+    {
+        return 1 === preg_match('/^\s*(?:\|\||\?\?)/', substr($content, $endOffset, 8));
     }
 }

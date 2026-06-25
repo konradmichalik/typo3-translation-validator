@@ -78,6 +78,25 @@ final class JsScannerTest extends TestCase
         self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:button.modal.footer.close', $keys);
     }
 
+    public function testMarksTypo3LangAccessFollowedByOrNullishFallbackAsHavingDefault(): void
+    {
+        $this->writeFile('Resources/Public/JavaScript/Module.js', <<<'JS'
+const a = TYPO3.lang['btn.cancel'] || 'Cancel';
+const b = TYPO3.lang?.['btn.save'] ?? 'Save';
+const c = TYPO3.lang['btn.plain'];
+JS);
+
+        $byKey = [];
+        foreach ($this->scanner->scan('my_ext', $this->extPath) as $occurrence) {
+            $byKey[$occurrence->key] = $occurrence->hasDefault;
+        }
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+        self::assertTrue($byKey[$base.'btn.cancel'], '|| fallback should mark a default');
+        self::assertTrue($byKey[$base.'btn.save'], '?? fallback should mark a default');
+        self::assertFalse($byKey[$base.'btn.plain'], 'plain access has no default');
+    }
+
     public function testReportsRelativeFileAndLineForLiterals(): void
     {
         $this->writeFile('Resources/Public/JavaScript/Module.js', "// header\nconst label = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:btn.save';\n");
