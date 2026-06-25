@@ -69,6 +69,15 @@ final class JsScannerTest extends TestCase
         self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:confirm.delete', $keys);
     }
 
+    public function testNormalisesTypo3LangOptionalChainingAccessToCurrentExtensionDefaultFile(): void
+    {
+        $this->writeFile('Resources/Public/JavaScript/Module.js', "const text = TYPO3.lang?.['button.modal.footer.close'] || 'Close';\n");
+
+        $keys = $this->keysOf($this->scanner->scan('my_ext', $this->extPath));
+
+        self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:button.modal.footer.close', $keys);
+    }
+
     public function testReportsRelativeFileAndLineForLiterals(): void
     {
         $this->writeFile('Resources/Public/JavaScript/Module.js', "// header\nconst label = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:btn.save';\n");

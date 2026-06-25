@@ -30,7 +30,7 @@ final class JsScanner extends AbstractScanner
     private const PUBLIC_DIR = 'Resources/Public';
     private const FILE_EXTENSIONS = ['js', 'mjs', 'json'];
     private const SCRIPT_EXTENSIONS = ['js', 'mjs'];
-    private const TYPO3_LANG_PATTERN = '/TYPO3\.lang\[\s*[\'"]([^\'"]+)[\'"]\s*\]/';
+    private const TYPO3_LANG_PATTERN = '/TYPO3\.lang(?:\?\.)?\[\s*[\'"]([^\'"]+)[\'"]\s*\]/';
 
     public function __construct(
         private readonly ReferenceNormalizer $normalizer,
