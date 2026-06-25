@@ -46,7 +46,8 @@ The reasoning is that such a call cannot fail at runtime — TYPO3 renders the
 (an integrator-overridable label) rather than a mistake. This applies to any
 ``default`` value, including an empty string. If the *same* key is also
 referenced elsewhere *without* a default, that other occurrence is still
-reported.
+reported. The same applies to the JavaScript equivalent — a
+``TYPO3.lang['key']`` access followed by a ``||`` or ``??`` fallback.
 
 When to enable
 ==============
