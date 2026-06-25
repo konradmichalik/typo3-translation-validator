@@ -75,6 +75,8 @@ final class DomainResolverTest extends TestCase
 
     public function testAutoDetectsLocallangPrefixSchemeFromFilesystem(): void
     {
+        // No file maps to the "toolbar" domain on disk, so resolution falls back
+        // to the scheme auto-detected from the locallang_-prefixed files present.
         touch($this->extPath.'/Resources/Private/Language/locallang.xlf');
         touch($this->extPath.'/Resources/Private/Language/locallang_db.xlf');
         touch($this->extPath.'/Resources/Private/Language/locallang_be.xlf');
@@ -82,7 +84,38 @@ final class DomainResolverTest extends TestCase
         $resolver = new DomainResolver(new ExtensionConfigLoader());
 
         self::assertSame(
-            'LLL:EXT:my_ext/Resources/Private/Language/locallang_messages.xlf:hello',
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang_toolbar.xlf:hello',
+            $resolver->resolveToLll('my_ext.toolbar', 'hello', $this->extPath),
+        );
+    }
+
+    public function testMessagesDomainResolvesToExistingLocallangXlfWhenPrefixFileIsAbsent(): void
+    {
+        // Mirrors core TranslationDomainMapper: locallang.xlf maps to the "messages"
+        // domain. When neither messages.xlf nor locallang_messages.xlf exists, the
+        // "messages" domain must resolve to the existing locallang.xlf — the common
+        // pattern in extensions like sf_event_mgt that keep keys in locallang.xlf.
+        touch($this->extPath.'/Resources/Private/Language/locallang.xlf');
+        touch($this->extPath.'/Resources/Private/Language/locallang_db.xlf');
+
+        $resolver = new DomainResolver(new ExtensionConfigLoader());
+
+        self::assertSame(
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:hello',
+            $resolver->resolveToLll('my_ext.messages', 'hello', $this->extPath),
+        );
+    }
+
+    public function testNoPrefixFileTakesPrecedenceOverLocallangXlfForMessages(): void
+    {
+        // Core precedence: a file without the "locallang" prefix wins over locallang.xlf.
+        touch($this->extPath.'/Resources/Private/Language/messages.xlf');
+        touch($this->extPath.'/Resources/Private/Language/locallang.xlf');
+
+        $resolver = new DomainResolver(new ExtensionConfigLoader());
+
+        self::assertSame(
+            'LLL:EXT:my_ext/Resources/Private/Language/messages.xlf:hello',
             $resolver->resolveToLll('my_ext.messages', 'hello', $this->extPath),
         );
     }

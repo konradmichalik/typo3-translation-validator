@@ -15,26 +15,35 @@
 
 </div>
 
-Validates TYPO3 XLIFF translation files and detects orphan or missing
-translation keys — powered by [`move-elevator/composer-translation-validator`](https://move-elevator.github.io/composer-translation-validator/), with TYPO3-native CLI ergonomics, CI-gate support, and file/line-level diagnostics across Fluid, TCA, PHP, TypoScript, FlexForms and JS/JSON.
+> Find broken and orphaned translation keys in your TYPO3 extensions — before your editors and visitors do.
+
+A missing or renamed translation key fails silently: TYPO3 falls back to the
+raw key or an empty label, and nobody notices until it's live. This extension
+catches two classes of these problems from the command line and in CI:
+
+- **Broken XLIFF files** — missing keys, duplicates, broken HTML, placeholder drift, schema violations
+- **Keys out of sync with your code** — keys defined in XLIFF but never used (*orphans*), and code referencing keys that don't exist (*missing references*, with file and line)
+
+Built on [`move-elevator/composer-translation-validator`](https://move-elevator.github.io/composer-translation-validator/),
+wrapped in TYPO3-native CLI ergonomics with CI-gate support.
 
 > [!WARNING]
 > This package is in early development stage and may change significantly in the future. I am working steadily to release a stable version as soon as possible.
 
-- **`translations:validate`** — validates XLIFF files structurally (missing keys, duplicates, broken HTML, placeholder drift, schema violations)
-- **`translations:orphans`** — detects unused translation keys and references to undefined keys, with file/line diagnostics
-
 ## ✨ Features
 
-### [`translations:validate`](Documentation/Usage/Validate.rst) — translation file validation
+### [`translations:validate`](Documentation/Usage/Validate.rst) — keep XLIFF files healthy
 
 ![command-validate.png](Documentation/Images/command-validate.png)
 
-Keeps the XLIFF translation files of one or more TYPO3 extensions structurally
-healthy — catching missing keys, duplicates, broken HTML, placeholder drift and
-schema violations before they ship to production or reach a translator.
+Checks the XLIFF translation files of one or more extensions for structural
+problems — before they ship to production or reach a translator. Wires
+[11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html)
+(missing/extra keys, duplicates, broken HTML, placeholder drift, encoding,
+naming conventions, schema, …) into a single TYPO3 command.
 
-Wires [11 upstream validators](https://move-elevator.github.io/composer-translation-validator/reference/validators.html) into TYPO3-native ergonomics:
+<details>
+<summary>Full validator list</summary>
 
 | Validator | Detects |
 |-----------|---------|
@@ -50,38 +59,48 @@ Wires [11 upstream validators](https://move-elevator.github.io/composer-translat
 | [PlaceholderConsistency](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#placeholderconsistencyvalidator) | Placeholder mismatch and renamed tokens |
 | [XliffSchema](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#xliffschemavalidator) | XLIFF DTD / schema violations |
 
+</details>
 
-### [`translations:orphans`](Documentation/Usage/Orphans.rst) — orphan + missing-reference detection
+### [`translations:orphans`](Documentation/Usage/Orphans.rst) — keep keys and code in sync
 
 ![command-orphan.png](Documentation/Images/command-orphan.png)
 
-Keeps the translation catalog in sync with the actual code — surfaces XLIFF
-keys that are no longer referenced anywhere, and references that point at keys
-which don't exist, before they cause silent fallback labels in production.
+Compares your XLIFF catalog against the actual code, in both directions:
 
-| Direction | What it reports |
-|-----------|-----------------|
-| **Orphans** | Keys defined in XLIFF but never referenced anywhere |
-| **Missing references** | Code references to undefined keys — with **file and line** |
+- **Orphans** — keys defined in XLIFF but never referenced anywhere
+- **Missing references** — code pointing at keys that don't exist (with file and line, via `--include-missing`)
 
-- Seven scanners cover the full extension surface — each linked to the [scanner reference](Documentation/Reference/Scanners.rst):
-  - [**FluidScanner**](Documentation/Reference/Scanners.rst#fluid-scanner) — `<f:translate>` in Fluid templates
-  - [**TcaScanner**](Documentation/Reference/Scanners.rst#tca-scanner) — `Configuration/TCA`
-  - [**PhpScanner**](Documentation/Reference/Scanners.rst#php-scanner) — `LocalizationUtility::translate`, `->sL` + configurable helpers
-  - [**ConfigurationScanner**](Documentation/Reference/Scanners.rst#configuration-scanner) — remaining `Configuration/` files
-  - [**TypoScriptScanner**](Documentation/Reference/Scanners.rst#typoscript-scanner) — `*.typoscript` / `*.tsconfig`
-  - [**FlexFormScanner**](Documentation/Reference/Scanners.rst#flexform-scanner) — FlexForm data structures
-  - [**JsScanner**](Documentation/Reference/Scanners.rst#js-scanner) — `LLL:` literals + `TYPO3.lang[...]` in JS/JSON
+Seven scanners cover the full extension surface — Fluid templates, TCA, PHP,
+remaining `Configuration/`, TypoScript, FlexForms and JS/JSON. A **baseline**
+lets you adopt CI gating on a legacy extension without fixing the whole backlog
+first.
+
+<details>
+<summary>Scanner coverage & baseline</summary>
+
+| Scanner | Covers |
+|---------|--------|
+| [**FluidScanner**](Documentation/Reference/Scanners.rst#fluid-scanner) | `<f:translate>` in Fluid templates |
+| [**TcaScanner**](Documentation/Reference/Scanners.rst#tca-scanner) | `Configuration/TCA` |
+| [**PhpScanner**](Documentation/Reference/Scanners.rst#php-scanner) | `LocalizationUtility::translate`, `->sL` + configurable helpers |
+| [**ConfigurationScanner**](Documentation/Reference/Scanners.rst#configuration-scanner) | remaining `Configuration/` files |
+| [**TypoScriptScanner**](Documentation/Reference/Scanners.rst#typoscript-scanner) | `*.typoscript` / `*.tsconfig` |
+| [**FlexFormScanner**](Documentation/Reference/Scanners.rst#flexform-scanner) | FlexForm data structures |
+| [**JsScanner**](Documentation/Reference/Scanners.rst#js-scanner) | `LLL:` literals + `TYPO3.lang[...]` in JS/JSON |
+
 - **Baseline / ratchet** (`--generate-baseline` + `--baseline`) — freeze current findings as an accepted snapshot; CI fails only on *new* findings introduced after that snapshot. Distinct from `orphans.suppressions`, which permanently excludes key patterns. See [Baseline in the `translations:orphans` docs](Documentation/Usage/Orphans.rst#usage-orphans-baseline).
-- Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs)
-- See [`Documentation/Reference/Scanners.rst`](Documentation/Reference/Scanners.rst) for the full scanner matrix
+- Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs).
+
+</details>
 
 > [!IMPORTANT]
-> Static scanners can produce **false positives** for keys referenced via
-> dynamic strings, TypoScript, database values, or generated code. Use
-> `orphans.suppressions` / `orphans.ignorePaths` in `Configuration/TranslationValidator.yaml`
-> to silence known cases permanently, or the [baseline](Documentation/Usage/Orphans.rst#usage-orphans-baseline)
-> to accept the current backlog as a starting point.
+> **Limitations.** The scanners are static — they read code, they don't run it.
+> Keys referenced via dynamic strings, TypoScript, database values or generated
+> code can therefore be reported as **false positives**. Silence known cases
+> permanently with `orphans.suppressions` / `orphans.ignorePaths` in
+> `Configuration/TranslationValidator.yaml`, or use the
+> [baseline](Documentation/Usage/Orphans.rst#usage-orphans-baseline) to accept
+> the current backlog as a starting point.
 
 ## 🔥 Installation
 
@@ -91,6 +110,9 @@ which don't exist, before they cause silent fallback labels in production.
 - **PHP**: 8.2 – 8.5
 
 ### Composer
+
+[![Packagist](https://img.shields.io/packagist/v/konradmichalik/typo3-translation-validator?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
+[![Packagist Downloads](https://img.shields.io/packagist/dt/konradmichalik/typo3-translation-validator?color=brightgreen)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
 
 ```bash
 composer require --dev konradmichalik/typo3-translation-validator
