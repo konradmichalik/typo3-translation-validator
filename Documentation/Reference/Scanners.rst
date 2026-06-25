@@ -86,9 +86,10 @@ FluidScanner
             - **extensionName attribute** — ``<f:translate key="error" extensionName="OtherExt" />``
               normalises ``OtherExt`` to ``other_ext`` (snake_case)
             - **v14 domain attribute** — ``<f:translate domain="ext.messages" key="hello" />``
-              resolves via :ref:`domainNamingScheme <configuration>` to
-              ``LLL:EXT:ext/Resources/Private/Language/locallang_messages.xlf:hello``
-              (or ``messages.xlf`` for ``direct`` scheme)
+              resolves to the first **existing** label file among ``messages.xlf``,
+              ``locallang_messages.xlf`` and ``locallang.xlf`` (mirroring core's
+              ``TranslationDomainMapper``); :ref:`domainNamingScheme <configuration>`
+              is the fallback when none exist yet
             - **v14 domain short-form** — ``<f:translate key="ext.messages:hello" />``
               identical to the attribute form above
 
@@ -275,6 +276,10 @@ JsScanner
             (``TYPO3.lang[variable]``); whole-file references without a ``:key``
             suffix.
 
+An access followed by a ``||`` or ``??`` fallback is exempt from
+:ref:`missing-reference <reference-missing-references>` reporting — the JS analog
+of a Fluid ``default``.
+
 ..  code-block:: javascript
 
     // Detected: explicit LLL literal
@@ -285,6 +290,9 @@ JsScanner
 
     // Detected: optional-chaining bracket access
     const text = TYPO3.lang?.['button.modal.footer.close'] || 'Close';
+
+    // Detected, but exempt from missing-reference reporting (carries a fallback)
+    const label = TYPO3.lang['paste.modal.paste'] || 'Paste record';
 
     // Skipped: dynamic key
     alert(TYPO3.lang[dynamicKey]);
