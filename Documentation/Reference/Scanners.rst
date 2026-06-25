@@ -114,6 +114,12 @@ FluidScanner
     <!-- Skipped: variable key -->
     <f:translate key="{dynamicKey}" />
 
+A ``f:translate`` carrying an explicit ``default`` argument (in either syntax,
+including an empty ``default=""`` / ``default: ''``) is still recorded as a
+reference, but flagged as having a fallback. Such references cannot fail at
+runtime, so they are exempt from :ref:`missing-reference
+<reference-missing-references>` reporting.
+
 
 ..  _php-scanner:
 
@@ -180,24 +186,30 @@ ConfigurationScanner
             ``Configuration/TCA/`` — that is :ref:`TcaScanner <tca-scanner>`'s
             territory) plus the two root entry files ``ext_localconf.php`` and
             ``ext_tables.php``.
-:Tech:      Tokeniser-based literal extraction for PHP, plain-string matching
-            for YAML, plus optional AST-based detection of configured
+:Tech:      Tokeniser-based literal extraction plus AST-based concat resolution
+            for PHP (the same ``LllConcatVisitor`` pass as the :ref:`TcaScanner
+            <tca-scanner>` and :ref:`PhpScanner <php-scanner>`), plain-string
+            matching for YAML, plus optional AST-based detection of configured
             :ref:`translationHelperMethods <configuration>`.
-:Detected:  ``LLL:EXT:...`` literals in PHP arrays (Backend modules, AJAX
-            routes, Dashboard widgets, custom service definitions) and in
-            YAML files (``Services.yaml``, ``Site/Set/<set>/config.yaml``,
-            ``Backend/Routes.yaml``); when ``translationHelperMethods`` is
-            configured, helper calls like ``TranslateUtility::getLll('key')``
-            are resolved via AST.
+:Detected:  ``LLL:EXT:...`` literals **and statically resolvable concatenations**
+            in PHP arrays (Backend modules, AJAX routes, Dashboard widgets,
+            custom service definitions) — including the
+            ``'LLL:EXT:' . Configuration::EXT_KEY . '/…:key'`` idiom that
+            dependency-injection config in ``Configuration/Services.php``
+            commonly uses to register dashboard widget titles and descriptions —
+            and ``LLL:EXT:...`` literals in YAML files (``Services.yaml``,
+            ``Site/Set/<set>/config.yaml``, ``Backend/Routes.yaml``); when
+            ``translationHelperMethods`` is configured, helper calls like
+            ``TranslateUtility::getLll('key')`` are resolved via AST.
 :Ignored:   ``Configuration/TCA/**`` (delegated to :ref:`TcaScanner
-            <tca-scanner>`); variable arguments; concatenation with non-string
-            operands.
+            <tca-scanner>`); variable arguments; bare ``LLL:EXT:…:`` prefixes
+            without a key; concatenations whose **key fragment** is dynamic.
 
 The split between TcaScanner and ConfigurationScanner reflects the way TYPO3
 extensions are laid out: TCA carries the bulk of database-bound labels and
-warrants its own concat-resolution pass, while the rest of ``Configuration/``
-holds smaller, mostly literal label references that the lighter
-extractor handles efficiently.
+warrants its own scanner, while the rest of ``Configuration/`` holds module,
+route and widget label references. Both share the same concat-resolution pass,
+so the ``EXT_KEY``-constant idiom is detected wherever it appears.
 
 ..  code-block:: php
 
@@ -207,6 +219,12 @@ extractor handles efficiently.
             'title' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:module.title',
         ],
     ];
+
+..  code-block:: php
+
+    // Detected in Configuration/Services.php — EXT_KEY constant fills the extension-key slot
+    $services->set('dashboard.widget.contentPlanner-configurable')
+        ->arg('$title', 'LLL:EXT:' . Configuration::EXT_KEY . '/Resources/Private/Language/locallang.xlf:widgets.configurable.title');
 
 ..  code-block:: yaml
 
@@ -261,12 +279,14 @@ JsScanner
 
 :Scope:     ``Resources/Public/**/*.{js,mjs,json}``
 :Tech:      Anchored regex for keyed ``LLL:EXT:`` literals (all file types) plus
-            a dedicated pattern for ``TYPO3.lang['key']`` bracket accesses
+            a dedicated pattern for ``TYPO3.lang['key']`` bracket accesses —
+            with or without optional chaining (``TYPO3.lang?.['key']``)
             (``.js`` / ``.mjs`` only).
-:Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses —
-            the bare key is resolved against the scanned extension's default
-            ``locallang.xlf`` (the same implicit-mode convention used by the
-            Fluid and PHP scanners).
+:Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses
+            (including the optional-chaining form ``TYPO3.lang?.['key']`` common
+            in defensively-written backend modules) — the bare key is resolved
+            against the scanned extension's default ``locallang.xlf`` (the same
+            implicit-mode convention used by the Fluid and PHP scanners).
 :Ignored:   dot-notation ``TYPO3.lang.key`` access; dynamic keys
             (``TYPO3.lang[variable]``); whole-file references without a ``:key``
             suffix.
@@ -278,6 +298,9 @@ JsScanner
 
     // Detected: bracket access resolves against the extension's locallang.xlf
     alert(TYPO3.lang['confirm.delete']);
+
+    // Detected: optional-chaining bracket access
+    const text = TYPO3.lang?.['button.modal.footer.close'] || 'Close';
 
     // Skipped: dynamic key
     alert(TYPO3.lang[dynamicKey]);
