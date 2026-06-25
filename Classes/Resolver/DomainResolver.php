@@ -72,8 +72,10 @@ final class DomainResolver
     private function resolveFilename(string $fileSlug, string $scannedExtensionPath): string
     {
         $languageDir = rtrim($scannedExtensionPath, '/').'/Resources/Private/Language';
+        $directName = sprintf('%s.xlf', $fileSlug);
+        $prefixName = sprintf('locallang_%s.xlf', $fileSlug);
 
-        $candidates = [sprintf('%s.xlf', $fileSlug), sprintf('locallang_%s.xlf', $fileSlug)];
+        $candidates = [$directName, $prefixName];
         if ('messages' === $fileSlug) {
             $candidates[] = 'locallang.xlf';
         }
@@ -83,9 +85,7 @@ final class DomainResolver
             }
         }
 
-        return self::SCHEME_DIRECT === $this->getScheme($scannedExtensionPath)
-            ? sprintf('%s.xlf', $fileSlug)
-            : sprintf('locallang_%s.xlf', $fileSlug);
+        return self::SCHEME_DIRECT === $this->getScheme($scannedExtensionPath) ? $directName : $prefixName;
     }
 
     /**

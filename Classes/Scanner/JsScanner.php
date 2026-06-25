@@ -33,6 +33,9 @@ final class JsScanner extends AbstractScanner
     private const SCRIPT_EXTENSIONS = ['js', 'mjs'];
     private const TYPO3_LANG_PATTERN = '/TYPO3\.lang(?:\?\.)?\[\s*[\'"]([^\'"]+)[\'"]\s*\]/';
 
+    /** Chars to inspect right after a match for a trailing `||`/`??` fallback. */
+    private const FALLBACK_LOOKAHEAD = 16;
+
     public function __construct(
         private readonly ReferenceNormalizer $normalizer,
     ) {}
@@ -86,6 +89,6 @@ final class JsScanner extends AbstractScanner
      */
     private function hasInlineFallback(string $content, int $endOffset): bool
     {
-        return 1 === preg_match('/^\s*(?:\|\||\?\?)/', substr($content, $endOffset, 8));
+        return 1 === preg_match('/^\s*(?:\|\||\?\?)/', substr($content, $endOffset, self::FALLBACK_LOOKAHEAD));
     }
 }
