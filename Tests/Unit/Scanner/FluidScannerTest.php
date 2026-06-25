@@ -90,6 +90,25 @@ HTML);
         );
     }
 
+    public function testMarksReferencesCarryingADefaultArgument(): void
+    {
+        $this->writeTemplate('Templates/Defaults.html', <<<'HTML'
+<f:translate key="with.attr.default" default="Fallback" />
+<p>{f:translate(key: 'with.inline.empty.default', default: '')}</p>
+<p>{f:translate(key: 'without.default')}</p>
+HTML);
+
+        $byKey = [];
+        foreach ($this->scanner->scan('my_ext', $this->extPath) as $occurrence) {
+            $byKey[$occurrence->key] = $occurrence->hasDefault;
+        }
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+        self::assertTrue($byKey[$base.'with.attr.default']);
+        self::assertTrue($byKey[$base.'with.inline.empty.default']);
+        self::assertFalse($byKey[$base.'without.default']);
+    }
+
     public function testExtensionNameAttributeOverridesAndIsConvertedToSnakeCase(): void
     {
         $this->writeTemplate('Templates/External.html', <<<'HTML'

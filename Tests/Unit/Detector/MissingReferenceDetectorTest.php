@@ -67,6 +67,31 @@ final class MissingReferenceDetectorTest extends TestCase
         self::assertSame(12, $missing[1]->occurrences[0]->line);
     }
 
+    public function testDoesNotReportReferencesThatCarryAFluidDefaultArgument(): void
+    {
+        // A `f:translate` with an explicit `default` cannot fail at runtime, so an
+        // undefined key behind such a reference is intentional, not a missing reference.
+        $occurrences = [
+            new ReferenceOccurrence('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:mail.signature', 'Layouts/Email.html', 55, hasDefault: true),
+        ];
+
+        self::assertSame([], $this->detector->detect('my_ext', [], $occurrences));
+    }
+
+    public function testStillReportsKeyWhenAnotherOccurrenceLacksADefault(): void
+    {
+        $occurrences = [
+            new ReferenceOccurrence('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:shared', 'Layouts/Email.html', 55, hasDefault: true),
+            new ReferenceOccurrence('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:shared', 'Templates/Other.html', 7),
+        ];
+
+        $missing = $this->detector->detect('my_ext', [], $occurrences);
+
+        self::assertCount(1, $missing);
+        self::assertCount(1, $missing[0]->occurrences);
+        self::assertSame('Templates/Other.html', $missing[0]->occurrences[0]->file);
+    }
+
     public function testFiltersOutCrossExtensionReferences(): void
     {
         $occurrences = [

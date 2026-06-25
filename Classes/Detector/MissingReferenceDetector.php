@@ -65,6 +65,11 @@ final readonly class MissingReferenceDetector
             if (isset($defined[$occurrence->key])) {
                 continue;
             }
+            if ($occurrence->hasDefault) {
+                // Reference carries an explicit fallback (e.g. Fluid `default`) —
+                // it cannot fail at runtime, so the undefined key is intentional.
+                continue;
+            }
             if ($this->suppressionMatcher->matches($occurrence->key, $suppressions)) {
                 continue;
             }
