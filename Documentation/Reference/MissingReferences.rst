@@ -30,6 +30,24 @@ Cross-extension references (``LLL:EXT:other_ext/…``) are intentionally
 **filtered out** — their XLIFF sources are outside the current extension's
 scope and would otherwise flood the report with false positives.
 
+References with a fallback
+==========================
+
+A Fluid ``f:translate`` that carries an explicit ``default`` argument is
+**not** reported as a missing reference, even when the key is undefined:
+
+..  code-block:: html
+
+    <!-- Not reported: the default makes the key optional -->
+    <f:format.nl2br>{f:translate(key: 'mail.signature', default: '')}</f:format.nl2br>
+
+The reasoning is that such a call cannot fail at runtime — TYPO3 renders the
+``default`` value when the key is absent — so the undefined key is intentional
+(an integrator-overridable label) rather than a mistake. This applies to any
+``default`` value, including an empty string. If the *same* key is also
+referenced elsewhere *without* a default, that other occurrence is still
+reported.
+
 When to enable
 ==============
 

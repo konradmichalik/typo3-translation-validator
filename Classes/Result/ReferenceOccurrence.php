@@ -25,5 +25,12 @@ final readonly class ReferenceOccurrence
         public string $key,
         public string $file,
         public int $line,
+        /**
+         * True when the reference carries an explicit fallback (e.g. a Fluid
+         * `f:translate` `default` argument). Such references cannot fail at
+         * runtime, so an undefined key behind them is intentional rather than a
+         * missing reference.
+         */
+        public bool $hasDefault = false,
     ) {}
 }

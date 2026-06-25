@@ -103,7 +103,7 @@ final class FluidScanner extends AbstractScanner
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $this->hasArgument($attributeBlock, 'default', '='));
             }
         }
     }
@@ -126,9 +126,19 @@ final class FluidScanner extends AbstractScanner
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $this->hasArgument($argumentBlock, 'default', ':'));
             }
         }
+    }
+
+    /**
+     * Detects whether a `f:translate` carries an argument by name, regardless of
+     * its value — `default=""` / `default: ''` count as present. Attribute syntax
+     * uses `=`, inline syntax uses `:`.
+     */
+    private function hasArgument(string $block, string $name, string $assignment): bool
+    {
+        return 1 === preg_match('/\b'.preg_quote($name, '/').'\s*'.preg_quote($assignment, '/').'/i', $block);
     }
 
     private function resolveReference(
