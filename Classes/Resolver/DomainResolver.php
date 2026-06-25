@@ -53,12 +53,39 @@ final class DomainResolver
         }
 
         [$extensionKey, $fileSlug] = $parts;
-        $scheme = $this->getScheme($scannedExtensionPath);
-        $filename = self::SCHEME_DIRECT === $scheme
-            ? sprintf('%s.xlf', $fileSlug)
-            : sprintf('locallang_%s.xlf', $fileSlug);
+        $filename = $this->resolveFilename($fileSlug, $scannedExtensionPath);
 
         return sprintf('LLL:EXT:%s/Resources/Private/Language/%s:%s', $extensionKey, $filename, $key);
+    }
+
+    /**
+     * Mirror core's {@see \TYPO3\CMS\Core\Localization\TranslationDomainMapper}
+     * precedence: among the files that map to a domain, one without the
+     * ``locallang`` prefix wins, then ``locallang_<slug>.xlf``, and finally the
+     * plain ``locallang.xlf`` — which core maps to the ``messages`` domain. The
+     * first candidate that exists on disk is used, so ``ext.messages`` resolves
+     * to ``locallang.xlf`` when no dedicated messages file is shipped.
+     *
+     * When none of the candidates exist (e.g. an as-yet-uncreated file), the
+     * configured/detected naming scheme provides the best-effort filename.
+     */
+    private function resolveFilename(string $fileSlug, string $scannedExtensionPath): string
+    {
+        $languageDir = rtrim($scannedExtensionPath, '/').'/Resources/Private/Language';
+
+        $candidates = [sprintf('%s.xlf', $fileSlug), sprintf('locallang_%s.xlf', $fileSlug)];
+        if ('messages' === $fileSlug) {
+            $candidates[] = 'locallang.xlf';
+        }
+        foreach ($candidates as $candidate) {
+            if (is_file($languageDir.'/'.$candidate)) {
+                return $candidate;
+            }
+        }
+
+        return self::SCHEME_DIRECT === $this->getScheme($scannedExtensionPath)
+            ? sprintf('%s.xlf', $fileSlug)
+            : sprintf('locallang_%s.xlf', $fileSlug);
     }
 
     /**
