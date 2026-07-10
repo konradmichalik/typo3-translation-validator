@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Command;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\{BaselineFilter, MissingReferenceDetector, OrphanDetector};
+use KonradMichalik\Typo3TranslationValidator\Detector\{BaselineFilter, DynamicCandidateMatcher, MissingReferenceDetector, OrphanDetector};
 use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
 use KonradMichalik\Typo3TranslationValidator\Renderer\{CliReportRenderer, GitHubReportRenderer, JsonReportRenderer, ReportRendererInterface};
 use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, ReferenceOccurrence, ReportStats};
@@ -50,6 +50,7 @@ final class FindOrphansCommand extends Command
         private readonly DefinedKeyCollector $definedKeyCollector,
         private readonly CompositeScanner $scanner,
         private readonly OrphanDetector $orphanDetector,
+        private readonly DynamicCandidateMatcher $dynamicCandidateMatcher,
         private readonly MissingReferenceDetector $missingDetector,
         private readonly ExtensionConfigLoader $configLoader,
         private readonly BaselineStore $baselineStore,
@@ -346,6 +347,8 @@ final class FindOrphansCommand extends Command
         $ignorePaths = $this->configLoader->loadIgnorePaths($extensionPath);
 
         $orphans = $this->orphanDetector->detect($definedKeys, $referencedKeys, $suppressions);
+        $dynamicCandidates = $this->scanner->scanDynamicCandidates($extensionKey, $extensionPath);
+        $orphans = $this->dynamicCandidateMatcher->annotate($orphans, $dynamicCandidates);
         $missing = $includeMissing
             ? $this->missingDetector->detect($extensionKey, $definedKeys, $occurrences, $suppressions, $ignorePaths)
             : [];

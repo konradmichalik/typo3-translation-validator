@@ -205,4 +205,18 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertArrayHasKey('extensions', $payload);
         self::assertSame('translation_test', $payload['extensions'][0]['extension']);
     }
+
+    public function testAnnotatesOrphanWithDynamicCandidateInCliOutput(): void
+    {
+        // orphan.history.record.set (locallang_orphans.xlf) shares its prefix
+        // with the dangling `'…orphan.history.record.' . $actiontype` PHP
+        // concatenation in Classes/Utility/DiffUtility.php.
+        $exitCode = $this->commandTester->execute(['extensions' => ['translation_test']]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        $display = $this->commandTester->getDisplay();
+        self::assertStringContainsString('orphan.history.record.set', $display);
+        self::assertStringContainsString('Classes/Utility/DiffUtility.php', $display);
+        self::assertStringContainsString('orphan.history.record.*', $display);
+    }
 }

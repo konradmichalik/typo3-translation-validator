@@ -38,6 +38,9 @@
             <trans-unit id="orphan.deprecated.button">
                 <source>Legacy key kept around by accident.</source>
             </trans-unit>
+            <trans-unit id="orphan.history.record.set">
+                <source>Shares a prefix with the dynamic PHP concatenation in DiffUtility (dynamic-candidate annotation fixture).</source>
+            </trans-unit>
         </body>
     </file>
 </xliff>
