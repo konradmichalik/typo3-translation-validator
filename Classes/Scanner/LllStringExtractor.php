@@ -106,6 +106,40 @@ final class LllStringExtractor
     }
 
     /**
+     * Like {@see extractFromPhpResolvingConcats()} but yields the *discarded*
+     * side instead: candidates that started as a valid `LLL:EXT:…xlf:` value
+     * but ended in a dangling `.` — i.e. a static prefix a runtime variable
+     * was meant to complete (`'history.record.' . $actiontype`). Whole-file
+     * references (no key at all) are not dynamic prefixes and are not yielded.
+     *
+     * @return iterable<array{0: string, 1: int}>
+     */
+    public static function extractDynamicPrefixesFromPhpResolvingConcats(string $content, ?string $extensionKey = null, ?ClassConstantIndex $constants = null): iterable
+    {
+        try {
+            $ast = (new ParserFactory())->createForHostVersion()->parse($content);
+        } catch (Error) {
+            return;
+        }
+
+        if (null === $ast) {
+            return;
+        }
+
+        $visitor = new LllConcatVisitor($extensionKey, $constants);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        foreach ($visitor->getCandidates() as [$value, $line]) {
+            $prefix = self::dynamicPrefix($value);
+            if (null !== $prefix) {
+                yield [$prefix, $line];
+            }
+        }
+    }
+
+    /**
      * Yield `[$lllString, $line]` pairs found in a raw YAML source. Comments
      * (`# ...`) are stripped before matching so commented-out references stay
      * out of the report.
@@ -123,6 +157,26 @@ final class LllStringExtractor
                 continue;
             }
             yield [$value, StringUtility::lineFromByteOffset($stripped, $offset)];
+        }
+    }
+
+    /**
+     * Like {@see extractFromYaml()} but yields the discarded dangling-prefix
+     * side — see {@see extractDynamicPrefixesFromPhpResolvingConcats()}.
+     *
+     * @return iterable<array{0: string, 1: int}>
+     */
+    public static function extractDynamicPrefixesFromYaml(string $content): iterable
+    {
+        $stripped = self::stripYamlComments($content);
+        preg_match_all(self::YAML_PATTERN, $stripped, $matches, \PREG_OFFSET_CAPTURE);
+        /** @var list<array{0: non-falsy-string, 1: int<-1, max>}> $captures */
+        $captures = $matches[1];
+        foreach ($captures as [$value, $offset]) {
+            $prefix = self::dynamicPrefix($value);
+            if (null !== $prefix) {
+                yield [$prefix, StringUtility::lineFromByteOffset($stripped, $offset)];
+            }
         }
     }
 
@@ -145,15 +199,46 @@ final class LllStringExtractor
 
     private static function isConcatArtifact(string $value): bool
     {
+        $keyPart = self::keyPartAfterFile($value);
+
         // A valid per-key reference has the form `LLL:EXT:<path>.xlf:<key>`.
         // Anything without a key after `.xlf`/`.xliff` is either a whole-file
         // reference (e.g. backend module `labels`) or a string-concat artefact —
         // both irrelevant to missing-reference detection.
-        if (1 !== preg_match('/\.(?:xlf|xliff):(.+)$/', $value, $matches)) {
+        if (null === $keyPart) {
             return true;
         }
 
-        return str_ends_with($matches[1], '.');
+        return str_ends_with($keyPart, '.');
+    }
+
+    /**
+     * The static prefix of a concat-artifact value that ends in a dangling
+     * `.` — i.e. a key a runtime variable was meant to complete. Returns
+     * `null` for whole-file references (no key at all) and for complete,
+     * resolvable values.
+     */
+    private static function dynamicPrefix(string $value): ?string
+    {
+        $keyPart = self::keyPartAfterFile($value);
+        if (null === $keyPart || !str_ends_with($keyPart, '.')) {
+            return null;
+        }
+
+        return $keyPart;
+    }
+
+    /**
+     * The portion of an `LLL:EXT:…` value after `.xlf:`/`.xliff:`, or `null`
+     * when the value has no such key suffix at all (whole-file reference).
+     */
+    private static function keyPartAfterFile(string $value): ?string
+    {
+        if (1 !== preg_match('/\.(?:xlf|xliff):(.+)$/', $value, $matches)) {
+            return null;
+        }
+
+        return $matches[1];
     }
 
     private static function unquotePhpString(string $raw): ?string
