@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
 use Symfony\Component\Finder\Finder;
 
@@ -23,7 +23,7 @@ use Symfony\Component\Finder\Finder;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final class ConfigurationScanner extends AbstractScanner
+final class ConfigurationScanner extends AbstractScanner implements DynamicCandidateProviderInterface
 {
     private const CONFIGURATION_DIR = 'Configuration';
     private const EXCLUDED_DIRS = ['TCA'];
@@ -49,6 +49,46 @@ final class ConfigurationScanner extends AbstractScanner
         }
 
         return $occurrences;
+    }
+
+    public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
+
+        $candidates = [];
+        foreach ($this->collectFiles($extensionRoot) as $absolutePath) {
+            foreach ($this->scanFileForDynamicCandidates($absolutePath, $extensionRoot, $extensionKey, $constants) as $candidate) {
+                $candidates[] = $candidate;
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @return iterable<DynamicReferenceCandidate>
+     */
+    private function scanFileForDynamicCandidates(string $absolutePath, string $extensionRoot, string $extensionKey, ClassConstantIndex $constants): iterable
+    {
+        $content = @file_get_contents($absolutePath);
+        if (false === $content) {
+            return;
+        }
+
+        $relativePath = $this->relativePath($extensionRoot, $absolutePath);
+
+        if (str_ends_with($absolutePath, '.yaml') || str_ends_with($absolutePath, '.yml')) {
+            foreach (LllStringExtractor::extractDynamicPrefixesFromYaml($content) as [$prefix, $line]) {
+                yield new DynamicReferenceCandidate($prefix, $relativePath, $line);
+            }
+
+            return;
+        }
+
+        foreach (LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($content, $extensionKey, $constants) as [$prefix, $line]) {
+            yield new DynamicReferenceCandidate($prefix, $relativePath, $line);
+        }
     }
 
     /**
