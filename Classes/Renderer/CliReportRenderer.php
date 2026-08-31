@@ -82,9 +82,7 @@ final readonly class CliReportRenderer implements ReportRendererInterface
         $byFile = [];
         foreach ($report->orphans as $orphan) {
             [$file, $shortKey] = LllPath::split($orphan->key);
-            if (!isset($byFile[$file])) {
-                $byFile[$file] = [];
-            }
+            $byFile[$file] ??= [];
             if (!in_array($shortKey, $byFile[$file], true)) {
                 $byFile[$file][] = $shortKey;
             }
