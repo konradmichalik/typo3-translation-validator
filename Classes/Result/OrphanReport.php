@@ -24,6 +24,14 @@ final readonly class OrphanReport
     /**
      * @param list<OrphanResult>           $orphans
      * @param list<MissingReferenceResult> $missingReferences
+     * @param string                       $pathPrefix        the extension root relative to the
+     *                                                        working directory (with trailing slash),
+     *                                                        or `''` when the extension *is* the
+     *                                                        working directory. File paths inside the
+     *                                                        report are extension-relative; renderers
+     *                                                        that must address files from the process
+     *                                                        working directory — GitHub Actions
+     *                                                        annotations — prepend this prefix
      */
     public function __construct(
         public string $extensionKey,
@@ -32,6 +40,7 @@ final readonly class OrphanReport
         public array $orphans,
         public array $missingReferences = [],
         public ?ReportStats $stats = null,
+        public string $pathPrefix = '',
     ) {}
 
     public function hasOrphans(): bool

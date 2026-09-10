@@ -32,6 +32,7 @@ final readonly class BaselineFilter
             orphans: $this->filterOrphans($report, $baseline),
             missingReferences: $this->filterMissingReferences($report, $baseline),
             stats: $report->stats,
+            pathPrefix: $report->pathPrefix,
         );
 
         return new BaselineFilterResult(

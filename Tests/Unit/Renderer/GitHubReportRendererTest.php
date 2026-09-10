@@ -119,9 +119,11 @@ final class GitHubReportRendererTest extends TestCase
         self::assertSame('', trim($output->fetch()));
     }
 
-    public function testPercentEncodesControlCharactersInMessage(): void
+    public function testEncodesColonsInPropertyValuesButNotInTheMessage(): void
     {
-        // Workflow commands treat `::`, `%`, `\r`, `\n`, `,` as control chars.
+        // Matches @actions/core: `escapeProperty` encodes `:` and `,` because
+        // they delimit the parameter list; `escapeData` (the message) does not,
+        // so keys stay readable in the annotation text.
         $output = new BufferedOutput();
         $renderer = new GitHubReportRenderer($output, false);
 
@@ -130,14 +132,62 @@ final class GitHubReportRendererTest extends TestCase
             totalDefined: 1,
             totalReferenced: 0,
             orphans: [
-                new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:colon:in:key'),
+                new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang,db.xlf:colon:in:key'),
             ],
         ));
         $renderer->finish();
 
         $text = $output->fetch();
-        // The colons inside the key value must be encoded, otherwise GitHub
-        // parses them as the end of the command preamble.
-        self::assertStringContainsString('colon%3Ain%3Akey', $text);
+        self::assertStringContainsString('file=Resources/Private/Language/locallang%2Cdb.xlf::', $text);
+        self::assertStringContainsString('colon:in:key', $text);
+    }
+
+    public function testEncodesNewlinesSoAKeyCannotForgeAWorkflowCommand(): void
+    {
+        // XLIFF ids can carry `&#10;`. Left unescaped, the line break would let
+        // a translation file emit arbitrary workflow commands into the job log.
+        $output = new BufferedOutput();
+        $renderer = new GitHubReportRenderer($output, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult("LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:evil\n::error::forged"),
+            ],
+        ));
+        $renderer->finish();
+
+        $text = $output->fetch();
+        self::assertStringContainsString('evil%0A::error::forged', $text);
+        self::assertSame(1, substr_count(trim($text), "\n") + 1, 'annotation must stay on a single line');
+    }
+
+    public function testPrependsThePathPrefixSoAnnotationsResolveFromTheWorkspaceRoot(): void
+    {
+        $output = new BufferedOutput();
+        $renderer = new GitHubReportRenderer($output, true);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 1,
+            orphans: [
+                new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:orphan.key'),
+            ],
+            missingReferences: [
+                new MissingReferenceResult(
+                    'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:missing.key',
+                    [new ReferenceOccurrence('Resources/Private/Templates/Demo.html', 'Resources/Private/Templates/Demo.html', 7)],
+                ),
+            ],
+            pathPrefix: 'packages/my_ext/',
+        ));
+        $renderer->finish();
+
+        $text = $output->fetch();
+        self::assertStringContainsString('file=packages/my_ext/Resources/Private/Language/locallang.xlf::', $text);
+        self::assertStringContainsString('file=packages/my_ext/Resources/Private/Templates/Demo.html,line=7::', $text);
     }
 }
