@@ -25,6 +25,9 @@ $configuration
     ->addPathToScan($rootPath.'/Configuration', false)
     ->addPathsToExclude([
         $rootPath.'/Tests/CGL',
+        // Dummy extensions consumed by the functional tests. They deliberately
+        // reference TYPO3 APIs (Extbase, …) that this package must NOT depend on.
+        $rootPath.'/Tests/Acceptance/Fixtures',
     ])
 ;
 

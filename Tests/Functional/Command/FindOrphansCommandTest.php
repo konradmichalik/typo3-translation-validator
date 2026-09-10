@@ -219,4 +219,70 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('Classes/Utility/DiffUtility.php', $display);
         self::assertStringContainsString('orphan.history.record.*', $display);
     }
+
+    public function testFailOnAnyGatesOnBothFindingKindsAndImpliesIncludeMissing(): void
+    {
+        // `any` is the documented CI gate. It expands to orphan+missing, and
+        // pulling in `missing` has to switch on --include-missing implicitly,
+        // otherwise the missing half of the gate could never trigger.
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'any',
+        ]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('orphan', $display);
+        self::assertStringContainsString('missing reference', $display);
+    }
+
+    public function testReturnsFailureForUnknownFailOnValue(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'orphan,nonsense',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid --fail-on value "nonsense"', $this->commandTester->getDisplay());
+    }
+
+    public function testReturnsFailureWhenExtensionNotInstalled(): void
+    {
+        $exitCode = $this->commandTester->execute(['extensions' => ['does_not_exist']]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('does_not_exist', $this->commandTester->getDisplay());
+    }
+
+    public function testReportsStaleBaselineEntriesSoTheSnapshotCanBePruned(): void
+    {
+        file_put_contents($this->baselineFile, json_encode([
+            'generatedAt' => '2020-01-01',
+            'orphans' => ['LLL:EXT:translation_test/Resources/Private/Language/locallang_orphans.xlf:key.that.no.longer.exists'],
+            'missingReferences' => [],
+        ], \JSON_THROW_ON_ERROR));
+
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+        ]);
+
+        self::assertStringContainsString('1 stale baseline entry no longer detected', $this->commandTester->getDisplay());
+    }
+
+    public function testGitHubAnnotationsAreEmittedWithoutHumanReadableNoise(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--include-missing' => true,
+            '--format' => 'github',
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        foreach (array_filter(explode("\n", trim($this->commandTester->getDisplay()))) as $line) {
+            self::assertStringStartsWith('::warning file=', $line);
+        }
+    }
 }
