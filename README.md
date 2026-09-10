@@ -71,9 +71,10 @@ Compares your XLIFF catalog against the actual code, in both directions:
 - **Missing references** — code pointing at keys that don't exist (with file and line, via `--include-missing`)
 
 Seven scanners cover the full extension surface — Fluid templates, TCA, PHP,
-remaining `Configuration/`, TypoScript, FlexForms and JS/JSON. A **baseline**
-lets you adopt CI gating on a legacy extension without fixing the whole backlog
-first.
+remaining `Configuration/`, TypoScript, FlexForms and JS/JSON. Scanning several
+extensions in one run makes references between them count, so shared labels are
+not reported as orphans. A **baseline** lets you adopt CI gating on a legacy
+extension without fixing the whole backlog first.
 
 <details>
 <summary>Scanner coverage & baseline</summary>

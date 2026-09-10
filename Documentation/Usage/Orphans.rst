@@ -108,13 +108,18 @@ Options
     Extension keys to scan. Pass one or several space-separated keys, or
     omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
 
+    Scanning several extensions in **one** run is not the same as running the
+    command once per extension: see :ref:`usage-orphans-cross-extension`.
+
 ..  confval:: --vendor
 
     :type: string (comma-separated)
     :Default: none
 
     Discover and scan every extension owned by the given vendor(s).
-    Mutually exclusive with positional extension keys.
+    Mutually exclusive with positional extension keys. Scans them as one run,
+    so cross-extension references count: see
+    :ref:`usage-orphans-cross-extension`.
 
 ..  confval:: --include-missing
 
@@ -197,6 +202,40 @@ Options
     baselines, and ``--generate-baseline`` would overwrite it once per
     extension, leaving only the last one's findings. Rely on the per-extension
     default in that case.
+
+
+..  _usage-orphans-cross-extension:
+
+Scanning several extensions at once
+===================================
+
+A key is reported as an orphan when *no scanned extension* references it —
+not merely when its own extension does not. Library-style extensions that
+define labels for their dependents rely on this: scanned on its own, every
+such key looks unused.
+
+..  code-block:: bash
+
+    # `ext_a`'s shared labels are used from `ext_b` — false orphans
+    vendor/bin/typo3 translations:orphans ext_a
+
+    # both are scanned in one run, so the references from `ext_b` count
+    vendor/bin/typo3 translations:orphans ext_a ext_b
+    vendor/bin/typo3 translations:orphans --vendor=acme
+
+Two consequences worth knowing:
+
+*   Splitting one run into several invocations (one job per extension in a CI
+    matrix, say) reintroduces the false positives. Keep the extensions that
+    reference each other in the same invocation.
+*   References from an extension that is *not* part of the run stay invisible.
+    A key used only by a third-party extension outside your vendor scope needs
+    :confval:`orphans.suppressions` or the
+    :ref:`baseline <usage-orphans-baseline>`.
+
+Missing-reference detection is unaffected and stays per extension: it only
+considers references to the extension being scanned, and reports file paths
+relative to that extension's root.
 
 
 Output

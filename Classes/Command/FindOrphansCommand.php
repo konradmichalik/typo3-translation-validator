@@ -95,12 +95,17 @@ final class FindOrphansCommand extends Command
             return Command::FAILURE;
         }
 
-        $extensions = $this->targetSelector->select($input, $io);
-        if (null === $extensions) {
+        $extensionKeys = $this->targetSelector->select($input, $io);
+        if (null === $extensionKeys) {
             return Command::FAILURE;
         }
-        if ([] === $extensions) {
+        if ([] === $extensionKeys) {
             return Command::SUCCESS;
+        }
+
+        $extensions = $this->resolvePaths($extensionKeys, $io);
+        if (null === $extensions) {
+            return Command::FAILURE;
         }
 
         $failOn = $this->parseFailOn((string) ($input->getOption('fail-on') ?? ''), $io);
@@ -163,7 +168,7 @@ final class FindOrphansCommand extends Command
     }
 
     /**
-     * @param list<string> $extensions
+     * @param array<string, string> $extensions extension key => absolute path
      *
      * @return array{0: int, 1: int}|null [totalOrphans, totalMissing] or null on scan failure
      */
@@ -179,19 +184,13 @@ final class FindOrphansCommand extends Command
         $totalOrphans = 0;
         $totalMissing = 0;
 
-        foreach ($extensions as $extensionKey) {
-            $extensionPath = $this->resolvePath($extensionKey, $io);
-            if (null === $extensionPath) {
-                return null;
-            }
-
-            $report = $this->reportBuilder->build($extensionKey, $extensionPath, $includeMissing);
-
+        foreach ($this->reportBuilder->buildAll($extensions, $includeMissing) as $report) {
             if ($useBaseline) {
-                $report = $this->applyBaseline($report, $extensionPath, $baselineFileOverride, $format, $io);
-                if (null === $report) {
+                $filtered = $this->applyBaseline($report, $extensions[$report->extensionKey], $baselineFileOverride, $format, $io);
+                if (null === $filtered) {
                     return null;
                 }
+                $report = $filtered;
             }
 
             $renderer->renderReport($report);
@@ -238,20 +237,15 @@ final class FindOrphansCommand extends Command
     }
 
     /**
-     * @param list<string> $extensions
+     * @param array<string, string> $extensions extension key => absolute path
      */
     private function generateBaselines(array $extensions, bool $includeMissing, ?string $baselineFileOverride, SymfonyStyle $io): int
     {
-        foreach ($extensions as $extensionKey) {
-            $extensionPath = $this->resolvePath($extensionKey, $io);
-            if (null === $extensionPath) {
-                return Command::FAILURE;
-            }
-
-            $report = $this->reportBuilder->build($extensionKey, $extensionPath, $includeMissing);
+        foreach ($this->reportBuilder->buildAll($extensions, $includeMissing) as $report) {
+            $extensionKey = $report->extensionKey;
 
             try {
-                $baselinePath = $this->baselinePathResolver->resolve($extensionPath, $baselineFileOverride);
+                $baselinePath = $this->baselinePathResolver->resolve($extensions[$extensionKey], $baselineFileOverride);
                 $this->baselineStore->write($baselinePath, $report, date('Y-m-d'));
             } catch (RuntimeException $exception) {
                 $io->error($exception->getMessage());
@@ -271,15 +265,28 @@ final class FindOrphansCommand extends Command
         return Command::SUCCESS;
     }
 
-    private function resolvePath(string $extensionKey, SymfonyStyle $io): ?string
+    /**
+     * Resolved up front so a mistyped key fails before anything is scanned,
+     * rather than after the extensions preceding it in the list.
+     *
+     * @param list<string> $extensionKeys
+     *
+     * @return array<string, string>|null extension key => absolute path, or null on failure (already reported)
+     */
+    private function resolvePaths(array $extensionKeys, SymfonyStyle $io): ?array
     {
-        try {
-            return $this->pathResolver->resolve($extensionKey);
-        } catch (ExtensionNotFoundException $exception) {
-            $io->error($exception->getMessage());
+        $paths = [];
+        foreach ($extensionKeys as $extensionKey) {
+            try {
+                $paths[$extensionKey] = $this->pathResolver->resolve($extensionKey);
+            } catch (ExtensionNotFoundException $exception) {
+                $io->error($exception->getMessage());
 
-            return null;
+                return null;
+            }
         }
+
+        return $paths;
     }
 
     private function stringOption(InputInterface $input, string $name): ?string

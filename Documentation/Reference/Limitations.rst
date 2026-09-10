@@ -66,6 +66,13 @@ below lists known gaps and the recommended workaround.
         source manually. This is a best-effort hint, not a suppression: the
         orphan is still reported. It is not available for JavaScript
         (``TYPO3.lang['prefix.' + var]``), which is not detected at all yet.
+    * - References from extensions outside the run
+      - A key is an orphan only when no *scanned* extension references it, so
+        keys shared between your own extensions are handled by scanning them
+        together — see :ref:`usage-orphans-cross-extension`. A reference coming
+        from an extension that is not part of the run stays invisible and the
+        key surfaces as a false orphan. Silence it with
+        ``orphans.suppressions``.
     * - Very large source files are skipped
       - A file above 4 MB is not scanned. Reading it whole and (for PHP)
         expanding it into a syntax tree an order of magnitude larger would

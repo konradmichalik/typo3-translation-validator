@@ -29,6 +29,7 @@ final class FindOrphansCommandTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = [
         'konradmichalik/typo3-translation-validator',
         '../Tests/Acceptance/Fixtures/packages/translation_test',
+        '../Tests/Acceptance/Fixtures/packages/translation_consumer',
     ];
 
     private CommandTester $commandTester;
@@ -284,5 +285,38 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         foreach (array_filter(explode("\n", trim($this->commandTester->getDisplay()))) as $line) {
             self::assertStringStartsWith('::warning file=', $line);
         }
+    }
+
+    public function testAKeyUsedOnlyFromAnotherScannedExtensionIsNotAnOrphan(): void
+    {
+        // translation_consumer's Consumer.html is the only place that references
+        // translation_test's `orphan.deprecated.button`.
+        $this->commandTester->execute(['extensions' => ['translation_test']]);
+        self::assertStringContainsString(
+            'orphan.deprecated.button',
+            $this->commandTester->getDisplay(),
+            'scanned alone, the key has no visible reference and is an orphan',
+        );
+
+        $this->commandTester->execute(['extensions' => ['translation_test', 'translation_consumer']]);
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString(
+            'orphan.deprecated.button',
+            $display,
+            'scanned together, the reference from translation_consumer is visible',
+        );
+        // Aggregation must not swallow genuine orphans on either side.
+        self::assertStringContainsString('orphan.legacy.title', $display);
+        self::assertStringContainsString('consumer.own.key', $display);
+    }
+
+    public function testUnknownExtensionFailsBeforeAnythingIsScanned(): void
+    {
+        $exitCode = $this->commandTester->execute(['extensions' => ['translation_test', 'does_not_exist']]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('does_not_exist', $display);
+        self::assertStringNotContainsString('Extension: translation_test', $display);
     }
 }

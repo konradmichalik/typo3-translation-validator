@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
 use KonradMichalik\Typo3TranslationValidator\Detector\{MissingReferenceDetector, OrphanDetector};
-use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, ReferenceOccurrence, ReportStats};
+use KonradMichalik\Typo3TranslationValidator\Result\{ExtensionScan, OrphanReport, ReferenceOccurrence, ReportStats};
 use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 
@@ -38,10 +38,49 @@ final readonly class OrphanReportBuilder
     ) {}
 
     /**
-     * Compare one extension's XLIFF catalog against the references its sources
+     * Compare each extension's XLIFF catalog against the references the sources
      * actually contain.
+     *
+     * Runs in two phases on purpose. A key defined in extension A and used only
+     * from extension B is not unused — but scanning A alone cannot know that,
+     * so per-extension detection reported it as an orphan. Every extension of
+     * the run is therefore scanned first, and orphan detection then compares
+     * against the references collected across all of them.
+     *
+     * Missing-reference detection stays per-extension: it only considers
+     * references to the extension being scanned, and its file paths are
+     * relative to that extension's root.
+     *
+     * @param array<string, string> $extensions extension key => absolute extension path
+     *
+     * @return list<OrphanReport> in the order the extensions were given
      */
-    public function build(string $extensionKey, string $extensionPath, bool $includeMissing): OrphanReport
+    public function buildAll(array $extensions, bool $includeMissing): array
+    {
+        $scans = [];
+        foreach ($extensions as $extensionKey => $extensionPath) {
+            $scans[] = $this->scan($extensionKey, $extensionPath, $includeMissing);
+        }
+
+        $referencedAcrossRun = $this->referencedAcrossRun($scans);
+
+        $reports = [];
+        foreach ($scans as $scan) {
+            $reports[] = new OrphanReport(
+                extensionKey: $scan->extensionKey,
+                totalDefined: count($scan->definedKeys),
+                totalReferenced: count($scan->referencedKeys),
+                orphans: $this->orphanDetector->detect($scan->definedKeys, $referencedAcrossRun, $scan->suppressions),
+                missingReferences: $scan->missingReferences,
+                stats: $scan->stats,
+                pathPrefix: $scan->pathPrefix,
+            );
+        }
+
+        return $reports;
+    }
+
+    private function scan(string $extensionKey, string $extensionPath, bool $includeMissing): ExtensionScan
     {
         $startNs = hrtime(true);
 
@@ -50,7 +89,6 @@ final readonly class OrphanReportBuilder
         $referencedKeys = array_values(array_unique(array_map(static fn (ReferenceOccurrence $occurrence): string => $occurrence->key, $occurrences)));
         $suppressions = $this->configLoader->loadSuppressions($extensionPath);
 
-        $orphans = $this->orphanDetector->detect($definedKeys, $referencedKeys, $suppressions);
         $missing = $includeMissing
             ? $this->missingDetector->detect(
                 $extensionKey,
@@ -61,12 +99,12 @@ final readonly class OrphanReportBuilder
             )
             : [];
 
-        return new OrphanReport(
+        return new ExtensionScan(
             extensionKey: $extensionKey,
-            totalDefined: count($definedKeys),
-            totalReferenced: count($referencedKeys),
-            orphans: $orphans,
+            definedKeys: $definedKeys,
+            referencedKeys: $referencedKeys,
             missingReferences: $missing,
+            suppressions: $suppressions,
             stats: new ReportStats(
                 durationMs: (int) round((hrtime(true) - $startNs) / 1_000_000),
                 xliffFileCount: $this->countDistinctXliffFiles($definedKeys),
@@ -74,6 +112,23 @@ final readonly class OrphanReportBuilder
             ),
             pathPrefix: self::workspaceRelativePrefix($extensionPath),
         );
+    }
+
+    /**
+     * @param list<ExtensionScan> $scans
+     *
+     * @return list<string>
+     */
+    private function referencedAcrossRun(array $scans): array
+    {
+        $referenced = [];
+        foreach ($scans as $scan) {
+            foreach ($scan->referencedKeys as $key) {
+                $referenced[$key] = true;
+            }
+        }
+
+        return array_keys($referenced);
     }
 
     /**
