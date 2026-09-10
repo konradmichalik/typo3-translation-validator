@@ -30,11 +30,14 @@ final readonly class ExtensionScan
      * detection is per-extension and has already consumed them, so a
      * `--vendor` run over many extensions retains key strings only.
      *
-     * @param list<string>                 $definedKeys       fully-qualified LLL paths from this extension's XLIFF sources
-     * @param list<string>                 $referencedKeys    distinct references found in this extension's sources
-     * @param list<MissingReferenceResult> $missingReferences already detected, empty unless `--include-missing`
-     * @param list<string>                 $suppressions      key globs from this extension's YAML
-     * @param ReportStats                  $stats             covers collecting, scanning and missing-reference detection
+     * @param list<string>                    $definedKeys       fully-qualified LLL paths from this extension's XLIFF sources
+     * @param list<string>                    $referencedKeys    distinct references found in this extension's sources
+     * @param list<MissingReferenceResult>    $missingReferences already detected, empty unless `--include-missing`
+     * @param list<string>                    $suppressions      key globs from this extension's YAML
+     * @param ReportStats                     $stats             covers collecting, scanning and missing-reference detection
+     * @param list<DynamicReferenceCandidate> $dynamicCandidates same-extension dynamic-key construction sites,
+     *                                                           used to annotate orphans once detected against
+     *                                                           the run-wide referenced set
      */
     public function __construct(
         public string $extensionKey,
@@ -44,5 +47,6 @@ final readonly class ExtensionScan
         public array $suppressions,
         public ReportStats $stats,
         public string $pathPrefix,
+        public array $dynamicCandidates = [],
     ) {}
 }

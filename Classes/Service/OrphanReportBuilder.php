@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\{MissingReferenceDetector, OrphanDetector};
+use KonradMichalik\Typo3TranslationValidator\Detector\{DynamicCandidateMatcher, MissingReferenceDetector, OrphanDetector};
 use KonradMichalik\Typo3TranslationValidator\Result\{ExtensionScan, OrphanReport, ReferenceOccurrence, ReportStats};
 use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
@@ -33,6 +33,7 @@ final readonly class OrphanReportBuilder
         private DefinedKeyCollector $definedKeyCollector,
         private CompositeScanner $scanner,
         private OrphanDetector $orphanDetector,
+        private DynamicCandidateMatcher $dynamicCandidateMatcher,
         private MissingReferenceDetector $missingDetector,
         private ExtensionConfigLoader $configLoader,
     ) {}
@@ -66,11 +67,14 @@ final readonly class OrphanReportBuilder
 
         $reports = [];
         foreach ($scans as $scan) {
+            $orphans = $this->orphanDetector->detect($scan->definedKeys, $referencedAcrossRun, $scan->suppressions);
+            $orphans = $this->dynamicCandidateMatcher->annotate($orphans, $scan->dynamicCandidates);
+
             $reports[] = new OrphanReport(
                 extensionKey: $scan->extensionKey,
                 totalDefined: count($scan->definedKeys),
                 totalReferenced: count($scan->referencedKeys),
-                orphans: $this->orphanDetector->detect($scan->definedKeys, $referencedAcrossRun, $scan->suppressions),
+                orphans: $orphans,
                 missingReferences: $scan->missingReferences,
                 stats: $scan->stats,
                 pathPrefix: $scan->pathPrefix,
@@ -111,6 +115,7 @@ final readonly class OrphanReportBuilder
                 referenceSourceFileCount: $this->countDistinctSourceFiles($occurrences),
             ),
             pathPrefix: self::workspaceRelativePrefix($extensionPath),
+            dynamicCandidates: $this->scanner->scanDynamicCandidates($extensionKey, $extensionPath),
         );
     }
 
