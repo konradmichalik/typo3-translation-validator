@@ -157,11 +157,12 @@ live under the top-level ``orphans:`` key.
     (``LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:form.error.required``),
     so the shorter form is usually enough.
 
-    Glob syntax:
+    Glob syntax follows :php:`fnmatch()`:
 
-    *   ``*`` — matches any sequence of characters (including dots)
+    *   ``*`` — matches any sequence of characters (including dots and ``/``)
     *   ``?`` — matches a single character
-    *   Everything else is literal (regex metacharacters are escaped)
+    *   ``[abc]`` / ``[!abc]`` — character class, negated character class
+    *   ``\`` — escapes the next character
 
     Patterns are **anchored** — a pattern like ``form`` does not match
     ``form.error.required``. Use ``form.*`` or ``form*`` instead.
@@ -242,6 +243,13 @@ live under the top-level ``orphans:`` key.
     :confval:`--baseline-file` overrides this value. See the
     :ref:`baseline workflow <usage-orphans-baseline>` for the ratchet pattern
     and file format.
+
+    The path must stay inside the extension. Absolute paths, ``..`` segments
+    and paths escaping through a symlinked directory are rejected with an
+    error, because this file belongs to the *scanned* extension — under
+    ``--vendor`` that is every third-party package in the installation, and a
+    package must not be able to direct ``--generate-baseline`` at an arbitrary
+    location.
 
 
 Filter mechanisms at a glance

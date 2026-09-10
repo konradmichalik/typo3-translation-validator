@@ -53,17 +53,19 @@ Options
 =======
 
 ..  confval:: extensions
+    :name: validate-extensions
 
     :type: argument (one or more)
-    :Default: -
+    :Default: none
 
     Extension keys to validate. Pass one or several space-separated keys, or
     omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
 
 ..  confval:: --vendor
+    :name: validate-vendor
 
     :type: string (comma-separated)
-    :Default: -
+    :Default: none
 
     Discover and validate every extension owned by the given vendor(s).
     Mutually exclusive with positional extension keys.
@@ -76,6 +78,7 @@ Options
     Treat warnings as errors (alias for ``--fail-on=warning``).
 
 ..  confval:: --fail-on
+    :name: validate-fail-on
 
     :type: string (``error`` | ``warning``)
     :Default: ``error``
@@ -83,6 +86,7 @@ Options
     Lowest severity that causes a non-zero exit code.
 
 ..  confval:: --format, -f
+    :name: validate-format
 
     :type: string (``cli`` | ``json`` | ``github``)
     :Default: ``cli``
@@ -92,7 +96,7 @@ Options
 ..  confval:: --only, -o
 
     :type: string
-    :Default: -
+    :Default: none
 
     Comma-separated FQCN list — run only the listed validators. See
     :ref:`Validators reference <reference-validators>` for the available
@@ -101,7 +105,7 @@ Options
 ..  confval:: --skip, -s
 
     :type: string
-    :Default: -
+    :Default: none
 
     Comma-separated FQCN list — skip the listed validators. See
     :ref:`Validators reference <reference-validators>` for the available
@@ -110,7 +114,7 @@ Options
 ..  confval:: --exclude, -e
 
     :type: string
-    :Default: -
+    :Default: none
 
     Comma-separated glob patterns — exclude matching files from the validation
     run (e.g. ``"**/backup/**,**/*.bak"``). Can also be set per extension via

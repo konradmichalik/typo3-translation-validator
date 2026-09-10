@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
 use InvalidArgumentException;
+use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 use MoveElevator\ComposerTranslationValidator\Parser\XliffParser;
 use Psr\Log\{LoggerInterface, NullLogger};
 use Symfony\Component\Finder\Finder;
@@ -45,16 +46,21 @@ final readonly class DefinedKeyCollector
         }
 
         $keys = [];
+        // No depth limit: extensions may organise language files into
+        // subdirectories (e.g. friendsoftypo3/tt-address ships `db/` and
+        // `ff/` folders under `Resources/Private/Language/`). TYPO3's
+        // `LLL:EXT:` resolution is path-based and handles this fine, so the
+        // collector must not silently drop these files.
         $finder = (new Finder())
             ->files()
             ->in($languageDir)
-            ->depth(0)
             ->name('*.xlf')
             ->name('*.xliff')
+            ->sortByName()
         ;
 
         foreach ($finder as $file) {
-            if ($this->isTranslationVariant($file->getFilename())) {
+            if (LllPath::isLanguageVariantFilename($file->getFilename())) {
                 continue;
             }
 
@@ -70,26 +76,12 @@ final readonly class DefinedKeyCollector
                     'LLL:EXT:%s/%s/%s:%s',
                     $extensionKey,
                     self::LANGUAGE_RELATIVE_PATH,
-                    $file->getFilename(),
+                    $file->getRelativePathname(),
                     $key,
                 );
             }
         }
 
         return $keys;
-    }
-
-    /**
-     * Recognises BCP-47 language tags in front of the actual filename, matching
-     * the convention documented in the
-     * {@link https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html TYPO3 XLIFF format reference}.
-     *
-     * Matches `de.`, `eng.` (ISO 639-3), `de-CH.`, `pt-br.`, `zh-Hant.` and
-     * chained tags such as `de-Latn-DE.`. Underscores are also accepted because
-     * TYPO3 occasionally normalises tags that way internally.
-     */
-    private function isTranslationVariant(string $filename): bool
-    {
-        return 1 === preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]{2,8})*\./i', $filename);
     }
 }

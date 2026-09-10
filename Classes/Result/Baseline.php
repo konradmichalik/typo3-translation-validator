@@ -48,11 +48,6 @@ final readonly class Baseline
         $this->missingLookup = $missingLookup;
     }
 
-    public function isEmpty(): bool
-    {
-        return [] === $this->orphanKeys && [] === $this->missingReferences;
-    }
-
     public function containsOrphan(string $key): bool
     {
         return isset($this->orphanLookup[$key]);

@@ -62,6 +62,40 @@ final readonly class BaselineStore
         $orphans = array_map(static fn ($orphan): string => $orphan->key, $report->orphans);
         sort($orphans);
 
+        $payload = [
+            'generatedAt' => $generatedAt,
+            'orphans' => $orphans,
+            'missingReferences' => $this->flattenMissingReferences($report),
+        ];
+
+        $directory = dirname($path);
+        if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
+            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory), 7258849509);
+        }
+
+        // Keys originate in third-party XLIFF and PHP sources, so an invalid
+        // UTF-8 byte must not abort the write with a JsonException.
+        $json = json_encode($payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR);
+
+        // A package can ship its baseline path as a symlink; file_put_contents
+        // would follow it and write outside the extension.
+        if (is_link($path)) {
+            throw new RuntimeException(sprintf('Baseline path "%s" is a symbolic link; refusing to write through it.', $path), 8261255230);
+        }
+
+        if (false === @file_put_contents($path, $json."\n")) {
+            throw new RuntimeException(sprintf('Unable to write baseline file "%s".', $path), 3054163927);
+        }
+    }
+
+    /**
+     * The baseline is line-independent, so each key/file pair is recorded once.
+     * Sorted so the committed file diffs cleanly between runs.
+     *
+     * @return list<array{key: string, file: string}>
+     */
+    private function flattenMissingReferences(OrphanReport $report): array
+    {
         $missing = [];
         $seen = [];
         foreach ($report->missingReferences as $result) {
@@ -76,18 +110,7 @@ final readonly class BaselineStore
         }
         usort($missing, static fn (array $a, array $b): int => [$a['key'], $a['file']] <=> [$b['key'], $b['file']]);
 
-        $payload = [
-            'generatedAt' => $generatedAt,
-            'orphans' => $orphans,
-            'missingReferences' => $missing,
-        ];
-
-        $directory = dirname($path);
-        if (!is_dir($directory) && !mkdir($directory, 0777, true) && !is_dir($directory)) {
-            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory), 7258849509);
-        }
-
-        file_put_contents($path, json_encode($payload, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR)."\n");
+        return $missing;
     }
 
     /**

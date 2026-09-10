@@ -24,18 +24,6 @@ use PHPUnit\Framework\TestCase;
  */
 final class BaselineTest extends TestCase
 {
-    public function testEmptyBaselineReportsItselfAsEmpty(): void
-    {
-        self::assertTrue((new Baseline())->isEmpty());
-    }
-
-    public function testBaselineWithEntriesIsNotEmpty(): void
-    {
-        $baseline = new Baseline(['LLL:EXT:my_ext/.../locallang.xlf:a'], []);
-
-        self::assertFalse($baseline->isEmpty());
-    }
-
     public function testContainsOrphanMatchesExactKey(): void
     {
         $baseline = new Baseline(['LLL:EXT:my_ext/.../locallang.xlf:a'], []);

@@ -38,9 +38,9 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
             [$file, $shortKey] = LllPath::split($orphan->key);
             $this->output->writeln(sprintf(
                 '::warning file=%s::Orphan translation key in %s: %s%s',
-                $this->escape($file),
-                $this->escape($report->extensionKey),
-                $this->escape($shortKey),
+                $this->escapeProperty($report->pathPrefix.$file),
+                $this->escapeMessage($report->extensionKey),
+                $this->escapeMessage($shortKey),
                 $this->dynamicCandidateSuffix($orphan->dynamicCandidates),
             ));
         }
@@ -54,10 +54,10 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
             foreach ($missing->occurrences as $occurrence) {
                 $this->output->writeln(sprintf(
                     '::warning file=%s,line=%d::Missing translation key in %s: %s',
-                    $this->escape($occurrence->file),
+                    $this->escapeProperty($report->pathPrefix.$occurrence->file),
                     $occurrence->line,
-                    $this->escape($report->extensionKey),
-                    $this->escape($shortKey),
+                    $this->escapeMessage($report->extensionKey),
+                    $this->escapeMessage($shortKey),
                 ));
             }
         }
@@ -74,9 +74,9 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
         foreach ($candidates as $candidate) {
             $parts[] = sprintf(
                 ' (possibly referenced dynamically: %s:%d, suggested suppression: %s*)',
-                $this->escape($candidate->file),
+                $this->escapeMessage($candidate->file),
                 $candidate->line,
-                $this->escape($candidate->staticPrefix),
+                $this->escapeMessage($candidate->staticPrefix),
             );
         }
 
@@ -84,17 +84,28 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
     }
 
     /**
-     * GitHub workflow commands use `::`, `%`, `\r` and `\n` as control
-     * characters. They must be percent-encoded inside parameter values and
-     * messages — see
+     * Message payloads must percent-encode `%`, `\r` and `\n` — see
      * https://docs.github.com/en/actions/reference/workflow-commands-for-github-actions.
+     * Encoding the line breaks is what prevents a crafted key from forging a
+     * workflow command of its own; `strtr()` replaces in a single pass, so the
+     * `%25` it emits is not re-encoded.
      */
-    private function escape(string $value): string
+    private function escapeMessage(string $value): string
     {
         return strtr($value, [
             '%' => '%25',
             "\r" => '%0D',
             "\n" => '%0A',
+        ]);
+    }
+
+    /**
+     * Parameter values (`file=`, `line=`) additionally have to encode `:` and
+     * `,`, which delimit the parameter list itself.
+     */
+    private function escapeProperty(string $value): string
+    {
+        return strtr($this->escapeMessage($value), [
             ':' => '%3A',
             ',' => '%2C',
         ]);

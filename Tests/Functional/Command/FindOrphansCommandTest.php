@@ -29,6 +29,7 @@ final class FindOrphansCommandTest extends FunctionalTestCase
     protected array $testExtensionsToLoad = [
         'konradmichalik/typo3-translation-validator',
         '../Tests/Acceptance/Fixtures/packages/translation_test',
+        '../Tests/Acceptance/Fixtures/packages/translation_consumer',
     ];
 
     private CommandTester $commandTester;
@@ -218,5 +219,104 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('orphan.history.record.set', $display);
         self::assertStringContainsString('Classes/Utility/DiffUtility.php', $display);
         self::assertStringContainsString('orphan.history.record.*', $display);
+    }
+
+    public function testFailOnAnyGatesOnBothFindingKindsAndImpliesIncludeMissing(): void
+    {
+        // `any` is the documented CI gate. It expands to orphan+missing, and
+        // pulling in `missing` has to switch on --include-missing implicitly,
+        // otherwise the missing half of the gate could never trigger.
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'any',
+        ]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('orphan', $display);
+        self::assertStringContainsString('missing reference', $display);
+    }
+
+    public function testReturnsFailureForUnknownFailOnValue(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'orphan,nonsense',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid --fail-on value "nonsense"', $this->commandTester->getDisplay());
+    }
+
+    public function testReturnsFailureWhenExtensionNotInstalled(): void
+    {
+        $exitCode = $this->commandTester->execute(['extensions' => ['does_not_exist']]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('does_not_exist', $this->commandTester->getDisplay());
+    }
+
+    public function testReportsStaleBaselineEntriesSoTheSnapshotCanBePruned(): void
+    {
+        file_put_contents($this->baselineFile, json_encode([
+            'generatedAt' => '2020-01-01',
+            'orphans' => ['LLL:EXT:translation_test/Resources/Private/Language/locallang_orphans.xlf:key.that.no.longer.exists'],
+            'missingReferences' => [],
+        ], \JSON_THROW_ON_ERROR));
+
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--baseline' => true,
+            '--baseline-file' => $this->baselineFile,
+        ]);
+
+        self::assertStringContainsString('1 stale baseline entry no longer detected', $this->commandTester->getDisplay());
+    }
+
+    public function testGitHubAnnotationsAreEmittedWithoutHumanReadableNoise(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--include-missing' => true,
+            '--format' => 'github',
+        ]);
+
+        self::assertSame(Command::SUCCESS, $exitCode);
+        foreach (array_filter(explode("\n", trim($this->commandTester->getDisplay()))) as $line) {
+            self::assertStringStartsWith('::warning file=', $line);
+        }
+    }
+
+    public function testAKeyUsedOnlyFromAnotherScannedExtensionIsNotAnOrphan(): void
+    {
+        // translation_consumer's Consumer.html is the only place that references
+        // translation_test's `orphan.deprecated.button`.
+        $this->commandTester->execute(['extensions' => ['translation_test']]);
+        self::assertStringContainsString(
+            'orphan.deprecated.button',
+            $this->commandTester->getDisplay(),
+            'scanned alone, the key has no visible reference and is an orphan',
+        );
+
+        $this->commandTester->execute(['extensions' => ['translation_test', 'translation_consumer']]);
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString(
+            'orphan.deprecated.button',
+            $display,
+            'scanned together, the reference from translation_consumer is visible',
+        );
+        // Aggregation must not swallow genuine orphans on either side.
+        self::assertStringContainsString('orphan.legacy.title', $display);
+        self::assertStringContainsString('consumer.own.key', $display);
+    }
+
+    public function testUnknownExtensionFailsBeforeAnythingIsScanned(): void
+    {
+        $exitCode = $this->commandTester->execute(['extensions' => ['translation_test', 'does_not_exist']]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('does_not_exist', $display);
+        self::assertStringNotContainsString('Extension: translation_test', $display);
     }
 }

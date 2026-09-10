@@ -15,6 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Renderer;
 
 use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, OrphanResult};
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 use function count;
@@ -58,6 +59,21 @@ final readonly class CliReportRenderer implements ReportRendererInterface
 
     public function finish(): void {}
 
+    /**
+     * Keys and paths are read out of the scanned extension's own files, so they
+     * reach the terminal as untrusted text. Two things have to be neutralised:
+     * Symfony's formatter would *interpret* `<fg=green>`-style markup and let a
+     * file forge report styling, and PHP double-quoted literals can carry raw
+     * C0 control bytes (via `stripcslashes()`) that move the cursor, clear the
+     * screen or set the window title.
+     */
+    private static function safe(string $value): string
+    {
+        return OutputFormatter::escape(
+            preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $value) ?? $value,
+        );
+    }
+
     private function renderStatsIfVerbose(OrphanReport $report): void
     {
         if (null === $report->stats || !$this->io->isVerbose()) {
@@ -94,16 +110,16 @@ final readonly class CliReportRenderer implements ReportRendererInterface
         $uniqueCount = 0;
         foreach ($byFile as $file => $orphans) {
             $uniqueCount += count($orphans);
-            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d orphan%s)</>', $file, count($orphans), 1 === count($orphans) ? '' : 's'));
+            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d orphan%s)</>', self::safe($file), count($orphans), 1 === count($orphans) ? '' : 's'));
             foreach ($orphans as $orphan) {
                 [, $shortKey] = LllPath::split($orphan->key);
-                $this->io->writeln(sprintf('    - %s', $shortKey));
+                $this->io->writeln(sprintf('    - %s', self::safe($shortKey)));
                 foreach ($orphan->dynamicCandidates as $candidate) {
                     $this->io->writeln(sprintf(
                         '      <fg=gray>↳ possibly referenced dynamically: %s:%d (suggested suppression: %s*)</>',
-                        $candidate->file,
+                        self::safe($candidate->file),
                         $candidate->line,
-                        $candidate->staticPrefix,
+                        self::safe($candidate->staticPrefix),
                     ));
                 }
             }
@@ -145,9 +161,9 @@ final readonly class CliReportRenderer implements ReportRendererInterface
         $occurrenceCount = 0;
         foreach ($byFile as $file => $entries) {
             $occurrenceCount += count($entries);
-            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d missing reference%s)</>', $file, count($entries), 1 === count($entries) ? '' : 's'));
+            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d missing reference%s)</>', self::safe($file), count($entries), 1 === count($entries) ? '' : 's'));
             foreach ($entries as $entry) {
-                $this->io->writeln(sprintf('    - <fg=gray>line %d:</> %s', $entry['line'], $entry['key']));
+                $this->io->writeln(sprintf('    - <fg=gray>line %d:</> %s', $entry['line'], self::safe($entry['key'])));
             }
             $this->io->newLine();
         }

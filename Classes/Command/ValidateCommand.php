@@ -69,7 +69,19 @@ final class ValidateCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $io->title('Translation Validator — Validation');
+
+        $format = FormatType::tryFrom((string) $input->getOption('format'));
+        if (null === $format) {
+            $io->error('Invalid output format. Use "cli", "json" or "github".');
+
+            return Command::FAILURE;
+        }
+
+        // Human-readable decorations would corrupt the machine-readable
+        // formats, so they are emitted for `cli` only.
+        if (FormatType::CLI === $format) {
+            $io->title('Translation Validator — Validation');
+        }
         $logger = new ConsoleLogger($output);
 
         $extensions = $this->targetSelector->select($input, $io);
@@ -78,13 +90,6 @@ final class ValidateCommand extends Command
         }
         if ([] === $extensions) {
             return Command::SUCCESS;
-        }
-
-        $format = FormatType::tryFrom((string) $input->getOption('format'));
-        if (null === $format) {
-            $io->error('Invalid output format. Use "cli", "json" or "github".');
-
-            return Command::FAILURE;
         }
 
         $strict = (bool) $input->getOption('strict') || 'warning' === $input->getOption('fail-on');
@@ -125,7 +130,9 @@ final class ValidateCommand extends Command
         bool $strict,
         bool $recursive,
     ): int {
-        $io->section(sprintf('Extension: %s', $extensionKey));
+        if (FormatType::CLI === $format) {
+            $io->section(sprintf('Extension: %s', $extensionKey));
+        }
 
         try {
             $config = $this->configBridge->buildConfig($extensionKey, $input);
@@ -149,7 +156,9 @@ final class ValidateCommand extends Command
         );
 
         if (null === $result) {
-            $io->warning(sprintf('No translation files found for extension "%s".', $extensionKey));
+            if (FormatType::CLI === $format) {
+                $io->warning(sprintf('No translation files found for extension "%s".', $extensionKey));
+            }
 
             return Command::SUCCESS;
         }

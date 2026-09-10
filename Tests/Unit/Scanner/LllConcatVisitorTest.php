@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndex, LllConcatVisitor};
+use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndex, LllConcatVisitor, LllStringExtractor};
 use PhpParser\{NodeTraverser, ParserFactory};
 use PHPUnit\Framework\TestCase;
 
@@ -121,6 +121,19 @@ PHP;
         $candidates = $this->getCandidates($php);
 
         self::assertSame([], $candidates);
+    }
+
+    public function testCollectsDirectLiteralWithTcaDivMarkerPrefix(): void
+    {
+        // The pervasive TCA `showitem` idiom `'--div--;LLL:EXT:…:key, field1, field2'`
+        // embeds the reference after a marker prefix instead of at the string start.
+        $php = "<?php \$x = '--div--;LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:tabs.access, sys_language_uid';";
+
+        $candidates = $this->getCandidates($php);
+
+        $keys = array_column($candidates, 0);
+        self::assertNotEmpty($candidates, 'Literal containing an LLL:EXT: reference after a non-LLL prefix must still be recorded as a candidate.');
+        self::assertContains('--div--;LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:tabs.access, sys_language_uid', $keys);
     }
 
     public function testReportsLineNumbers(): void
@@ -237,6 +250,40 @@ PHP;
         $keys = array_column($candidates, 0);
         self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.name', $keys);
         self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.email', $keys);
+    }
+
+    public function testReportsALongChainOnceInsteadOfPerNestedConcat(): void
+    {
+        // Only the outermost node of a `.` chain is a value that exists at
+        // runtime. Resolving each nested spine node as well produced duplicate
+        // and truncated findings, and made the pass cubic in the chain length.
+        $php = <<<'PHP'
+            <?php
+            $label = 'LLL:EXT:my_ext/Resources/Private/Language/' . 'locallang' . '.xlf' . ':' . 'a' . '.b' . '.c';
+            PHP;
+
+        // Filtered as production does: the bare `LLL:EXT:…/Language/` operand is
+        // a prefix, not a reference, and is dropped downstream.
+        $keys = array_column(iterator_to_array(
+            LllStringExtractor::filterLllCandidates($this->getCandidates($php)),
+            false,
+        ), 0);
+
+        self::assertSame(['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:a.b.c'], $keys);
+    }
+
+    public function testStillResolvesAChainNestedInsideAnotherExpression(): void
+    {
+        // This inner chain is reached through a call argument, not through the
+        // outer chain's own left/right spine, so it must still be recorded.
+        $php = <<<'PHP'
+            <?php
+            $x = 'prefix' . sprintf('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:' . 'nested');
+            PHP;
+
+        $keys = array_column($this->getCandidates($php), 0);
+
+        self::assertContains('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:nested', $keys);
     }
 
     /**

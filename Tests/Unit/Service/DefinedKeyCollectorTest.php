@@ -114,6 +114,28 @@ final class DefinedKeyCollectorTest extends TestCase
         );
     }
 
+    public function testDoesNotMisclassifyShortSourceFilenamesAsTranslations(): void
+    {
+        // Under the `direct` domain naming scheme a domain like `my_ext.db`
+        // resolves to db.xlf. Skipping those as "German"/"Belarusian"
+        // translations would drop every key they define, turning each of their
+        // references into a phantom missing reference.
+        $this->writeXliff('db.xlf', ['tca.title']);
+        $this->writeXliff('be.xlf', ['module.title']);
+        $this->writeXliff('de.db.xlf', ['tca.title'], targetLanguage: 'de');
+
+        $keys = $this->collector->collect('my_ext', $this->extPath);
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/be.xlf:module.title',
+                'LLL:EXT:my_ext/Resources/Private/Language/db.xlf:tca.title',
+            ],
+            $keys,
+        );
+    }
+
     public function testAggregatesMultipleSourceFiles(): void
     {
         $this->writeXliff('locallang.xlf', ['root.key']);
@@ -158,6 +180,21 @@ final class DefinedKeyCollectorTest extends TestCase
         self::assertSame(
             ['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:shared.key'],
             $keys,
+        );
+    }
+
+    public function testCollectsKeysFromXliffFilesInSubdirectories(): void
+    {
+        // Extensions such as friendsoftypo3/tt-address organise language files
+        // into `db/` and `ff/` subfolders under `Resources/Private/Language/`.
+        // TYPO3's `LLL:EXT:` resolution is path-based and handles this fine —
+        // the collector must not silently drop these files.
+        mkdir($this->extPath.'/Resources/Private/Language/db', 0o775, true);
+        $this->writeXliff('db/locallang.xlf', ['extbase_title']);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/db/locallang.xlf:extbase_title'],
+            $this->collector->collect('my_ext', $this->extPath),
         );
     }
 

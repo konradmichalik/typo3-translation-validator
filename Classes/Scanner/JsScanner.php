@@ -15,7 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
+use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
 
 use function str_contains;
 use function strlen;
@@ -47,8 +47,8 @@ final class JsScanner extends AbstractScanner
         $occurrences = $this->collectLllLiterals($extensionRoot, [self::PUBLIC_DIR], self::FILE_EXTENSIONS);
 
         foreach ($this->findFiles($extensionRoot.'/'.self::PUBLIC_DIR, self::SCRIPT_EXTENSIONS) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
                 continue;
             }
             $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());

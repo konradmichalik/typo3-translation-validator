@@ -15,7 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
+use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
 
 /**
  * FluidScanner.
@@ -49,8 +49,8 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
 
         $occurrences = [];
         foreach ($this->findFiles($extensionRoot.'/'.self::TEMPLATE_ROOT, self::TEMPLATE_EXTENSIONS) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
                 continue;
             }
 
@@ -74,8 +74,8 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
 
         $candidates = [];
         foreach ($this->findFiles($extensionRoot.'/'.self::TEMPLATE_ROOT, self::TEMPLATE_EXTENSIONS) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
                 continue;
             }
 

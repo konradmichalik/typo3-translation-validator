@@ -83,9 +83,12 @@ final class JsonReportRenderer implements ReportRendererInterface
 
     public function finish(): void
     {
+        // Keys come from third-party XLIFF and PHP sources; a stray non-UTF-8
+        // byte must not crash the report half-way through and break the
+        // consuming pipeline.
         $this->output->writeln(json_encode(
             ['extensions' => $this->payloads],
-            \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR,
+            \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR,
         ));
     }
 }

@@ -15,6 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
 
 /**
  * PhpScanner.
@@ -40,19 +41,17 @@ final class PhpScanner extends AbstractScanner implements DynamicCandidateProvid
 
         $occurrences = [];
         foreach ($this->findFiles($extensionRoot.'/'.self::CLASSES_RELATIVE_PATH, ['php']) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
                 continue;
             }
             $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
-            foreach ($this->astExtractor->extract($content, $file->getRealPath(), $extensionKey, $relativePath, $helperMethods) as $occurrence) {
+            // Besides translate() calls, labels are frequently referenced as plain
+            // `LLL:EXT:` literals or `'LLL:EXT:' . self::EXT_KEY . '/…:key'`
+            // concatenations inside config arrays (flash messages, registrations).
+            // Both are collected from one parse of the file.
+            foreach ($this->astExtractor->extractIncludingLllLiterals($content, $file->getRealPath(), $extensionKey, $relativePath, $helperMethods, $constants) as $occurrence) {
                 $occurrences[] = $occurrence;
-            }
-            // Labels are frequently referenced as plain `LLL:EXT:` literals or
-            // `'LLL:EXT:' . self::EXT_KEY . '/…:key'` concatenations inside config
-            // arrays (flash messages, registrations) rather than translate() calls.
-            foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
-                $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }
         }
 

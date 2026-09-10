@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Resolver;
 
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 
 use function in_array;
 use function is_array;
@@ -133,8 +134,7 @@ final class DomainResolver
         foreach ($files as $file) {
             $name = basename($file);
 
-            // skip translation variants (de.locallang.xlf, pt-br.foo.xlf, ...)
-            if (1 === preg_match('/^[a-z]{2,3}(?:[-_][a-zA-Z0-9]+)*\./i', $name)) {
+            if (LllPath::isLanguageVariantFilename($name)) {
                 continue;
             }
 

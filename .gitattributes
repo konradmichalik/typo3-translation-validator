@@ -13,9 +13,11 @@
 /composer.lock               export-ignore
 /composer-require-checker.json export-ignore
 /CONTRIBUTING.md             export-ignore
+/DEVELOPMENT.md              export-ignore
 /docker-compose.yml          export-ignore
 /packaging_exclude.php       export-ignore
 /phpunit.xml                 export-ignore
+/phpunit-functional.xml      export-ignore
 /renovate.json               export-ignore
 /SECURITY.md                 export-ignore
 /version-bumper.yaml         export-ignore

@@ -103,18 +103,23 @@ Options
 ..  confval:: extensions
 
     :type: argument (one or more)
-    :Default: -
+    :Default: none
 
     Extension keys to scan. Pass one or several space-separated keys, or
     omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
 
+    Scanning several extensions in **one** run is not the same as running the
+    command once per extension: see :ref:`usage-orphans-cross-extension`.
+
 ..  confval:: --vendor
 
     :type: string (comma-separated)
-    :Default: -
+    :Default: none
 
     Discover and scan every extension owned by the given vendor(s).
-    Mutually exclusive with positional extension keys.
+    Mutually exclusive with positional extension keys. Scans them as one run,
+    so cross-extension references count: see
+    :ref:`usage-orphans-cross-extension`.
 
 ..  confval:: --include-missing
 
@@ -136,7 +141,15 @@ Options
     *   ``json`` — single JSON document with ``{"extensions": [...]}`` shape;
         ideal for piping into custom tooling
     *   ``github`` — emits one ``::warning file=...,line=N::message`` per
-        finding for inline display on pull-request diffs in GitHub Actions
+        finding for inline display on pull-request diffs in GitHub Actions.
+        Paths are written relative to the process working directory (e.g.
+        ``packages/my_extension/Resources/…``), because that is what GitHub
+        resolves annotations against — run the command from the repository
+        root.
+
+    ``json`` and ``github`` emit nothing but the payload: the banner and
+    section headings of the ``cli`` format are suppressed. Findings are sorted,
+    so repeated runs of the same code produce byte-identical output.
 
     Mirrors the ``--format`` flag of :ref:`translations:validate
     <usage-validate>`.
@@ -144,7 +157,7 @@ Options
 ..  confval:: --fail-on
 
     :type: string (``orphan`` | ``missing`` | ``any`` | comma-separated combination)
-    :Default: -
+    :Default: none
 
     Comma-separated finding kinds that should cause a non-zero exit. Without
     this option the command always exits 0. Including ``missing`` implicitly
@@ -184,9 +197,45 @@ Options
     :Default: ``<ext>/Configuration/TranslationValidator.baseline.json`` (or :confval:`orphans.baseline`)
 
     Override the baseline file path used by ``--baseline`` and
-    ``--generate-baseline``. With ``--vendor`` / multiple extensions this single
-    path is shared across all of them, so rely on the per-extension default in
-    that case.
+    ``--generate-baseline``. Rejected in combination with ``--vendor`` or more
+    than one extension key: a single file cannot hold several extensions'
+    baselines, and ``--generate-baseline`` would overwrite it once per
+    extension, leaving only the last one's findings. Rely on the per-extension
+    default in that case.
+
+
+..  _usage-orphans-cross-extension:
+
+Scanning several extensions at once
+===================================
+
+A key is reported as an orphan when *no scanned extension* references it —
+not merely when its own extension does not. Library-style extensions that
+define labels for their dependents rely on this: scanned on its own, every
+such key looks unused.
+
+..  code-block:: bash
+
+    # `ext_a`'s shared labels are used from `ext_b` — false orphans
+    vendor/bin/typo3 translations:orphans ext_a
+
+    # both are scanned in one run, so the references from `ext_b` count
+    vendor/bin/typo3 translations:orphans ext_a ext_b
+    vendor/bin/typo3 translations:orphans --vendor=acme
+
+Two consequences worth knowing:
+
+*   Splitting one run into several invocations (one job per extension in a CI
+    matrix, say) reintroduces the false positives. Keep the extensions that
+    reference each other in the same invocation.
+*   References from an extension that is *not* part of the run stay invisible.
+    A key used only by a third-party extension outside your vendor scope needs
+    :confval:`orphans.suppressions` or the
+    :ref:`baseline <usage-orphans-baseline>`.
+
+Missing-reference detection is unaffected and stays per extension: it only
+considers references to the extension being scanned, and reports file paths
+relative to that extension's root.
 
 
 Output

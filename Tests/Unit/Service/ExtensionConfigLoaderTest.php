@@ -106,6 +106,32 @@ final class ExtensionConfigLoaderTest extends TestCase
         self::assertNull($this->loader->loadBaselinePath($this->sandbox));
     }
 
+    public function testDegradesToAnEmptyConfigurationForUnparsableYaml(): void
+    {
+        // One broken settings file in one package must not abort a --vendor
+        // sweep across every other package.
+        $this->writeConfig("orphans:\n  suppressions:\n  - 'unclosed\n\tbad: tab\n");
+
+        self::assertSame([], $this->loader->load($this->sandbox));
+        self::assertSame([], $this->loader->loadSuppressions($this->sandbox));
+    }
+
+    public function testDegradesToAnEmptyConfigurationForCustomYamlTags(): void
+    {
+        $this->writeConfig("orphans:\n  baseline: !evil payload\n");
+
+        self::assertSame([], $this->loader->load($this->sandbox));
+    }
+
+    public function testIgnoresAnOversizedConfigurationFile(): void
+    {
+        // A 250-byte alias bomb expands to hundreds of megabytes; the size cap
+        // stops the parse before the memory limit turns into a fatal error.
+        $this->writeConfig("orphans:\n  suppressions:\n".str_repeat("    - 'x'\n", 8000));
+
+        self::assertSame([], $this->loader->load($this->sandbox));
+    }
+
     private function writeConfig(string $contents): void
     {
         file_put_contents($this->sandbox.'/Configuration/TranslationValidator.yaml', $contents);

@@ -4,6 +4,12 @@ on:
     branches:
       - '**'
 
+# The reusable workflow declares `contents: read` itself, but it is referenced
+# by a moving `@main`. Pinning the ceiling here keeps the GITHUB_TOKEN scope of
+# this repository independent of what lands on that branch.
+permissions:
+  contents: read
+
 jobs:
   cgl:
     uses: konradmichalik/reusable-github-actions/.github/workflows/cgl-test.yml@main
