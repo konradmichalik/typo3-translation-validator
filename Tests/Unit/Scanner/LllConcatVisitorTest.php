@@ -123,6 +123,19 @@ PHP;
         self::assertSame([], $candidates);
     }
 
+    public function testCollectsDirectLiteralWithTcaDivMarkerPrefix(): void
+    {
+        // The pervasive TCA `showitem` idiom `'--div--;LLL:EXT:…:key, field1, field2'`
+        // embeds the reference after a marker prefix instead of at the string start.
+        $php = "<?php \$x = '--div--;LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:tabs.access, sys_language_uid';";
+
+        $candidates = $this->getCandidates($php);
+
+        $keys = array_column($candidates, 0);
+        self::assertNotEmpty($candidates, 'Literal containing an LLL:EXT: reference after a non-LLL prefix must still be recorded as a candidate.');
+        self::assertContains('--div--;LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:tabs.access, sys_language_uid', $keys);
+    }
+
     public function testReportsLineNumbers(): void
     {
         $php = <<<'PHP'

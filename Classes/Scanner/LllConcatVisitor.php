@@ -137,7 +137,10 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         // Skip the vast majority of non-LLL literals ('input', 'select',
         // 'passthrough', …) that appear in TCA arrays — collecting them
         // would waste memory and force a second filter pass downstream.
-        if (str_starts_with($node->value, 'LLL:EXT:')) {
+        // `str_contains` (not `str_starts_with`) because TCA `showitem`
+        // strings embed the reference after a marker prefix, e.g.
+        // `--div--;LLL:EXT:…:key, field1` or `--palette--;;LLL:EXT:…:key`.
+        if (str_contains($node->value, self::LLL_PREFIX)) {
             $this->directLiterals[] = [$node->value, $node->getStartLine()];
         }
     }
@@ -218,7 +221,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             return null;
         }
 
-        return str_starts_with($result, self::LLL_PREFIX) ? $result : null;
+        return str_contains($result, self::LLL_PREFIX) ? $result : null;
     }
 
     private function resolveOperand(Expr $operand, ?string $enclosingClass): ?string

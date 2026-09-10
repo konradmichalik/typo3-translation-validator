@@ -75,6 +75,69 @@ PHP;
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo', $found[0][0]);
     }
 
+    public function testExtractsReferenceEmbeddedAfterTcaDivMarker(): void
+    {
+        // TCA `showitem` strings combine the `--div--;` marker with the label
+        // reference in one literal, followed by more comma-separated fields.
+        $php = <<<'PHP'
+<?php
+return [
+    'showitem' => '--div--;LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tabs.access, sys_language_uid',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:tabs.access', $found[0][0]);
+    }
+
+    public function testExtractsReferenceEmbeddedAfterTcaPaletteMarker(): void
+    {
+        $php = <<<'PHP'
+<?php
+return [
+    'showitem' => '--palette--;;LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:palette1',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang_db.xlf:palette1', $found[0][0]);
+    }
+
+    public function testExtractsAllReferencesFromMultilineShowitemStringWithMultipleDivMarkers(): void
+    {
+        // Real-world TCA `showitem` values are a single string spanning many
+        // lines, with several `--div--;LLL:EXT:…:key,` / `--palette--;LLL:EXT:…:key;name,`
+        // groups. Every reference in that one literal must be found, not just the first.
+        $php = <<<'PHP'
+<?php
+return [
+    'showitem' => '
+        --div--;LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:general,
+            --palette--;LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:palette.general;general,
+        --div--;LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:carousel.options,
+            pi_flexform;LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:advanced,
+    ',
+];
+PHP;
+
+        $keys = array_column($this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)), 0);
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:advanced',
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:carousel.options',
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:general',
+                'LLL:EXT:bootstrap_package/Resources/Private/Language/Backend.xlf:palette.general',
+            ],
+            $keys,
+        );
+    }
+
     public function testExtractsLllStringsFromYamlValues(): void
     {
         $yaml = <<<'YAML'

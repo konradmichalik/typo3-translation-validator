@@ -26,7 +26,6 @@ use function strlen;
  */
 final class LllStringExtractor
 {
-    private const LLL_PREFIX = 'LLL:EXT:';
     private const YAML_PATTERN = '/(LLL:EXT:[^\s\'"#]+)/';
 
     /**
@@ -87,10 +86,12 @@ final class LllStringExtractor
     public static function filterLllCandidates(iterable $candidates): iterable
     {
         foreach ($candidates as [$value, $line]) {
-            if (!str_starts_with($value, self::LLL_PREFIX) || self::isConcatArtifact($value)) {
-                continue;
+            foreach (self::extractEmbeddedReferences($value) as $reference) {
+                if (self::isConcatArtifact($reference)) {
+                    continue;
+                }
+                yield [$reference, $line];
             }
-            yield [$value, $line];
         }
     }
 
@@ -184,6 +185,21 @@ final class LllStringExtractor
         foreach ($captures as [$value, $offset]) {
             yield [$value, StringUtility::lineFromByteOffset($content, $offset)];
         }
+    }
+
+    /**
+     * A candidate may be a single multi-line TCA `showitem` string carrying
+     * several `--div--;LLL:EXT:…:key,` / `--palette--;LLL:EXT:…:key;name,`
+     * groups. Extract every embedded `LLL:EXT:…:key` reference, ignoring
+     * marker prefixes and trailing comma-separated fields.
+     *
+     * @return list<string>
+     */
+    private static function extractEmbeddedReferences(string $value): array
+    {
+        preg_match_all(self::REFERENCE_PATTERN, $value, $matches);
+
+        return $matches[0];
     }
 
     private static function isConcatArtifact(string $value): bool
