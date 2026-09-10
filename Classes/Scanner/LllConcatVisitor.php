@@ -47,8 +47,15 @@ final class LllConcatVisitor extends NodeVisitorAbstract
     /** @var list<array{0: string, 1: int}> */
     private array $directLiterals = [];
 
-    /** @var list<array{0: Concat, 1: string|null}> concat paired with its enclosing class short name */
+    /** @var list<array{0: list<Expr>, 1: string|null, 2: int}> flattened chain, enclosing class short name, start line */
     private array $concats = [];
+
+    /**
+     * Nested `Concat` nodes already covered by a recorded chain.
+     *
+     * @var array<int, true> keyed by {@see spl_object_id()}
+     */
+    private array $consumedConcats = [];
 
     /** @var list<string> short names of the classes currently being traversed */
     private array $classStack = [];
@@ -103,10 +110,10 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             yield $entry;
         }
 
-        foreach ($this->concats as [$concat, $enclosingClass]) {
-            $resolved = $this->resolveConcat($concat, $enclosingClass);
+        foreach ($this->concats as [$operands, $enclosingClass, $line]) {
+            $resolved = $this->resolveOperands($operands, $enclosingClass);
             if (null !== $resolved) {
-                yield [$resolved, $concat->getStartLine()];
+                yield [$resolved, $line];
             }
         }
     }
@@ -135,10 +142,39 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         }
     }
 
+    /**
+     * Records the operands of a `.` chain, once, from its outermost node.
+     *
+     * Recording nested spine nodes as well made a chain of n operands produce n
+     * candidates, each of which was then flattened recursively — cubic in n, so
+     * a generated file building a long string with `.` could stall the scan for
+     * minutes. It also produced duplicate findings, because a truncated
+     * sub-chain is not a value that exists at runtime.
+     *
+     * A `Concat` reached through some other node (a function argument, an array
+     * element) is not on this chain's spine and is still recorded on its own.
+     */
     private function recordConcat(Concat $node): void
     {
+        if (isset($this->consumedConcats[spl_object_id($node)])) {
+            return;
+        }
+
+        $operands = [];
+        $stack = [$node];
+        while ([] !== $stack) {
+            $current = array_pop($stack);
+            if (!$current instanceof Concat) {
+                $operands[] = $current;
+                continue;
+            }
+            $this->consumedConcats[spl_object_id($current)] = true;
+            $stack[] = $current->right;
+            $stack[] = $current->left;
+        }
+
         $count = count($this->classStack);
-        $this->concats[] = [$node, $count > 0 ? $this->classStack[$count - 1] : null];
+        $this->concats[] = [$operands, $count > 0 ? $this->classStack[$count - 1] : null, $node->getStartLine()];
     }
 
     private function recordAssignment(string $varName, Expr $expr): void
@@ -158,10 +194,13 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         $this->varMap[$varName] = $expr->value;
     }
 
-    private function resolveConcat(Concat $concat, ?string $enclosingClass): ?string
+    /**
+     * @param list<Expr> $operands in source order
+     */
+    private function resolveOperands(array $operands, ?string $enclosingClass): ?string
     {
         $result = '';
-        foreach ($this->flatten($concat) as $operand) {
+        foreach ($operands as $operand) {
             $part = $this->resolveOperand($operand, $enclosingClass);
             if (null !== $part) {
                 $result .= $part;
@@ -180,27 +219,6 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         }
 
         return str_starts_with($result, self::LLL_PREFIX) ? $result : null;
-    }
-
-    /**
-     * Flatten a (left-associative) concat tree into its operands, in source order.
-     *
-     * @return list<Expr>
-     */
-    private function flatten(Concat $concat): array
-    {
-        $operands = [];
-        foreach ([$concat->left, $concat->right] as $side) {
-            if ($side instanceof Concat) {
-                foreach ($this->flatten($side) as $nested) {
-                    $operands[] = $nested;
-                }
-                continue;
-            }
-            $operands[] = $side;
-        }
-
-        return $operands;
     }
 
     private function resolveOperand(Expr $operand, ?string $enclosingClass): ?string
