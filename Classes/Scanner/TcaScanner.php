@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
+use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
 
 /**
  * TcaScanner.
@@ -35,7 +36,12 @@ final class TcaScanner extends AbstractScanner implements DynamicCandidateProvid
         $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $occurrences = [];
-        foreach ($this->readFiles($extensionRoot, self::TCA_RELATIVE_PATH, ['php']) as [$content, $relativePath]) {
+        foreach ($this->findFiles($extensionRoot.'/'.self::TCA_RELATIVE_PATH, ['php']) as $file) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
+                continue;
+            }
+            $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
             foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
                 $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }

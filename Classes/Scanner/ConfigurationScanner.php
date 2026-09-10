@@ -15,6 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -71,8 +72,8 @@ final class ConfigurationScanner extends AbstractScanner implements DynamicCandi
      */
     private function scanFileForDynamicCandidates(string $absolutePath, string $extensionRoot, string $extensionKey, ClassConstantIndex $constants): iterable
     {
-        $content = @file_get_contents($absolutePath);
-        if (false === $content) {
+        $content = SourceFile::read($absolutePath);
+        if (null === $content) {
             return;
         }
 
@@ -98,8 +99,8 @@ final class ConfigurationScanner extends AbstractScanner implements DynamicCandi
      */
     private function scanFile(string $absolutePath, string $extensionRoot, string $extensionKey, array $helperMethods, ClassConstantIndex $constants): iterable
     {
-        $content = @file_get_contents($absolutePath);
-        if (false === $content) {
+        $content = SourceFile::read($absolutePath);
+        if (null === $content) {
             return;
         }
 
@@ -138,6 +139,7 @@ final class ConfigurationScanner extends AbstractScanner implements DynamicCandi
                 ->exclude(self::EXCLUDED_DIRS)
                 ->ignoreDotFiles(true)
                 ->ignoreVCS(true)
+                ->sortByName()
                 ->name(['*.php', '*.yaml', '*.yml']);
 
             foreach ($finder as $file) {

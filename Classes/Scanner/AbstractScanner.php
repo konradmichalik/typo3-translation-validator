@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
 use SplFileInfo;
 use Symfony\Component\Finder\Finder;
 
@@ -47,7 +48,8 @@ abstract class AbstractScanner implements ScannerInterface
             ->files()
             ->in($path)
             ->ignoreDotFiles(true)
-            ->ignoreVCS(true);
+            ->ignoreVCS(true)
+            ->sortByName();
 
         foreach ($extensions as $extension) {
             $finder->name('*.'.$extension);
@@ -88,8 +90,8 @@ abstract class AbstractScanner implements ScannerInterface
     protected function readFiles(string $extensionRoot, string $relativeDir, array $extensions): iterable
     {
         foreach ($this->findFiles($extensionRoot.'/'.$relativeDir, $extensions) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
+            $content = SourceFile::read($file->getRealPath());
+            if (null === $content) {
                 continue;
             }
             yield [$content, $this->relativePath($extensionRoot, $file->getRealPath())];
@@ -110,8 +112,8 @@ abstract class AbstractScanner implements ScannerInterface
         $occurrences = [];
         foreach ($directories as $directory) {
             foreach ($this->findFiles($extensionRoot.'/'.$directory, $extensions) as $file) {
-                $content = @file_get_contents($file->getRealPath());
-                if (false === $content) {
+                $content = SourceFile::read($file->getRealPath());
+                if (null === $content) {
                     continue;
                 }
                 $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());

@@ -13,10 +13,13 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
+use Psr\Log\{LoggerInterface, NullLogger};
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 use function is_array;
 use function is_string;
+use function sprintf;
 
 /**
  * ExtensionConfigLoader.
@@ -29,6 +32,20 @@ final readonly class ExtensionConfigLoader
     private const RELATIVE_PATH = 'Configuration/TranslationValidator.yaml';
 
     /**
+     * A hand-written settings file is a few kilobytes. The cap keeps a
+     * malformed or alias-bombed file from exhausting the memory limit, which
+     * would kill the whole `--vendor` sweep uncatchably.
+     */
+    private const MAX_FILE_SIZE = 65536;
+
+    public function __construct(
+        private LoggerInterface $logger = new NullLogger(),
+    ) {}
+
+    /**
+     * Returns an empty configuration for anything unusable, so one broken file
+     * in one extension cannot abort a run across many.
+     *
      * @return array<string, mixed>
      */
     public function load(string $extensionPath): array
@@ -38,7 +55,20 @@ final readonly class ExtensionConfigLoader
             return [];
         }
 
-        $parsed = Yaml::parseFile($configFile);
+        $size = filesize($configFile);
+        if (false !== $size && $size > self::MAX_FILE_SIZE) {
+            $this->logger->warning(sprintf('Ignoring %s: larger than %d bytes.', $configFile, self::MAX_FILE_SIZE));
+
+            return [];
+        }
+
+        try {
+            $parsed = Yaml::parseFile($configFile);
+        } catch (ParseException $exception) {
+            $this->logger->warning(sprintf('Ignoring unparsable %s: %s', $configFile, $exception->getMessage()));
+
+            return [];
+        }
 
         return is_array($parsed) ? $parsed : [];
     }

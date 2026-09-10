@@ -192,4 +192,29 @@ final class CliReportRendererTest extends TestCase
 
         self::assertStringNotContainsString('Scanned 1 XLIFF', $this->output->fetch());
     }
+
+    public function testNeutralisesFormatterMarkupAndControlBytesComingFromScannedFiles(): void
+    {
+        // Keys are read out of the scanned extension's own XLIFF and PHP
+        // sources. Symfony's formatter would interpret `<fg=...>` markup and let
+        // a file forge report styling, and PHP double-quoted literals can carry
+        // raw ESC bytes that clear the screen or set the window title.
+        $output = new BufferedOutput(decorated: true);
+        $renderer = new CliReportRenderer(new SymfonyStyle(new ArrayInput([]), $output), false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult("LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:\x1b[2J<bg=red;fg=white>FAKE OK</>"),
+            ],
+        ));
+
+        $text = $output->fetch();
+        self::assertStringNotContainsString("\x1b[2J", $text);
+        // Present as literal text: had the formatter interpreted the tags they
+        // would have been replaced by SGR sequences instead.
+        self::assertStringContainsString('<bg=red;fg=white>FAKE OK</>', $text);
+    }
 }
