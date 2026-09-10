@@ -23,5 +23,13 @@ final readonly class OrphanResult
 {
     public function __construct(
         public string $key,
+        /**
+         * Dynamic-key construction sites whose static prefix matches this
+         * orphan's key — a hint that this may be a false positive from a
+         * runtime-assembled reference rather than a genuinely dead key.
+         *
+         * @var list<DynamicReferenceCandidate>
+         */
+        public array $dynamicCandidates = [],
     ) {}
 }

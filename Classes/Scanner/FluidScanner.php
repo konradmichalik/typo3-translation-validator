@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 
 /**
@@ -23,7 +23,7 @@ use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final class FluidScanner extends AbstractScanner
+final class FluidScanner extends AbstractScanner implements DynamicCandidateProviderInterface
 {
     private const TEMPLATE_ROOT = 'Resources/Private';
     private const TEMPLATE_EXTENSIONS = ['html', 'xhtml'];
@@ -66,6 +66,85 @@ final class FluidScanner extends AbstractScanner
         }
 
         return $occurrences;
+    }
+
+    public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+
+        $candidates = [];
+        foreach ($this->findFiles($extensionRoot.'/'.self::TEMPLATE_ROOT, self::TEMPLATE_EXTENSIONS) as $file) {
+            $content = @file_get_contents($file->getRealPath());
+            if (false === $content) {
+                continue;
+            }
+
+            $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
+            $stripped = $this->maskCommentsAndCdata($content);
+
+            foreach ($this->extractDynamicCandidatesFromAttributeSyntax($stripped, $relativePath) as $candidate) {
+                $candidates[] = $candidate;
+            }
+            foreach ($this->extractDynamicCandidatesFromInlineSyntax($stripped, $relativePath) as $candidate) {
+                $candidates[] = $candidate;
+            }
+        }
+
+        return $candidates;
+    }
+
+    /**
+     * @return iterable<DynamicReferenceCandidate>
+     */
+    private function extractDynamicCandidatesFromAttributeSyntax(string $content, string $relativePath): iterable
+    {
+        preg_match_all(self::ATTRIBUTE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
+
+        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
+        $captures = $matches[1];
+        foreach ($captures as [$attributeBlock, $offset]) {
+            $key = $this->extractAttribute($attributeBlock, 'key') ?? $this->extractAttribute($attributeBlock, 'id');
+            $prefix = $this->dynamicPrefixFromKey($key);
+            if (null !== $prefix) {
+                yield new DynamicReferenceCandidate($prefix, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<DynamicReferenceCandidate>
+     */
+    private function extractDynamicCandidatesFromInlineSyntax(string $content, string $relativePath): iterable
+    {
+        preg_match_all(self::INLINE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
+
+        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
+        $captures = $matches[1];
+        foreach ($captures as [$argumentBlock, $offset]) {
+            $key = $this->extractInlineArgument($argumentBlock, 'key') ?? $this->extractInlineArgument($argumentBlock, 'id');
+            $prefix = $this->dynamicPrefixFromKey($key);
+            if (null !== $prefix) {
+                yield new DynamicReferenceCandidate($prefix, $relativePath, StringUtility::lineFromByteOffset($content, $offset));
+            }
+        }
+    }
+
+    /**
+     * The static portion of a key before its first `{variable}` interpolation.
+     * Returns `null` when the key has no interpolation, or when it starts with
+     * one (no static prefix at all — nothing useful to correlate against).
+     */
+    private function dynamicPrefixFromKey(?string $key): ?string
+    {
+        if (null === $key) {
+            return null;
+        }
+        $bracePos = strpos($key, '{');
+        if (false === $bracePos || 0 === $bracePos) {
+            return null;
+        }
+
+        return substr($key, 0, $bracePos);
     }
 
     /**

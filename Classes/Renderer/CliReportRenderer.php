@@ -13,12 +13,11 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Result\OrphanReport;
+use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, OrphanResult};
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 use function count;
-use function in_array;
 use function sprintf;
 
 /**
@@ -78,22 +77,35 @@ final readonly class CliReportRenderer implements ReportRendererInterface
 
     private function renderOrphans(OrphanReport $report): void
     {
-        /** @var array<string, list<string>> $byFile */
+        /** @var array<string, list<OrphanResult>> $byFile */
         $byFile = [];
+        $seenKeys = [];
         foreach ($report->orphans as $orphan) {
-            [$file, $shortKey] = LllPath::split($orphan->key);
-            $byFile[$file] ??= [];
-            if (!in_array($shortKey, $byFile[$file], true)) {
-                $byFile[$file][] = $shortKey;
+            if (isset($seenKeys[$orphan->key])) {
+                continue;
             }
+            $seenKeys[$orphan->key] = true;
+
+            [$file] = LllPath::split($orphan->key);
+            $byFile[$file] ??= [];
+            $byFile[$file][] = $orphan;
         }
 
         $uniqueCount = 0;
-        foreach ($byFile as $file => $keys) {
-            $uniqueCount += count($keys);
-            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d orphan%s)</>', $file, count($keys), 1 === count($keys) ? '' : 's'));
-            foreach ($keys as $key) {
-                $this->io->writeln(sprintf('    - %s', $key));
+        foreach ($byFile as $file => $orphans) {
+            $uniqueCount += count($orphans);
+            $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d orphan%s)</>', $file, count($orphans), 1 === count($orphans) ? '' : 's'));
+            foreach ($orphans as $orphan) {
+                [, $shortKey] = LllPath::split($orphan->key);
+                $this->io->writeln(sprintf('    - %s', $shortKey));
+                foreach ($orphan->dynamicCandidates as $candidate) {
+                    $this->io->writeln(sprintf(
+                        '      <fg=gray>↳ possibly referenced dynamically: %s:%d (suggested suppression: %s*)</>',
+                        $candidate->file,
+                        $candidate->line,
+                        $candidate->staticPrefix,
+                    ));
+                }
             }
             $this->io->newLine();
         }

@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Renderer;
 
 use KonradMichalik\Typo3TranslationValidator\Renderer\CliReportRenderer;
-use KonradMichalik\Typo3TranslationValidator\Result\{MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\{BufferedOutput, OutputInterface};
@@ -73,6 +73,41 @@ final class CliReportRendererTest extends TestCase
         self::assertStringContainsString('- b', $output);
         self::assertStringContainsString('- c', $output);
         self::assertStringContainsString('Found 3 orphan key(s) across 2 XLIFF file(s)', $output);
+    }
+
+    public function testRendersDynamicCandidateHintBelowMatchingOrphan(): void
+    {
+        $renderer = new CliReportRenderer($this->io, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult(
+                    'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:history.record.set',
+                    [new DynamicReferenceCandidate('history.record.', 'Classes/Utility/DiffUtility.php', 42)],
+                ),
+            ],
+        ));
+
+        $output = $this->output->fetch();
+        self::assertStringContainsString('Classes/Utility/DiffUtility.php:42', $output);
+        self::assertStringContainsString('history.record.*', $output);
+    }
+
+    public function testOmitsDynamicCandidateHintWhenOrphanHasNoMatch(): void
+    {
+        $renderer = new CliReportRenderer($this->io, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:a')],
+        ));
+
+        self::assertStringNotContainsString('↳', $this->output->fetch());
     }
 
     public function testSkipsMissingSectionWhenIncludeMissingDisabled(): void

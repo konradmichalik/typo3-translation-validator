@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
 
 /**
@@ -22,7 +22,7 @@ use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final class PhpScanner extends AbstractScanner
+final class PhpScanner extends AbstractScanner implements DynamicCandidateProviderInterface
 {
     private const CLASSES_RELATIVE_PATH = 'Classes';
 
@@ -57,6 +57,21 @@ final class PhpScanner extends AbstractScanner
         }
 
         return $this->deduplicate($occurrences);
+    }
+
+    public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
+
+        $candidates = [];
+        foreach ($this->readFiles($extensionRoot, self::CLASSES_RELATIVE_PATH, ['php']) as [$content, $relativePath]) {
+            foreach (LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($content, $extensionKey, $constants) as [$prefix, $line]) {
+                $candidates[] = new DynamicReferenceCandidate($prefix, $relativePath, $line);
+            }
+        }
+
+        return $candidates;
     }
 
     /**

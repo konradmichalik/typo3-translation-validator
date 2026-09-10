@@ -376,6 +376,68 @@ PHP;
         self::assertSame([], $this->toArray(LllStringExtractor::extractReferences($text)));
     }
 
+    public function testExtractsDynamicPrefixFromDanglingPhpConcat(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+return [
+    'partial' => $ll . 'plugin.',
+    'real'    => $ll . 'real_key',
+];
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php));
+
+        self::assertCount(1, $found);
+        self::assertSame('plugin.', $found[0][0]);
+        self::assertSame(4, $found[0][1]);
+    }
+
+    public function testYieldsNoDynamicPrefixesWhenPhpConcatIsFullyResolved(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+return ['x' => $ll . 'key'];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php)));
+    }
+
+    public function testDynamicPrefixesFromPhpIgnoreWholeFileReferencesWithoutKey(): void
+    {
+        $php = <<<'PHP'
+<?php
+return ['labels' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf'];
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php)));
+    }
+
+    public function testExtractsDynamicPrefixFromDanglingYamlValue(): void
+    {
+        $yaml = <<<'YAML'
+prefix: 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:history.record.'
+real:   'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:key'
+YAML;
+
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromYaml($yaml));
+
+        self::assertCount(1, $found);
+        self::assertSame('history.record.', $found[0][0]);
+        self::assertSame(1, $found[0][1]);
+    }
+
+    public function testDynamicPrefixesFromYamlIgnoreWholeFileReferences(): void
+    {
+        $yaml = <<<'YAML'
+labels: 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf'
+YAML;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractDynamicPrefixesFromYaml($yaml)));
+    }
+
     /**
      * @param iterable<array{0: string, 1: int}> $iterable
      *

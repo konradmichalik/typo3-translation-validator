@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 
 /**
  * TcaScanner.
@@ -21,7 +21,7 @@ use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final class TcaScanner extends AbstractScanner
+final class TcaScanner extends AbstractScanner implements DynamicCandidateProviderInterface
 {
     private const TCA_RELATIVE_PATH = 'Configuration/TCA';
 
@@ -35,17 +35,27 @@ final class TcaScanner extends AbstractScanner
         $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $occurrences = [];
-        foreach ($this->findFiles($extensionRoot.'/'.self::TCA_RELATIVE_PATH, ['php']) as $file) {
-            $content = @file_get_contents($file->getRealPath());
-            if (false === $content) {
-                continue;
-            }
-            $relativePath = $this->relativePath($extensionRoot, $file->getRealPath());
+        foreach ($this->readFiles($extensionRoot, self::TCA_RELATIVE_PATH, ['php']) as [$content, $relativePath]) {
             foreach (LllStringExtractor::extractFromPhpResolvingConcats($content, $extensionKey, $constants) as [$key, $line]) {
                 $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
             }
         }
 
         return $occurrences;
+    }
+
+    public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
+    {
+        $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $constants = $this->constantIndexFactory->forExtension($extensionPath);
+
+        $candidates = [];
+        foreach ($this->readFiles($extensionRoot, self::TCA_RELATIVE_PATH, ['php']) as [$content, $relativePath]) {
+            foreach (LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($content, $extensionKey, $constants) as [$prefix, $line]) {
+                $candidates[] = new DynamicReferenceCandidate($prefix, $relativePath, $line);
+            }
+        }
+
+        return $candidates;
     }
 }

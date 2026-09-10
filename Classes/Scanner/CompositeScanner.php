@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 
 /**
  * CompositeScanner.
@@ -45,5 +45,27 @@ final readonly class CompositeScanner
         }
 
         return $occurrences;
+    }
+
+    /**
+     * Run {@see DynamicCandidateProviderInterface::scanDynamicCandidates()} on
+     * every registered scanner that implements it, merging their findings.
+     * Scanners that don't implement the interface are silently skipped.
+     *
+     * @return list<DynamicReferenceCandidate>
+     */
+    public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
+    {
+        $candidates = [];
+        foreach ($this->scanners as $scanner) {
+            if (!$scanner instanceof DynamicCandidateProviderInterface) {
+                continue;
+            }
+            foreach ($scanner->scanDynamicCandidates($extensionKey, $extensionPath) as $candidate) {
+                $candidates[] = $candidate;
+            }
+        }
+
+        return $candidates;
     }
 }

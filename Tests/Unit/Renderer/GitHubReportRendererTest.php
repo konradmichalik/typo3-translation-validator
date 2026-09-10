@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Renderer;
 
 use KonradMichalik\Typo3TranslationValidator\Renderer\GitHubReportRenderer;
-use KonradMichalik\Typo3TranslationValidator\Result\{MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -46,6 +46,30 @@ final class GitHubReportRendererTest extends TestCase
             '::warning file=Resources/Private/Language/locallang.xlf::Orphan translation key in my_ext: unused',
             $text,
         );
+    }
+
+    public function testAppendsDynamicCandidateHintToOrphanWarningMessage(): void
+    {
+        $output = new BufferedOutput();
+        $renderer = new GitHubReportRenderer($output, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult(
+                    'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:history.record.set',
+                    [new DynamicReferenceCandidate('history.record.', 'Classes/Utility/DiffUtility.php', 42)],
+                ),
+            ],
+        ));
+        $renderer->finish();
+
+        $text = $output->fetch();
+        self::assertStringContainsString('possibly referenced dynamically', $text);
+        self::assertStringContainsString('Classes/Utility/DiffUtility.php', $text);
+        self::assertStringContainsString('history.record.*', $text);
     }
 
     public function testIncludesLineForMissingReferenceWhenIncludeMissing(): void
