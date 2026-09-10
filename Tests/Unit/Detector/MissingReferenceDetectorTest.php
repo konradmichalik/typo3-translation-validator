@@ -57,14 +57,16 @@ final class MissingReferenceDetectorTest extends TestCase
 
         $missing = $this->detector->detect('my_ext', $defined, $occurrences);
 
+        // Findings are keyed and sorted by LLL path, so `also.missing` precedes
+        // `typo` regardless of the order the scanners produced them in.
         self::assertCount(2, $missing);
-        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:typo', $missing[0]->key);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:also.missing', $missing[0]->key);
         self::assertCount(1, $missing[0]->occurrences);
-        self::assertSame('Templates/Demo.html', $missing[0]->occurrences[0]->file);
-        self::assertSame(5, $missing[0]->occurrences[0]->line);
-        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:also.missing', $missing[1]->key);
-        self::assertSame('Classes/Service/Demo.php', $missing[1]->occurrences[0]->file);
-        self::assertSame(12, $missing[1]->occurrences[0]->line);
+        self::assertSame('Classes/Service/Demo.php', $missing[0]->occurrences[0]->file);
+        self::assertSame(12, $missing[0]->occurrences[0]->line);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:typo', $missing[1]->key);
+        self::assertSame('Templates/Demo.html', $missing[1]->occurrences[0]->file);
+        self::assertSame(5, $missing[1]->occurrences[0]->line);
     }
 
     public function testDoesNotReportReferencesThatCarryAFluidDefaultArgument(): void

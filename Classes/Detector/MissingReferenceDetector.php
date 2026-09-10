@@ -82,6 +82,10 @@ final readonly class MissingReferenceDetector
             $byKey[$occurrence->key][] = $occurrence;
         }
 
+        // Stable output: report order must not depend on scan order, so that
+        // CI logs and JSON payloads diff cleanly between runs and machines.
+        ksort($byKey);
+
         $missing = [];
         foreach ($byKey as $key => $list) {
             $missing[] = new MissingReferenceResult($key, $list);
