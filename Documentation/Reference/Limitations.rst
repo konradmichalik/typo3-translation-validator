@@ -66,6 +66,12 @@ below lists known gaps and the recommended workaround.
         source manually. This is a best-effort hint, not a suppression: the
         orphan is still reported. It is not available for JavaScript
         (``TYPO3.lang['prefix.' + var]``), which is not detected at all yet.
+    * - Very large source files are skipped
+      - A file above 4 MB is not scanned. Reading it whole and (for PHP)
+        expanding it into a syntax tree an order of magnitude larger would
+        exhaust the memory limit and abort the run instead of producing a
+        report. Nothing a translation reference lives in comes near that size;
+        minified bundles under ``Resources/Public`` do.
     * - Labels referenced only from ``ext_conf_template.txt``
       - Extension-configuration labels are not scanned, so keys used solely
         there can surface as false orphans. Silence them with

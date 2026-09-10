@@ -136,7 +136,15 @@ Options
     *   ``json`` — single JSON document with ``{"extensions": [...]}`` shape;
         ideal for piping into custom tooling
     *   ``github`` — emits one ``::warning file=...,line=N::message`` per
-        finding for inline display on pull-request diffs in GitHub Actions
+        finding for inline display on pull-request diffs in GitHub Actions.
+        Paths are written relative to the process working directory (e.g.
+        ``packages/my_extension/Resources/…``), because that is what GitHub
+        resolves annotations against — run the command from the repository
+        root.
+
+    ``json`` and ``github`` emit nothing but the payload: the banner and
+    section headings of the ``cli`` format are suppressed. Findings are sorted,
+    so repeated runs of the same code produce byte-identical output.
 
     Mirrors the ``--format`` flag of :ref:`translations:validate
     <usage-validate>`.
@@ -184,9 +192,11 @@ Options
     :Default: ``<ext>/Configuration/TranslationValidator.baseline.json`` (or :confval:`orphans.baseline`)
 
     Override the baseline file path used by ``--baseline`` and
-    ``--generate-baseline``. With ``--vendor`` / multiple extensions this single
-    path is shared across all of them, so rely on the per-extension default in
-    that case.
+    ``--generate-baseline``. Rejected in combination with ``--vendor`` or more
+    than one extension key: a single file cannot hold several extensions'
+    baselines, and ``--generate-baseline`` would overwrite it once per
+    extension, leaving only the last one's findings. Rely on the per-extension
+    default in that case.
 
 
 Output
