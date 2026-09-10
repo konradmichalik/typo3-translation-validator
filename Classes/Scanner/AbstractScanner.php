@@ -38,7 +38,7 @@ abstract class AbstractScanner implements ScannerInterface
      *
      * @return iterable<SplFileInfo>
      */
-    protected function findFiles(string $path, array $extensions): iterable
+    final protected function findFiles(string $path, array $extensions): iterable
     {
         if (!is_dir($path)) {
             return [];
@@ -62,7 +62,7 @@ abstract class AbstractScanner implements ScannerInterface
      * Resolve symlinks so that `getRealPath()` on found files stays comparable
      * (macOS `/tmp` → `/private/tmp` is the canonical example).
      */
-    protected function normalizeExtensionRoot(string $extensionPath): string
+    final protected function normalizeExtensionRoot(string $extensionPath): string
     {
         $real = realpath($extensionPath);
 
@@ -74,7 +74,7 @@ abstract class AbstractScanner implements ScannerInterface
      * so the report shows `Resources/Private/Templates/Foo.html` rather than
      * `/var/www/html/.Build/14/packages/translation_test/Resources/…`.
      */
-    protected function relativePath(string $extensionRoot, string $absolutePath): string
+    final protected function relativePath(string $extensionRoot, string $absolutePath): string
     {
         return ltrim(substr($absolutePath, strlen($extensionRoot)), '/');
     }
@@ -87,7 +87,7 @@ abstract class AbstractScanner implements ScannerInterface
      *
      * @return iterable<array{0: string, 1: string}>
      */
-    protected function readFiles(string $extensionRoot, string $relativeDir, array $extensions): iterable
+    final protected function readFiles(string $extensionRoot, string $relativeDir, array $extensions): iterable
     {
         foreach ($this->findFiles($extensionRoot.'/'.$relativeDir, $extensions) as $file) {
             $content = SourceFile::read($file->getRealPath());
@@ -107,7 +107,7 @@ abstract class AbstractScanner implements ScannerInterface
      *
      * @return list<ReferenceOccurrence>
      */
-    protected function collectLllLiterals(string $extensionRoot, array $directories, array $extensions): array
+    final protected function collectLllLiterals(string $extensionRoot, array $directories, array $extensions): array
     {
         $occurrences = [];
         foreach ($directories as $directory) {

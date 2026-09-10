@@ -18,3 +18,15 @@ parameters:
 
 	type_coverage:
 		constant: 0
+
+	# ergebnis/phpstan-rules 0.4.0 enabled these three rules without an explicit
+	# default in the preset. They flag established, deliberate patterns across
+	# this codebase (named arguments, constructor defaults, error suppression),
+	# so we keep them off rather than rewrite 200+ call sites.
+	ergebnis:
+		noNamedArgument:
+			enabled: false
+		noConstructorParameterWithDefaultValue:
+			enabled: false
+		noErrorSuppression:
+			enabled: false
