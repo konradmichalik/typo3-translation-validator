@@ -67,6 +67,22 @@ final class ValidateCommandTest extends FunctionalTestCase
         self::assertStringContainsString('does_not_exist', $this->commandTester->getDisplay());
     }
 
+    public function testJsonOutputIsParseableAndFreeOfHumanReadableDecorations(): void
+    {
+        // The title banner and per-extension section headings must not be
+        // written when a machine-readable format was requested — they would
+        // make the payload unparseable for `jq` and friends.
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--format' => 'json',
+        ]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringNotContainsString('Translation Validator', $display);
+        self::assertStringNotContainsString('Extension: translation_test', $display);
+        self::assertIsArray(json_decode($display, true, flags: \JSON_THROW_ON_ERROR));
+    }
+
     public function testFiltersValidatorsViaOnlyOption(): void
     {
         $exitCode = $this->commandTester->execute([
