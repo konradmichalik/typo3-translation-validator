@@ -13,14 +13,14 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Command;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\{BaselineFilter, DynamicCandidateMatcher, MissingReferenceDetector, OrphanDetector};
+use KonradMichalik\Typo3TranslationValidator\Detector\BaselineFilter;
 use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
 use KonradMichalik\Typo3TranslationValidator\Renderer\{CliReportRenderer, GitHubReportRenderer, JsonReportRenderer, ReportRendererInterface};
-use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, ReferenceOccurrence, ReportStats};
-use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
-use KonradMichalik\Typo3TranslationValidator\Service\{BaselineStore, DefinedKeyCollector, ExtensionConfigLoader, ExtensionPathResolver, ExtensionTargetSelector};
-use KonradMichalik\Typo3TranslationValidator\Utility\{LllPath, StringUtility};
+use KonradMichalik\Typo3TranslationValidator\Result\OrphanReport;
+use KonradMichalik\Typo3TranslationValidator\Service\{BaselinePathResolver, BaselineStore, ExtensionPathResolver, ExtensionTargetSelector, OrphanReportBuilder};
+use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 use MoveElevator\ComposerTranslationValidator\Result\FormatType;
+use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
@@ -42,17 +42,11 @@ use function sprintf;
 #[AsCommand(name: 'translations:orphans', description: 'Detect orphan (unused) translation keys in TYPO3 extensions.')]
 final class FindOrphansCommand extends Command
 {
-    private const DEFAULT_BASELINE_RELATIVE_PATH = 'Configuration/TranslationValidator.baseline.json';
-
     public function __construct(
         private readonly ExtensionPathResolver $pathResolver,
         private readonly ExtensionTargetSelector $targetSelector,
-        private readonly DefinedKeyCollector $definedKeyCollector,
-        private readonly CompositeScanner $scanner,
-        private readonly OrphanDetector $orphanDetector,
-        private readonly DynamicCandidateMatcher $dynamicCandidateMatcher,
-        private readonly MissingReferenceDetector $missingDetector,
-        private readonly ExtensionConfigLoader $configLoader,
+        private readonly OrphanReportBuilder $reportBuilder,
+        private readonly BaselinePathResolver $baselinePathResolver,
         private readonly BaselineStore $baselineStore,
         private readonly BaselineFilter $baselineFilter,
     ) {
@@ -79,7 +73,7 @@ final class FindOrphansCommand extends Command
             )
             ->addOption('baseline', null, InputOption::VALUE_NONE, 'Ignore findings recorded in the baseline file; fail only on findings introduced afterwards.')
             ->addOption('generate-baseline', null, InputOption::VALUE_NONE, 'Write the current findings to the baseline file and exit successfully.')
-            ->addOption('baseline-file', null, InputOption::VALUE_REQUIRED, 'Override the baseline file path (default: <ext>/Configuration/TranslationValidator.baseline.json or orphans.baseline from YAML).')
+            ->addOption('baseline-file', null, InputOption::VALUE_REQUIRED, 'Override the baseline file path (default: <ext>/'.BaselinePathResolver::DEFAULT_RELATIVE_PATH.' or orphans.baseline from YAML).')
             ->addUsage('my_extension')
             ->addUsage('ext_a ext_b ext_c')
             ->addUsage('--vendor=acme')
@@ -116,6 +110,14 @@ final class FindOrphansCommand extends Command
 
         $includeMissing = (bool) $input->getOption('include-missing') || in_array('missing', $failOn, true);
         $baselineFileOverride = $this->stringOption($input, 'baseline-file');
+
+        if (null !== $baselineFileOverride && count($extensions) > 1) {
+            // Every extension would read from — and --generate-baseline would
+            // overwrite — the same file, leaving only the last one's findings.
+            $io->error('--baseline-file addresses a single file and cannot be combined with multiple extensions or --vendor.');
+
+            return Command::FAILURE;
+        }
 
         if ((bool) $input->getOption('generate-baseline')) {
             return $this->generateBaselines($extensions, $includeMissing, $baselineFileOverride, $io);
@@ -183,7 +185,7 @@ final class FindOrphansCommand extends Command
                 return null;
             }
 
-            $report = $this->scan($extensionKey, $extensionPath, $includeMissing);
+            $report = $this->reportBuilder->build($extensionKey, $extensionPath, $includeMissing);
 
             if ($useBaseline) {
                 $report = $this->applyBaseline($report, $extensionPath, $baselineFileOverride, $format, $io);
@@ -207,8 +209,15 @@ final class FindOrphansCommand extends Command
         FormatType $format,
         SymfonyStyle $io,
     ): ?OrphanReport {
-        $baselinePath = $this->resolveBaselinePath($extensionPath, $baselineFileOverride);
-        $baseline = $this->baselineStore->load($baselinePath);
+        try {
+            $baselinePath = $this->baselinePathResolver->resolve($extensionPath, $baselineFileOverride);
+            $baseline = $this->baselineStore->load($baselinePath);
+        } catch (RuntimeException $exception) {
+            $io->error($exception->getMessage());
+
+            return null;
+        }
+
         if (null === $baseline) {
             $io->error(sprintf('Baseline file "%s" not found. Run with --generate-baseline first.', $baselinePath));
 
@@ -239,9 +248,16 @@ final class FindOrphansCommand extends Command
                 return Command::FAILURE;
             }
 
-            $report = $this->scan($extensionKey, $extensionPath, $includeMissing);
-            $baselinePath = $this->resolveBaselinePath($extensionPath, $baselineFileOverride);
-            $this->baselineStore->write($baselinePath, $report, date('Y-m-d'));
+            $report = $this->reportBuilder->build($extensionKey, $extensionPath, $includeMissing);
+
+            try {
+                $baselinePath = $this->baselinePathResolver->resolve($extensionPath, $baselineFileOverride);
+                $this->baselineStore->write($baselinePath, $report, date('Y-m-d'));
+            } catch (RuntimeException $exception) {
+                $io->error($exception->getMessage());
+
+                return Command::FAILURE;
+            }
 
             $io->success(sprintf(
                 'Wrote baseline for "%s": %d orphan(s), %d missing reference(s) → %s',
@@ -264,17 +280,6 @@ final class FindOrphansCommand extends Command
 
             return null;
         }
-    }
-
-    private function resolveBaselinePath(string $extensionPath, ?string $override): string
-    {
-        if (null !== $override) {
-            return $override;
-        }
-
-        $relative = $this->configLoader->loadBaselinePath($extensionPath) ?? self::DEFAULT_BASELINE_RELATIVE_PATH;
-
-        return rtrim($extensionPath, '/').'/'.$relative;
     }
 
     private function stringOption(InputInterface $input, string $name): ?string
@@ -334,67 +339,5 @@ final class FindOrphansCommand extends Command
         }
 
         return $levels;
-    }
-
-    private function scan(string $extensionKey, string $extensionPath, bool $includeMissing): OrphanReport
-    {
-        $startNs = hrtime(true);
-
-        $definedKeys = $this->definedKeyCollector->collect($extensionKey, $extensionPath);
-        $occurrences = $this->scanner->scan($extensionKey, $extensionPath);
-        $referencedKeys = array_values(array_unique(array_map(static fn ($occurrence) => $occurrence->key, $occurrences)));
-        $suppressions = $this->configLoader->loadSuppressions($extensionPath);
-        $ignorePaths = $this->configLoader->loadIgnorePaths($extensionPath);
-
-        $orphans = $this->orphanDetector->detect($definedKeys, $referencedKeys, $suppressions);
-        $dynamicCandidates = $this->scanner->scanDynamicCandidates($extensionKey, $extensionPath);
-        $orphans = $this->dynamicCandidateMatcher->annotate($orphans, $dynamicCandidates);
-        $missing = $includeMissing
-            ? $this->missingDetector->detect($extensionKey, $definedKeys, $occurrences, $suppressions, $ignorePaths)
-            : [];
-
-        $stats = new ReportStats(
-            durationMs: (int) round((hrtime(true) - $startNs) / 1_000_000),
-            xliffFileCount: $this->countDistinctXliffFiles($definedKeys),
-            referenceSourceFileCount: $this->countDistinctSourceFiles($occurrences),
-        );
-
-        return new OrphanReport(
-            extensionKey: $extensionKey,
-            totalDefined: count($definedKeys),
-            totalReferenced: count($referencedKeys),
-            orphans: $orphans,
-            missingReferences: $missing,
-            stats: $stats,
-        );
-    }
-
-    /**
-     * @param list<string> $definedKeys
-     */
-    private function countDistinctXliffFiles(array $definedKeys): int
-    {
-        $files = [];
-        foreach ($definedKeys as $key) {
-            [$file] = LllPath::split($key);
-            if ('' !== $file) {
-                $files[$file] = true;
-            }
-        }
-
-        return count($files);
-    }
-
-    /**
-     * @param list<ReferenceOccurrence> $occurrences
-     */
-    private function countDistinctSourceFiles(array $occurrences): int
-    {
-        $files = [];
-        foreach ($occurrences as $occurrence) {
-            $files[$occurrence->file] = true;
-        }
-
-        return count($files);
     }
 }

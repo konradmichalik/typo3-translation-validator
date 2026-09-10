@@ -181,6 +181,44 @@ final class BaselineStoreTest extends TestCase
         self::assertFalse($baseline->containsMissingReference('', 'Classes/Bar.php'));
     }
 
+    public function testRefusesToWriteThroughASymlinkedBaselinePath(): void
+    {
+        // A scanned package can commit its baseline path as a symlink;
+        // file_put_contents would follow it and write outside the extension.
+        $outside = sys_get_temp_dir().'/translation-validator-symlink-target-'.bin2hex(random_bytes(8));
+        $link = sys_get_temp_dir().'/translation-validator-symlink-'.bin2hex(random_bytes(8)).'.json';
+        symlink($outside, $link);
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('is a symbolic link');
+            $this->store->write($link, $this->report(['LLL:EXT:my_ext/x.xlf:a'], []), '2026-01-01');
+        } finally {
+            @unlink($link);
+            @unlink($outside);
+        }
+    }
+
+    public function testSubstitutesInvalidUtf8InKeysInsteadOfAbortingTheWrite(): void
+    {
+        $path = sys_get_temp_dir().'/translation-validator-utf8-'.bin2hex(random_bytes(8)).'.json';
+
+        try {
+            $this->store->write($path, new OrphanReport(
+                extensionKey: 'my_ext',
+                totalDefined: 1,
+                totalReferenced: 0,
+                orphans: [new OrphanResult("LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:bad\xFFkey")],
+            ), '2026-01-01');
+
+            $decoded = json_decode((string) file_get_contents($path), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($decoded);
+            self::assertCount(1, $decoded['orphans']);
+        } finally {
+            @unlink($path);
+        }
+    }
+
     /**
      * @param list<string>                         $orphans
      * @param list<array{0:string,1:string,2:int}> $missing [key, file, line]
