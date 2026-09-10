@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Renderer;
 
 use KonradMichalik\Typo3TranslationValidator\Renderer\JsonReportRenderer;
-use KonradMichalik\Typo3TranslationValidator\Result\{MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -72,6 +72,33 @@ final class JsonReportRendererTest extends TestCase
             $payload['extensions'][0]['orphans'][0]['key'],
         );
         self::assertArrayNotHasKey('missingReferences', $payload['extensions'][0]);
+        self::assertSame([], $payload['extensions'][0]['orphans'][0]['dynamicCandidates']);
+    }
+
+    public function testIncludesDynamicCandidatesArrayForMatchingOrphan(): void
+    {
+        $output = new BufferedOutput();
+        $renderer = new JsonReportRenderer($output, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 1,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult(
+                    'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:history.record.set',
+                    [new DynamicReferenceCandidate('history.record.', 'Classes/Utility/DiffUtility.php', 42)],
+                ),
+            ],
+        ));
+        $renderer->finish();
+
+        $payload = json_decode($output->fetch(), true, flags: \JSON_THROW_ON_ERROR);
+        $candidates = $payload['extensions'][0]['orphans'][0]['dynamicCandidates'];
+        self::assertCount(1, $candidates);
+        self::assertSame('Classes/Utility/DiffUtility.php', $candidates[0]['file']);
+        self::assertSame(42, $candidates[0]['line']);
+        self::assertSame('history.record.*', $candidates[0]['suggestedSuppression']);
     }
 
     public function testIncludesMissingReferencesWithOccurrencesWhenEnabled(): void

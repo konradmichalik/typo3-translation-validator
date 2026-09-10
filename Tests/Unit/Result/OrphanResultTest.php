@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Result;
 
-use KonradMichalik\Typo3TranslationValidator\Result\OrphanResult;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanResult};
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,5 +29,24 @@ final class OrphanResultTest extends TestCase
         $result = new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:orphan.key');
 
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:orphan.key', $result->key);
+    }
+
+    public function testDynamicCandidatesDefaultToEmptyArray(): void
+    {
+        $result = new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:orphan.key');
+
+        self::assertSame([], $result->dynamicCandidates);
+    }
+
+    public function testDynamicCandidatesAreStoredCorrectly(): void
+    {
+        $candidate = new DynamicReferenceCandidate('history.record.', 'Classes/Utility/DiffUtility.php', 42);
+
+        $result = new OrphanResult(
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:history.record.someKey',
+            [$candidate],
+        );
+
+        self::assertSame([$candidate], $result->dynamicCandidates);
     }
 }

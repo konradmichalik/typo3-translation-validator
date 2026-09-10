@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Result\OrphanReport;
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanReport};
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -37,10 +37,11 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
         foreach ($report->orphans as $orphan) {
             [$file, $shortKey] = LllPath::split($orphan->key);
             $this->output->writeln(sprintf(
-                '::warning file=%s::Orphan translation key in %s: %s',
+                '::warning file=%s::Orphan translation key in %s: %s%s',
                 $this->escape($file),
                 $this->escape($report->extensionKey),
                 $this->escape($shortKey),
+                $this->dynamicCandidateSuffix($orphan->dynamicCandidates),
             ));
         }
 
@@ -63,6 +64,24 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
     }
 
     public function finish(): void {}
+
+    /**
+     * @param list<DynamicReferenceCandidate> $candidates
+     */
+    private function dynamicCandidateSuffix(array $candidates): string
+    {
+        $parts = [];
+        foreach ($candidates as $candidate) {
+            $parts[] = sprintf(
+                ' (possibly referenced dynamically: %s:%d, suggested suppression: %s*)',
+                $this->escape($candidate->file),
+                $candidate->line,
+                $this->escape($candidate->staticPrefix),
+            );
+        }
+
+        return implode('', $parts);
+    }
 
     /**
      * GitHub workflow commands use `::`, `%`, `\r` and `\n` as control

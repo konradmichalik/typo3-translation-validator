@@ -39,7 +39,17 @@ final class JsonReportRenderer implements ReportRendererInterface
             'totalDefined' => $report->totalDefined,
             'totalReferenced' => $report->totalReferenced,
             'orphans' => array_map(
-                static fn ($orphan) => ['key' => $orphan->key],
+                static fn ($orphan) => [
+                    'key' => $orphan->key,
+                    'dynamicCandidates' => array_map(
+                        static fn ($candidate) => [
+                            'file' => $candidate->file,
+                            'line' => $candidate->line,
+                            'suggestedSuppression' => $candidate->staticPrefix.'*',
+                        ],
+                        $orphan->dynamicCandidates,
+                    ),
+                ],
                 $report->orphans,
             ),
         ];

@@ -78,6 +78,25 @@ abstract class AbstractScanner implements ScannerInterface
     }
 
     /**
+     * Shared helper: walk a single directory beneath the extension root and
+     * yield `[content, relativePath]` pairs, skipping files that fail to read.
+     *
+     * @param list<string> $extensions file extensions without leading dot
+     *
+     * @return iterable<array{0: string, 1: string}>
+     */
+    protected function readFiles(string $extensionRoot, string $relativeDir, array $extensions): iterable
+    {
+        foreach ($this->findFiles($extensionRoot.'/'.$relativeDir, $extensions) as $file) {
+            $content = @file_get_contents($file->getRealPath());
+            if (false === $content) {
+                continue;
+            }
+            yield [$content, $this->relativePath($extensionRoot, $file->getRealPath())];
+        }
+    }
+
+    /**
      * Shared helper for text-based scanners: collect keyed ``LLL:EXT:`` literals
      * from every matching file beneath the given directories.
      *

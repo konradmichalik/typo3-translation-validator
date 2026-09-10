@@ -58,6 +58,14 @@ below lists known gaps and the recommended workaround.
         such as ``validationerror_validation.*`` or
         ``flexform.main.formnote.*``), or emit synthetic references from a
         custom scanner when the fragments can be enumerated statically.
+
+        When such a dynamic construction (PHP/YAML concatenation or a Fluid
+        ``{variable}``-interpolated key) shares its static prefix with a
+        reported orphan, the orphan report annotates it with the construction
+        site and a ready-to-use suppression pattern — no need to grep the
+        source manually. This is a best-effort hint, not a suppression: the
+        orphan is still reported. It is not available for JavaScript
+        (``TYPO3.lang['prefix.' + var]``), which is not detected at all yet.
     * - Labels referenced only from ``ext_conf_template.txt``
       - Extension-configuration labels are not scanned, so keys used solely
         there can surface as false orphans. Silence them with
