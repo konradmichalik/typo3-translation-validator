@@ -114,6 +114,28 @@ final class DefinedKeyCollectorTest extends TestCase
         );
     }
 
+    public function testDoesNotMisclassifyShortSourceFilenamesAsTranslations(): void
+    {
+        // Under the `direct` domain naming scheme a domain like `my_ext.db`
+        // resolves to db.xlf. Skipping those as "German"/"Belarusian"
+        // translations would drop every key they define, turning each of their
+        // references into a phantom missing reference.
+        $this->writeXliff('db.xlf', ['tca.title']);
+        $this->writeXliff('be.xlf', ['module.title']);
+        $this->writeXliff('de.db.xlf', ['tca.title'], targetLanguage: 'de');
+
+        $keys = $this->collector->collect('my_ext', $this->extPath);
+        sort($keys);
+
+        self::assertSame(
+            [
+                'LLL:EXT:my_ext/Resources/Private/Language/be.xlf:module.title',
+                'LLL:EXT:my_ext/Resources/Private/Language/db.xlf:tca.title',
+            ],
+            $keys,
+        );
+    }
+
     public function testAggregatesMultipleSourceFiles(): void
     {
         $this->writeXliff('locallang.xlf', ['root.key']);
