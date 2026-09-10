@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class LllStringExtractorTest extends TestCase
 {
-    public function testExtractsLllStringsFromPhpTokens(): void
+    public function testExtractsLllStringsFromPhpLiterals(): void
     {
         $php = <<<'PHP'
 <?php
@@ -34,7 +34,7 @@ return [
 ];
 PHP;
 
-        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
 
         self::assertCount(2, $found);
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo', $found[0][0]);
@@ -52,7 +52,7 @@ PHP;
 return 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real';
 PHP;
 
-        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
 
         self::assertCount(1, $found);
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real', $found[0][0]);
@@ -69,7 +69,7 @@ $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:plugin.';
 $valid = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo';
 PHP;
 
-        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
 
         self::assertCount(1, $found);
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:foo', $found[0][0]);
@@ -133,7 +133,7 @@ return [
 ];
 PHP;
 
-        $found = $this->toArray(LllStringExtractor::extractFromPhp($php));
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
 
         self::assertCount(1, $found);
         self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real', $found[0][0]);

@@ -16,6 +16,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use PhpParser\{Error, NodeTraverser, Parser, ParserFactory};
+use PhpParser\Node\Stmt;
 use Psr\Log\{LoggerInterface, NullLogger};
 
 use function sprintf;
@@ -44,14 +45,7 @@ final readonly class AstTranslationExtractor
      */
     public function extract(string $content, string $filePath, string $extensionKey, string $relativePath, array $helperMethods): array
     {
-        try {
-            $ast = $this->parser->parse($content);
-        } catch (Error $error) {
-            $this->logger->notice(sprintf('Skipping unparsable PHP file %s: %s', $filePath, $error->getMessage()));
-
-            return [];
-        }
-
+        $ast = $this->parse($content, $filePath);
         if (null === $ast) {
             return [];
         }
@@ -62,5 +56,60 @@ final readonly class AstTranslationExtractor
         $traverser->traverse($ast);
 
         return $visitor->getOccurrences();
+    }
+
+    /**
+     * Like {@see extract()} but additionally collects the loose ``LLL:EXT:``
+     * literals and concatenations that {@see LllConcatVisitor} resolves.
+     *
+     * Parsing dominates the scan (php-parser accounts for ~90% of it), so both
+     * visitors run against a single AST instead of the file being parsed twice.
+     * Neither visitor mutates nodes, which makes stacking them on one traverser
+     * equivalent to two separate traversals.
+     *
+     * @param list<string> $helperMethods method names recognised as translation helpers
+     *
+     * @return list<ReferenceOccurrence>
+     */
+    public function extractIncludingLllLiterals(
+        string $content,
+        string $filePath,
+        string $extensionKey,
+        string $relativePath,
+        array $helperMethods,
+        ?ClassConstantIndex $constants = null,
+    ): array {
+        $ast = $this->parse($content, $filePath);
+        if (null === $ast) {
+            return [];
+        }
+
+        $translations = new PhpTranslationVisitor($this->normalizer, $extensionKey, $relativePath, $helperMethods);
+        $literals = new LllConcatVisitor($extensionKey, $constants);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($translations);
+        $traverser->addVisitor($literals);
+        $traverser->traverse($ast);
+
+        $occurrences = $translations->getOccurrences();
+        foreach (LllStringExtractor::filterLllCandidates($literals->getCandidates()) as [$key, $line]) {
+            $occurrences[] = new ReferenceOccurrence($key, $relativePath, $line);
+        }
+
+        return $occurrences;
+    }
+
+    /**
+     * @return array<Stmt>|null null when the file does not parse (already logged)
+     */
+    private function parse(string $content, string $filePath): ?array
+    {
+        try {
+            return $this->parser->parse($content);
+        } catch (Error $error) {
+            $this->logger->notice(sprintf('Skipping unparsable PHP file %s: %s', $filePath, $error->getMessage()));
+
+            return null;
+        }
     }
 }

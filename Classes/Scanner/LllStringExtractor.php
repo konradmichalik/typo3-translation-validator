@@ -16,7 +16,6 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 use PhpParser\{Error, NodeTraverser, ParserFactory};
 
-use function is_array;
 use function strlen;
 
 /**
@@ -42,32 +41,8 @@ final class LllStringExtractor
     private function __construct() {}
 
     /**
-     * Yield `[$lllString, $line]` pairs found inside `T_CONSTANT_ENCAPSED_STRING`
-     * tokens of the given PHP source. Comments are skipped natively by the
-     * tokenizer.
-     *
-     * @return iterable<array{0: string, 1: int}>
-     */
-    public static function extractFromPhp(string $content): iterable
-    {
-        foreach (token_get_all($content) as $token) {
-            if (!is_array($token) || \T_CONSTANT_ENCAPSED_STRING !== $token[0]) {
-                continue;
-            }
-            $value = self::unquotePhpString($token[1]);
-            if (null === $value || !str_starts_with($value, self::LLL_PREFIX)) {
-                continue;
-            }
-            if (self::isConcatArtifact($value)) {
-                continue;
-            }
-            yield [$value, $token[2]];
-        }
-    }
-
-    /**
-     * Like {@see extractFromPhp()} but additionally resolves the classic TCA
-     * pattern where a prefix lives in a file-scope variable:
+     * Resolve the classic TCA pattern where a label prefix lives in a
+     * file-scope variable:
      *
      *     $ll = 'LLL:EXT:my_ext/.../locallang_db.xlf:';
      *     'title' => $ll . 'tx_demo';
@@ -75,8 +50,7 @@ final class LllStringExtractor
      * Returns the resolved literal `LLL:EXT:my_ext/.../locallang_db.xlf:tx_demo`
      * with the line number of the concat expression (not the assignment).
      *
-     * Falls back to a quiet empty iterable for unparseable PHP — callers may
-     * pair this with {@see extractFromPhp()} as a tokenizer-based safety net.
+     * Falls back to a quiet empty iterable for unparseable PHP.
      *
      * @return iterable<array{0: string, 1: int}>
      */
@@ -97,7 +71,22 @@ final class LllStringExtractor
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);
 
-        foreach ($visitor->getCandidates() as [$value, $line]) {
+        yield from self::filterLllCandidates($visitor->getCandidates());
+    }
+
+    /**
+     * Reduce raw {@see LllConcatVisitor} candidates to keyed ``LLL:EXT:``
+     * references. Public so callers that own the AST traversal themselves — see
+     * {@see AstTranslationExtractor::extractIncludingLllLiterals()} — can reuse
+     * the same filter instead of re-parsing the file.
+     *
+     * @param iterable<array{0: string, 1: int}> $candidates
+     *
+     * @return iterable<array{0: string, 1: int}>
+     */
+    public static function filterLllCandidates(iterable $candidates): iterable
+    {
+        foreach ($candidates as [$value, $line]) {
             if (!str_starts_with($value, self::LLL_PREFIX) || self::isConcatArtifact($value)) {
                 continue;
             }
@@ -239,21 +228,6 @@ final class LllStringExtractor
         }
 
         return $matches[1];
-    }
-
-    private static function unquotePhpString(string $raw): ?string
-    {
-        if (strlen($raw) < 2) {
-            return null;
-        }
-        $quote = $raw[0];
-        $inner = substr($raw, 1, -1);
-
-        return match ($quote) {
-            "'" => str_replace(['\\\\', "\\'"], ['\\', "'"], $inner),
-            '"' => stripcslashes($inner),
-            default => null,
-        };
     }
 
     /**
