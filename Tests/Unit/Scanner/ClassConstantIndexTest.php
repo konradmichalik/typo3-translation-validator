@@ -67,21 +67,12 @@ final class ClassConstantIndexTest extends TestCase
         self::assertSame('tx_field', $index->lookup('Field', 'TABLE_NAME'));
     }
 
-    public function testIsEmptyReflectsCollectedState(): void
-    {
-        $index = new ClassConstantIndex();
-        self::assertTrue($index->isEmpty());
-
-        $index->addSource("<?php class Answer { public const TABLE_NAME = 'x'; }");
-        self::assertFalse($index->isEmpty());
-    }
-
     public function testIgnoresUnparseablePhpQuietly(): void
     {
         $index = new ClassConstantIndex();
         $index->addSource('<?php class Broken { const ');
 
-        self::assertTrue($index->isEmpty());
+        self::assertNull($index->lookup('Broken', 'ANYTHING'));
     }
 
     public function testCollectsStaticPropertyStringDefault(): void

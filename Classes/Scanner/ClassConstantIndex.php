@@ -59,11 +59,6 @@ final class ClassConstantIndex
         return $this->staticProperties[$shortClassName.'::$'.$propertyName] ?? null;
     }
 
-    public function isEmpty(): bool
-    {
-        return [] === $this->map && [] === $this->staticProperties;
-    }
-
     private function indexClassLike(ClassLike $classLike): void
     {
         if (!$classLike->name instanceof Identifier) {

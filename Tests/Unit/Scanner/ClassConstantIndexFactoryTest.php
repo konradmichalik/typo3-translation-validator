@@ -68,7 +68,7 @@ PHP);
 
     public function testReturnsEmptyIndexWhenNoPhpPresent(): void
     {
-        self::assertTrue($this->factory->forExtension($this->extPath)->isEmpty());
+        self::assertNull($this->factory->forExtension($this->extPath)->lookup('Demo', 'X'));
     }
 
     private function writePhpFile(string $relativePath, string $content): void
