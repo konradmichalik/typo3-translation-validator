@@ -103,7 +103,7 @@ Options
 ..  confval:: extensions
 
     :type: argument (one or more)
-    :Default: -
+    :Default: none
 
     Extension keys to scan. Pass one or several space-separated keys, or
     omit when using ``--vendor``. Mutually exclusive with ``--vendor``.
@@ -111,7 +111,7 @@ Options
 ..  confval:: --vendor
 
     :type: string (comma-separated)
-    :Default: -
+    :Default: none
 
     Discover and scan every extension owned by the given vendor(s).
     Mutually exclusive with positional extension keys.
@@ -152,7 +152,7 @@ Options
 ..  confval:: --fail-on
 
     :type: string (``orphan`` | ``missing`` | ``any`` | comma-separated combination)
-    :Default: -
+    :Default: none
 
     Comma-separated finding kinds that should cause a non-zero exit. Without
     this option the command always exits 0. Including ``missing`` implicitly
