@@ -46,10 +46,14 @@ final readonly class DefinedKeyCollector
         }
 
         $keys = [];
+        // No depth limit: extensions may organise language files into
+        // subdirectories (e.g. friendsoftypo3/tt-address ships `db/` and
+        // `ff/` folders under `Resources/Private/Language/`). TYPO3's
+        // `LLL:EXT:` resolution is path-based and handles this fine, so the
+        // collector must not silently drop these files.
         $finder = (new Finder())
             ->files()
             ->in($languageDir)
-            ->depth(0)
             ->name('*.xlf')
             ->name('*.xliff')
             ->sortByName()
@@ -72,7 +76,7 @@ final readonly class DefinedKeyCollector
                     'LLL:EXT:%s/%s/%s:%s',
                     $extensionKey,
                     self::LANGUAGE_RELATIVE_PATH,
-                    $file->getFilename(),
+                    $file->getRelativePathname(),
                     $key,
                 );
             }

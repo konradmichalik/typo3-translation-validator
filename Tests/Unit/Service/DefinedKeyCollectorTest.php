@@ -183,6 +183,21 @@ final class DefinedKeyCollectorTest extends TestCase
         );
     }
 
+    public function testCollectsKeysFromXliffFilesInSubdirectories(): void
+    {
+        // Extensions such as friendsoftypo3/tt-address organise language files
+        // into `db/` and `ff/` subfolders under `Resources/Private/Language/`.
+        // TYPO3's `LLL:EXT:` resolution is path-based and handles this fine —
+        // the collector must not silently drop these files.
+        mkdir($this->extPath.'/Resources/Private/Language/db', 0o775, true);
+        $this->writeXliff('db/locallang.xlf', ['extbase_title']);
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Resources/Private/Language/db/locallang.xlf:extbase_title'],
+            $this->collector->collect('my_ext', $this->extPath),
+        );
+    }
+
     public function testAggregatesXliff12AndXliff20SourceFiles(): void
     {
         $this->writeXliff('locallang.xlf', ['legacy.key']);
