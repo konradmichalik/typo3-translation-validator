@@ -72,10 +72,11 @@ final class ValidateCommandTest extends FunctionalTestCase
         // The title banner and per-extension section headings must not be
         // written when a machine-readable format was requested — they would
         // make the payload unparseable for `jq` and friends.
+        // Warnings of the validator library go to stderr, so capture it separately.
         $this->commandTester->execute([
             'extensions' => ['translation_test'],
             '--format' => 'json',
-        ]);
+        ], ['capture_stderr_separately' => true]);
 
         $display = $this->commandTester->getDisplay();
         self::assertStringNotContainsString('Translation Validator', $display);

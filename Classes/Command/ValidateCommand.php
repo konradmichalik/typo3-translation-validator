@@ -22,7 +22,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface, InputOption};
 use Symfony\Component\Console\Logger\ConsoleLogger;
-use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Output\{ConsoleOutputInterface, OutputInterface};
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 use function sprintf;
@@ -82,7 +82,9 @@ final class ValidateCommand extends Command
         if (FormatType::CLI === $format) {
             $io->title('Translation Validator — Validation');
         }
-        $logger = new ConsoleLogger($output);
+        // Library warnings would corrupt json and github output on stdout.
+        $logOutput = FormatType::CLI !== $format && $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $logger = new ConsoleLogger($logOutput);
 
         $extensions = $this->targetSelector->select($input, $io);
         if (null === $extensions) {
@@ -150,7 +152,7 @@ final class ValidateCommand extends Command
             $paths,
             $config->getExclude(),
             $recursive,
-            $orchestrator->resolveFileDetector($config),
+            $orchestrator->resolveFileDetectors($config),
             $validators,
             $config,
         );
