@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f787c2a5f6704413d331444685197cad",
+    "content-hash": "18cad1ebc9f4a3cab37f0a35b966e2b3",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1401,16 +1401,16 @@
         },
         {
             "name": "move-elevator/composer-translation-validator",
-            "version": "1.6.0",
+            "version": "1.8.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/move-elevator/composer-translation-validator.git",
-                "reference": "80f99eae7c1f63367d85174cb78c24671d342c61"
+                "reference": "7d72f067c90b37ba5ebbcec1839f54c266671318"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/move-elevator/composer-translation-validator/zipball/80f99eae7c1f63367d85174cb78c24671d342c61",
-                "reference": "80f99eae7c1f63367d85174cb78c24671d342c61",
+                "url": "https://api.github.com/repos/move-elevator/composer-translation-validator/zipball/7d72f067c90b37ba5ebbcec1839f54c266671318",
+                "reference": "7d72f067c90b37ba5ebbcec1839f54c266671318",
                 "shasum": ""
             },
             "require": {
@@ -1421,7 +1421,7 @@
                 "ext-simplexml": "*",
                 "justinrainbow/json-schema": "^5.3 || ^6.4",
                 "nikic/php-parser": "^5.0",
-                "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0",
+                "php": "~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
                 "psr/log": "^1.0 || ^2.0 || ^3.0",
                 "symfony/config": "^6.0 || ^7.0 || ^8.0",
                 "symfony/console": "^6.0 || ^7.0 || ^8.0",
@@ -1433,8 +1433,8 @@
                 "armin/editorconfig-cli": "^1.0 || ^2.0",
                 "composer/composer": "^2.0",
                 "ergebnis/composer-normalize": "^2.44",
-                "konradmichalik/php-cs-fixer-preset": "^0.2.0",
-                "konradmichalik/php-doc-block-header-fixer": "^0.3.0",
+                "konradmichalik/php-cs-fixer-preset": "^0.4.0",
+                "konradmichalik/php-doc-block-header-fixer": "^0.5.0",
                 "phpstan/phpstan": "^2.0",
                 "phpstan/phpstan-phpunit": "^2.0",
                 "phpstan/phpstan-symfony": "^2.0",
@@ -1470,9 +1470,10 @@
             "description": "A Composer plugin that validates translations files in your project regarding mismatches between language source and target files.",
             "support": {
                 "issues": "https://github.com/move-elevator/composer-translation-validator/issues",
-                "source": "https://github.com/move-elevator/composer-translation-validator/tree/1.6.0"
+                "source": "https://github.com/move-elevator/composer-translation-validator/tree/1.8.0"
             },
-            "time": "2026-07-28T11:44:29+00:00"
+            "time": "2026-11-26T09:45:06+00:00",
+            "published-time": "2026-11-26T09:56:16+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -10239,5 +10240,5 @@
     "platform-overrides": {
         "php": "8.2"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
