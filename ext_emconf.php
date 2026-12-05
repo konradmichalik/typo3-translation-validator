@@ -12,15 +12,15 @@
 $EM_CONF[$_EXTKEY] = [
     'title' => 'Translation Validator',
     'description' => 'Validates translation files and detects orphan translation keys in TYPO3 extensions.',
-    'category' => 'cli',
+    'category' => 'misc',
     'author' => 'Konrad Michalik',
     'author_email' => 'hej@konradmichalik.dev',
     'state' => 'beta',
     'version' => '0.1.0',
     'constraints' => [
         'depends' => [
-            'php' => '8.2.0-8.5.99',
-            'typo3' => '13.4.0-14.3.99',
+            'php' => '8.2.0-8.6.99',
+            'typo3' => '13.4.0-14.99.99',
         ],
         'conflicts' => [],
         'suggests' => [],
