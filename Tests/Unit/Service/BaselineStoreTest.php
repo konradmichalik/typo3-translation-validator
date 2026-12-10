@@ -33,7 +33,7 @@ final class BaselineStoreTest extends TestCase
     protected function setUp(): void
     {
         $this->sandbox = sys_get_temp_dir().'/typo3_translation_validator_baseline_'.bin2hex(random_bytes(8));
-        mkdir($this->sandbox, 0777, true);
+        mkdir($this->sandbox, 0o777, true);
         $this->store = new BaselineStore();
     }
 
