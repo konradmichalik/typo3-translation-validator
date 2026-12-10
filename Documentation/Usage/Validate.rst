@@ -67,7 +67,10 @@ Options
     :type: string (comma-separated)
     :Default: none
 
-    Discover and validate every extension owned by the given vendor(s).
+    Discover and validate every extension owned by the given vendor(s). The
+    vendor is the first part of the composer name, so packages without a
+    composer name are never matched. TYPO3 core (package type
+    ``typo3-cms-framework``) is always excluded.
     Mutually exclusive with positional extension keys.
 
 ..  confval:: --strict

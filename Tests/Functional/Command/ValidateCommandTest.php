@@ -174,4 +174,18 @@ final class ValidateCommandTest extends FunctionalTestCase
 
         self::assertStringNotContainsString('Invalid --fail-on value', $this->commandTester->getDisplay());
     }
+
+    public function testVendorOptionSelectsExtensionsByTheVendorOfTheComposerName(): void
+    {
+        $this->commandTester->execute(['--vendor' => 'test']);
+
+        self::assertStringContainsString('Extension: translation_test', $this->commandTester->getDisplay());
+    }
+
+    public function testVendorOptionDoesNotMatchADirectoryNameInThePackagePath(): void
+    {
+        $this->commandTester->execute(['--vendor' => 'html']);
+
+        self::assertStringContainsString('No extensions found for vendor filter "html"', $this->commandTester->getDisplay());
+    }
 }

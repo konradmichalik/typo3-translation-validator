@@ -15,7 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
 
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionDiscoveryService;
 use PHPUnit\Framework\TestCase;
-use TYPO3\CMS\Core\Package\{PackageInterface, PackageManager};
+use TYPO3\CMS\Core\Package\{MetaData, PackageInterface, PackageManager};
 
 /**
  * ExtensionDiscoveryServiceTest.
@@ -40,9 +40,24 @@ final class ExtensionDiscoveryServiceTest extends TestCase
 
     public function testSkipsCorePackages(): void
     {
+        $path = $this->createPackageDir('vendor/typo3/cms-core', true);
+
         $service = new ExtensionDiscoveryService(
             $this->packageManagerWith([
-                $this->fakePackage('typo3_core_extension', '/var/www/vendor/typo3/cms-core/'),
+                $this->fakePackage('core', $path, 'typo3/cms-core', true),
+            ]),
+        );
+
+        self::assertSame([], $service->findOwnExtensions());
+    }
+
+    public function testSkipsCorePackagesOfAClassicModeInstallation(): void
+    {
+        $path = $this->createPackageDir('typo3/sysext/core', true);
+
+        $service = new ExtensionDiscoveryService(
+            $this->packageManagerWith([
+                $this->fakePackage('core', $path, 'typo3/cms-core', true),
             ]),
         );
 
@@ -82,8 +97,8 @@ final class ExtensionDiscoveryServiceTest extends TestCase
 
         $service = new ExtensionDiscoveryService(
             $this->packageManagerWith([
-                $this->fakePackage('matched', $matched),
-                $this->fakePackage('skipped', $other),
+                $this->fakePackage('matched', $matched, 'acme/matched'),
+                $this->fakePackage('skipped', $other, 'other/skipped'),
             ]),
         );
 
@@ -91,6 +106,45 @@ final class ExtensionDiscoveryServiceTest extends TestCase
 
         self::assertArrayHasKey('matched', $result);
         self::assertArrayNotHasKey('skipped', $result);
+    }
+
+    public function testVendorFilterIgnoresADirectoryNamedLikeTheVendor(): void
+    {
+        $path = $this->createPackageDir('acme/vendor/georgringer/news', true);
+
+        $service = new ExtensionDiscoveryService(
+            $this->packageManagerWith([
+                $this->fakePackage('news', $path, 'georgringer/news'),
+            ]),
+        );
+
+        self::assertSame([], $service->findOwnExtensions(['acme']));
+    }
+
+    public function testVendorFilterIgnoresTheCaseOfTheVendor(): void
+    {
+        $path = $this->createPackageDir('vendor/acme/matched', true);
+
+        $service = new ExtensionDiscoveryService(
+            $this->packageManagerWith([
+                $this->fakePackage('matched', $path, 'acme/matched'),
+            ]),
+        );
+
+        self::assertArrayHasKey('matched', $service->findOwnExtensions(['ACME']));
+    }
+
+    public function testVendorFilterSkipsPackagesWithoutAComposerName(): void
+    {
+        $path = $this->createPackageDir('typo3conf/ext/legacy', true);
+
+        $service = new ExtensionDiscoveryService(
+            $this->packageManagerWith([
+                $this->fakePackage('legacy', $path),
+            ]),
+        );
+
+        self::assertSame([], $service->findOwnExtensions(['acme']));
     }
 
     /**
@@ -106,11 +160,18 @@ final class ExtensionDiscoveryServiceTest extends TestCase
         return $manager;
     }
 
-    private function fakePackage(string $key, string $path): PackageInterface
+    private function fakePackage(string $key, string $path, ?string $composerName = null, bool $framework = false): PackageInterface
     {
+        $metaData = new MetaData($key);
+        if ($framework) {
+            $metaData->setPackageType('typo3-cms-framework');
+        }
+
         $package = $this->createMock(PackageInterface::class);
         $package->method('getPackageKey')->willReturn($key);
         $package->method('getPackagePath')->willReturn(rtrim($path, '/').'/');
+        $package->method('getPackageMetaData')->willReturn($metaData);
+        $package->method('getValueFromComposerManifest')->with('name')->willReturn($composerName);
 
         return $package;
     }
