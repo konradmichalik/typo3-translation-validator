@@ -246,10 +246,11 @@ live under the top-level ``orphans:`` key.
 
     The path must stay inside the extension. Absolute paths, ``..`` segments
     and paths escaping through a symlinked directory are rejected with an
-    error, because this file belongs to the *scanned* extension — under
-    ``--vendor`` that is every third-party package in the installation, and a
-    package must not be able to direct ``--generate-baseline`` at an arbitrary
-    location.
+    error. The same applies to dangling symlinks and parent directories that
+    cannot be resolved. The reason is that this file belongs to the *scanned*
+    extension — under ``--vendor`` that is every third-party package in the
+    installation, and a package must not be able to direct
+    ``--generate-baseline`` at an arbitrary location.
 
 
 Filter mechanisms at a glance
