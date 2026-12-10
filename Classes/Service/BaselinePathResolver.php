@@ -66,15 +66,35 @@ final readonly class BaselinePathResolver
             throw new RuntimeException(sprintf('Configured orphans.baseline "%s" must be a relative path inside the extension.', $relative), 5251743088);
         }
 
-        // Symlinked intermediate directories escape the string check above.
+        // Symlinked intermediate directories escape the string check above. The
+        // target directory may not exist yet and is created by the write, so the
+        // nearest existing ancestor decides. Unresolvable means refused.
         $resolvedRoot = realpath($root);
-        $resolvedDirectory = realpath(dirname($root.'/'.$relative));
-        if (false === $resolvedRoot || false === $resolvedDirectory) {
-            return;
+        $resolvedAncestor = $this->resolveNearestExistingAncestor(dirname($root.'/'.$relative));
+        if (false === $resolvedRoot
+            || null === $resolvedAncestor
+            || ($resolvedAncestor !== $resolvedRoot && !str_starts_with($resolvedAncestor, $resolvedRoot.'/'))
+        ) {
+            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" resolves outside the extension root or cannot be resolved.', $relative), 4116620266);
+        }
+    }
+
+    /**
+     * A dangling symlink counts as existing: `file_exists()` follows it and
+     * reports false, so without `is_link()` the walk would skip past it.
+     */
+    private function resolveNearestExistingAncestor(string $path): ?string
+    {
+        while (!is_link($path) && !file_exists($path)) {
+            $parent = dirname($path);
+            if ($parent === $path) {
+                return null;
+            }
+            $path = $parent;
         }
 
-        if ($resolvedDirectory !== $resolvedRoot && !str_starts_with($resolvedDirectory, $resolvedRoot.'/')) {
-            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" resolves outside the extension root.', $relative), 4116620266);
-        }
+        $resolved = realpath($path);
+
+        return false === $resolved ? null : $resolved;
     }
 }
