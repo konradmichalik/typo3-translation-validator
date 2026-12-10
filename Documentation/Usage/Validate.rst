@@ -83,7 +83,8 @@ Options
     :type: string (``error`` | ``warning``)
     :Default: ``error``
 
-    Lowest severity that causes a non-zero exit code.
+    Lowest severity that causes a non-zero exit code. Any other value is
+    rejected with an error.
 
 ..  confval:: --format, -f
     :name: validate-format
@@ -100,7 +101,8 @@ Options
 
     Comma-separated FQCN list — run only the listed validators. See
     :ref:`Validators reference <reference-validators>` for the available
-    fully-qualified class names.
+    fully-qualified class names. Entries that are not validators are dropped
+    with an error. A list without any valid entry fails the extension.
 
 ..  confval:: --skip, -s
 
@@ -109,7 +111,8 @@ Options
 
     Comma-separated FQCN list — skip the listed validators. See
     :ref:`Validators reference <reference-validators>` for the available
-    fully-qualified class names.
+    fully-qualified class names. Invalid entries are handled as for
+    ``--only``.
 
 ..  confval:: --exclude, -e
 

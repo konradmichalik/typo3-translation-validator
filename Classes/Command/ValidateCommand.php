@@ -15,8 +15,10 @@ namespace KonradMichalik\Typo3TranslationValidator\Command;
 
 use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
 use KonradMichalik\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionTargetSelector};
+use MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig;
 use MoveElevator\ComposerTranslationValidator\Result\{FormatType, Output};
 use MoveElevator\ComposerTranslationValidator\Service\ValidationOrchestrationService;
+use MoveElevator\ComposerTranslationValidator\Validator\ValidatorInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,6 +27,8 @@ use Symfony\Component\Console\Logger\ConsoleLogger;
 use Symfony\Component\Console\Output\{ConsoleOutputInterface, OutputInterface};
 use Symfony\Component\Console\Style\SymfonyStyle;
 
+use function implode;
+use function in_array;
 use function sprintf;
 
 /**
@@ -36,6 +40,8 @@ use function sprintf;
 #[AsCommand(name: 'translations:validate', description: 'Validate translation files of one or more TYPO3 extensions.')]
 final class ValidateCommand extends Command
 {
+    private const FAIL_ON_LEVELS = ['error', 'warning'];
+
     public function __construct(
         private readonly ExtensionTargetSelector $targetSelector,
         private readonly ConfigBridge $configBridge,
@@ -77,6 +83,13 @@ final class ValidateCommand extends Command
             return Command::FAILURE;
         }
 
+        $failOn = (string) $input->getOption('fail-on');
+        if (!in_array($failOn, self::FAIL_ON_LEVELS, true)) {
+            $io->getErrorStyle()->error(sprintf('Invalid --fail-on value "%s". Allowed: %s.', $failOn, implode(', ', self::FAIL_ON_LEVELS)));
+
+            return Command::FAILURE;
+        }
+
         // Human-readable decorations would corrupt the machine-readable
         // formats, so they are emitted for `cli` only.
         if (FormatType::CLI === $format) {
@@ -94,7 +107,7 @@ final class ValidateCommand extends Command
             return Command::SUCCESS;
         }
 
-        $strict = (bool) $input->getOption('strict') || 'warning' === $input->getOption('fail-on');
+        $strict = (bool) $input->getOption('strict') || 'warning' === $failOn;
         $recursive = (bool) $input->getOption('recursive');
         $orchestrator = new ValidationOrchestrationService($logger);
 
@@ -146,7 +159,10 @@ final class ValidateCommand extends Command
         }
 
         $paths = $config->getPaths();
-        $validators = $orchestrator->resolveValidators(null, null, $config);
+        $validators = $this->resolveValidators($orchestrator, $config, $io);
+        if (null === $validators) {
+            return Command::FAILURE;
+        }
 
         $result = $orchestrator->executeValidation(
             $paths,
@@ -174,5 +190,31 @@ final class ValidateCommand extends Command
             false,
             $strict,
         ))->summarize();
+    }
+
+    /**
+     * The library instantiates every `only`/`skip` entry and falls back to the
+     * unfiltered config when the filtered list is empty, so a list without any
+     * valid entry has to stop here instead of reaching it.
+     *
+     * @return array<int, class-string<ValidatorInterface>>|null null when a list holds no valid validator
+     */
+    private function resolveValidators(
+        ValidationOrchestrationService $orchestrator,
+        TranslationValidatorConfig $config,
+        SymfonyStyle $io,
+    ): ?array {
+        $only = $orchestrator->validateClassInput(ValidatorInterface::class, 'validator', $config->getOnly());
+        $skip = $orchestrator->validateClassInput(ValidatorInterface::class, 'validator', $config->getSkip());
+
+        foreach (['only' => [$config->getOnly(), $only], 'skip' => [$config->getSkip(), $skip]] as $setting => [$requested, $valid]) {
+            if ([] !== $requested && [] === $valid) {
+                $io->getErrorStyle()->error(sprintf('The "%s" setting contains no valid validators.', $setting));
+
+                return null;
+            }
+        }
+
+        return $orchestrator->resolveValidators($only, $skip, $config);
     }
 }

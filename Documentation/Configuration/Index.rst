@@ -81,7 +81,9 @@ options live under the top-level ``validate:`` key.
     Default ``--only`` value for ``translations:validate`` on this extension.
     Each entry is the fully-qualified class name of a validator (e.g.
     ``MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator``).
-    The CLI flag overrides this list when supplied.
+    The CLI flag overrides this list when supplied. Entries that are not
+    validators are dropped with an error, and a list without any valid entry
+    fails the extension.
 
 ..  confval:: validate.skip
 
@@ -89,7 +91,8 @@ options live under the top-level ``validate:`` key.
     :Default: ``[]`` (run all available validators)
 
     Default ``--skip`` value for ``translations:validate``. Same FQCN format
-    as ``only``. The CLI flag overrides this list when supplied.
+    as ``only``, including the handling of invalid entries. The CLI flag
+    overrides this list when supplied.
 
 ..  confval:: validate.exclude
 
