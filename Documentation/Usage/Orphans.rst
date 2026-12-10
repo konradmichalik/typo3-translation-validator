@@ -116,9 +116,10 @@ Options
     :type: string (comma-separated)
     :Default: none
 
-    Discover and scan every extension owned by the given vendor(s).
-    Mutually exclusive with positional extension keys. Scans them as one run,
-    so cross-extension references count: see
+    Discover and scan every extension owned by the given vendor(s), matched
+    against the vendor part of the composer name. TYPO3 core is always
+    excluded. Mutually exclusive with positional extension keys. Scans them
+    as one run, so cross-extension references count: see
     :ref:`usage-orphans-cross-extension`.
 
 ..  confval:: --include-missing

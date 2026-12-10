@@ -13,7 +13,10 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
-use TYPO3\CMS\Core\Package\PackageManager;
+use TYPO3\CMS\Core\Package\{PackageInterface, PackageManager};
+
+use function in_array;
+use function is_string;
 
 /**
  * ExtensionDiscoveryService.
@@ -36,13 +39,13 @@ readonly class ExtensionDiscoveryService
     {
         $result = [];
         foreach ($this->packageManager->getActivePackages() as $package) {
+            if ($package->getPackageMetaData()->isFrameworkType()) {
+                continue;
+            }
+            if ([] !== $vendorFilter && !$this->matchesVendor($package, $vendorFilter)) {
+                continue;
+            }
             $path = $package->getPackagePath();
-            if ($this->isTypo3Core($path)) {
-                continue;
-            }
-            if ([] !== $vendorFilter && !$this->matchesVendor($path, $vendorFilter)) {
-                continue;
-            }
             if (!is_dir($path.'Resources/Private/Language')) {
                 continue;
             }
@@ -52,22 +55,19 @@ readonly class ExtensionDiscoveryService
         return $result;
     }
 
-    private function isTypo3Core(string $path): bool
-    {
-        return str_contains($path, '/vendor/typo3/');
-    }
-
     /**
+     * Decided on the composer name, never on the path: the project or a parent
+     * directory can carry any name, including that of a vendor.
+     *
      * @param list<string> $vendors
      */
-    private function matchesVendor(string $path, array $vendors): bool
+    private function matchesVendor(PackageInterface $package, array $vendors): bool
     {
-        foreach ($vendors as $vendor) {
-            if (str_contains($path, '/vendor/'.$vendor.'/') || str_contains($path, '/'.$vendor.'/')) {
-                return true;
-            }
+        $name = $package->getValueFromComposerManifest('name');
+        if (!is_string($name) || !str_contains($name, '/')) {
+            return false;
         }
 
-        return false;
+        return in_array(strstr($name, '/', true), array_map(strtolower(...), $vendors), true);
     }
 }
