@@ -16,7 +16,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use KonradMichalik\Typo3TranslationValidator\Scanner\FluidScanner;
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -38,7 +38,7 @@ final class FluidScannerTest extends TestCase
         mkdir($this->extPath.'/Resources/Private/Templates', 0o775, true);
         $this->scanner = new FluidScanner(
             new ReferenceNormalizer(),
-            new DomainResolver(new ExtensionConfigLoader()),
+            new DomainResolver(new ExtensionPathResolver()),
         );
     }
 
@@ -176,13 +176,13 @@ HTML);
         );
     }
 
-    public function testV14DomainAttributeResolvesToLocallangPrefixFile(): void
+    public function testV14DomainAttributeResolvesToTheLabelFileOfTheDomain(): void
     {
+        $this->writeLanguageFile('locallang_messages.xlf');
         $this->writeTemplate('Templates/Domain.html', <<<'HTML'
 <f:translate domain="my_ext.messages" key="greeting" />
 HTML);
 
-        // Default scheme = locallang_prefix → "messages" maps to locallang_messages.xlf.
         self::assertSame(
             ['LLL:EXT:my_ext/Resources/Private/Language/locallang_messages.xlf:greeting'],
             $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
@@ -191,6 +191,7 @@ HTML);
 
     public function testV14DomainShortFormInKeyAlsoResolves(): void
     {
+        $this->writeLanguageFile('locallang_messages.xlf');
         $this->writeTemplate('Templates/DomainShort.html', <<<'HTML'
 <f:translate key="my_ext.messages:hello" />
 HTML);
@@ -203,6 +204,7 @@ HTML);
 
     public function testV14DomainInlineFormAlsoResolves(): void
     {
+        $this->writeLanguageFile('locallang_toolbar.xlf');
         $this->writeTemplate('Templates/DomainInline.html', <<<'HTML'
 <p>{f:translate(domain: 'my_ext.toolbar', key: 'save')}</p>
 HTML);
@@ -213,20 +215,33 @@ HTML);
         );
     }
 
-    public function testV14DomainHonoursDirectSchemeFromPerExtensionConfig(): void
+    public function testV14DomainShortFormResolvesUpperCamelCaseFileNames(): void
     {
-        mkdir($this->extPath.'/Configuration', 0o775, true);
-        file_put_contents(
-            $this->extPath.'/Configuration/TranslationValidator.yaml',
-            "orphans:\n  domainNamingScheme: direct\n",
-        );
-        $this->writeTemplate('Templates/Domain.html', <<<'HTML'
-<f:translate domain="my_ext.messages" key="greeting" />
+        $this->writeLanguageFile('Database.xlf');
+        $this->writeTemplate('Templates/DomainCamelCase.html', <<<'HTML'
+<f:translate key="my_ext.database:formManager.headline" />
 HTML);
 
         self::assertSame(
-            ['LLL:EXT:my_ext/Resources/Private/Language/messages.xlf:greeting'],
+            ['LLL:EXT:my_ext/Resources/Private/Language/Database.xlf:formManager.headline'],
             $this->keysOf($this->scanner->scan('my_ext', $this->extPath)),
+        );
+    }
+
+    public function testV14DomainWithSubdirectorySegmentsInAttributeAndShortForm(): void
+    {
+        $this->writeLanguageFile('Modules/overview.xlf');
+        $this->writeTemplate('Templates/DomainSegments.html', <<<'HTML'
+<f:translate domain="fx.modules.overview" key="title" />
+<f:translate key="fx.modules.overview:subtitle" />
+HTML);
+
+        self::assertSame(
+            [
+                'LLL:EXT:fx/Resources/Private/Language/Modules/overview.xlf:title',
+                'LLL:EXT:fx/Resources/Private/Language/Modules/overview.xlf:subtitle',
+            ],
+            $this->keysOf($this->scanner->scan('fx', $this->extPath)),
         );
     }
 
@@ -279,6 +294,15 @@ HTML);
     private function keysOf(array $occurrences): array
     {
         return array_values(array_unique(array_map(static fn (ReferenceOccurrence $o) => $o->key, $occurrences)));
+    }
+
+    private function writeLanguageFile(string $relativePath): void
+    {
+        $absolute = $this->extPath.'/Resources/Private/Language/'.$relativePath;
+        if (!is_dir(dirname($absolute))) {
+            mkdir(dirname($absolute), 0o775, true);
+        }
+        touch($absolute);
     }
 
     private function writeTemplate(string $relativePath, string $content): void

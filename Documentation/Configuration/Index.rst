@@ -44,9 +44,6 @@ Top-level keys group settings by the command they affect:
           convention: camelCase
 
     orphans:
-      # TYPO3 v14 domain-syntax mapping
-      domainNamingScheme: locallang_prefix    # or: direct
-
       # Key-glob suppression list for orphan / missing-reference detection
       suppressions:
         - 'form.error.*'
@@ -129,25 +126,6 @@ Orphan detection settings
 
 Settings consumed by :ref:`translations:orphans <usage-orphans>`. All options
 live under the top-level ``orphans:`` key.
-
-..  confval:: orphans.domainNamingScheme
-
-    :type: string (``locallang_prefix`` | ``direct``)
-    :Default: auto-detected from the extension's ``Resources/Private/Language/`` directory
-
-    Controls how TYPO3 v14 domain syntax
-    (``<f:translate domain="ext.file" key="..." />``) maps to an actual
-    XLIFF filename:
-
-    *   ``locallang_prefix`` — ``ext.messages`` → ``locallang_messages.xlf``
-        (TYPO3 convention; matches ``locallang_db.xlf``, ``locallang_be.xlf``
-        style)
-    *   ``direct`` — ``ext.messages`` → ``messages.xlf``
-
-    The ``DomainResolver`` auto-detects the dominant scheme from the
-    filesystem when no explicit value is provided. Set this explicitly when
-    your extension mixes both schemes or when auto-detection produces the
-    wrong result.
 
 ..  confval:: orphans.suppressions
 

@@ -3,8 +3,8 @@
 #
 # Settings are grouped under two top-level keys matching the two CLI commands:
 #   validate: → translations:validate (only, skip, exclude, validators)
-#   orphans:  → translations:orphans  (domainNamingScheme, suppressions,
-#                                      ignorePaths, translationHelperMethods)
+#   orphans:  → translations:orphans  (suppressions, ignorePaths,
+#                                      translationHelperMethods)
 
 validate:
   validators:
