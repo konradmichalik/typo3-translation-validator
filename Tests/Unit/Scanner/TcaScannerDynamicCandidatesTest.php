@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{TcaScanner};
+use KonradMichalik\Typo3TranslationValidator\Scanner\TcaScanner;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
