@@ -89,10 +89,6 @@ below lists known gaps and the recommended workaround.
         exhaust the memory limit and abort the run instead of producing a
         report. Nothing a translation reference lives in comes near that size;
         minified bundles under ``Resources/Public`` do.
-    * - Labels referenced only from ``ext_conf_template.txt``
-      - Extension-configuration labels are not scanned, so keys used solely
-        there can surface as false orphans. Silence them with
-        ``orphans.suppressions``.
 
 False-positive handling
 =======================

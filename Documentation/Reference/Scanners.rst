@@ -249,11 +249,13 @@ only some of them.
 TypoScriptScanner
 =================
 
-:Scope:     ``Configuration/**/*.{typoscript,tsconfig}``
+:Scope:     ``Configuration/**/*.{typoscript,tsconfig}`` and
+            ``ext_conf_template.txt``
 :Tech:      Matches keyed ``LLL:EXT:...:<key>`` references in the raw file.
 :Detected:  ``LLL:EXT:`` references in TypoScript setup/constants and page/user
             TSconfig — plugin titles, ``templateLayouts``, backend-layout labels,
-            ``mod.*`` wizard and module labels.
+            ``mod.*`` wizard and module labels, and the ``label=LLL:EXT:…``
+            options of the extension configuration template.
 :Ignored:   legacy ``.ts`` / ``.txt`` TypoScript files (use the modern
             ``.typoscript`` / ``.tsconfig`` extensions); whole-file references
             without a ``:key`` suffix.
