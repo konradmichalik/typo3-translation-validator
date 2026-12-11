@@ -60,6 +60,9 @@ final class ExtensionConfigLoader
     public function load(string $extensionPath): array
     {
         $configFile = rtrim($extensionPath, '/').'/'.self::RELATIVE_PATH;
+        // The signature below relies on fresh stat data: a file rewritten earlier
+        // in the same process would otherwise still report its old size and mtime.
+        clearstatcache(true, $configFile);
         if (!is_file($configFile)) {
             return [];
         }

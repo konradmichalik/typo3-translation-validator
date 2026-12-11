@@ -50,6 +50,9 @@ final class ExtensionConfigLoaderTest extends TestCase
         file_put_contents($file, "orphans:\n  suppressions: ['a.*']\n");
         $messages = [];
         $loader = new ExtensionConfigLoader(new class($messages) extends AbstractLogger {
+            /**
+             * @param list<string> $messages
+             */
             public function __construct(private array &$messages) {}
 
             public function log($level, string|Stringable $message, array $context = []): void

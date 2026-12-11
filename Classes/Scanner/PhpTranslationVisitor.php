@@ -188,7 +188,7 @@ final class PhpTranslationVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * @param array<int, Arg|Node\VariadicPlaceholder> $args
+     * @param array<Node> $args
      */
     private function stringValueAt(array $args, int $index): ?string
     {
