@@ -31,5 +31,22 @@ final readonly class OrphanResult
          * @var list<DynamicReferenceCandidate>
          */
         public array $dynamicCandidates = [],
+        /**
+         * Plain PHP string literals equal to this orphan's bare key. The key
+         * may travel as a literal into a translation call no scanner resolves,
+         * so it is possibly unused rather than provably unused.
+         *
+         * @var list<ReferenceOccurrence>
+         */
+        public array $literalHints = [],
     ) {}
+
+    /**
+     * Whether something in the sources hints at a use the scan could not
+     * resolve, as opposed to a key without any trace.
+     */
+    public function isUncertain(): bool
+    {
+        return [] !== $this->dynamicCandidates || [] !== $this->literalHints;
+    }
 }

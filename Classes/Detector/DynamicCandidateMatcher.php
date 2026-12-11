@@ -63,6 +63,6 @@ final readonly class DynamicCandidateMatcher
             static fn (DynamicReferenceCandidate $candidate): bool => str_starts_with($shortKey, $candidate->staticPrefix),
         ));
 
-        return [] === $matches ? $orphan : new OrphanResult($orphan->key, $matches);
+        return [] === $matches ? $orphan : new OrphanResult($orphan->key, $matches, $orphan->literalHints);
     }
 }

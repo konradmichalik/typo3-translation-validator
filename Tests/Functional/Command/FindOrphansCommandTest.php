@@ -237,6 +237,18 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         self::assertStringContainsString('missing reference', $display);
     }
 
+    public function testFailOnOrphanUncertainGatesOnOrphansWithADynamicHint(): void
+    {
+        // orphan.history.record.set carries a dynamic-key hint, so it counts as
+        // possibly unused and only the uncertain gate sees it.
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'orphan-uncertain',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+    }
+
     public function testReturnsFailureForUnknownFailOnValue(): void
     {
         $exitCode = $this->commandTester->execute([

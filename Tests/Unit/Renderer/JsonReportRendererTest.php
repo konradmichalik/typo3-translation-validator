@@ -75,6 +75,23 @@ final class JsonReportRendererTest extends TestCase
         self::assertSame([], $payload['extensions'][0]['orphans'][0]['dynamicCandidates']);
     }
 
+    public function testMarksOrphansWithLiteralHintsAsPossiblyUnused(): void
+    {
+        $output = new BufferedOutput();
+        $renderer = new JsonReportRenderer($output, false);
+
+        $renderer->renderReport(new OrphanReport('my_ext', 2, 0, [
+            new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:event.ok', [], [new ReferenceOccurrence('event.ok', 'Classes/Service.php', 7)]),
+            new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:dead'),
+        ]));
+        $renderer->finish();
+
+        $orphans = json_decode($output->fetch(), true, flags: \JSON_THROW_ON_ERROR)['extensions'][0]['orphans'];
+        self::assertTrue($orphans[0]['possiblyUnused']);
+        self::assertSame([['file' => 'Classes/Service.php', 'line' => 7]], $orphans[0]['literalHints']);
+        self::assertFalse($orphans[1]['possiblyUnused']);
+    }
+
     public function testIncludesDynamicCandidatesArrayForMatchingOrphan(): void
     {
         $output = new BufferedOutput();
