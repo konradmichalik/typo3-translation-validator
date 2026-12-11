@@ -28,14 +28,16 @@ below lists known gaps and the recommended workaround.
         emit synthetic references (e.g. derived from database values) and
         join the :ref:`bundled scanners <reference-scanners>` pipeline.
     * - Bare keys resolve against the default ``locallang.xlf``
-      - Bare (non-``LLL:EXT:``) keys in Fluid (``<f:translate key="x" />``) and
-        JavaScript (``TYPO3.lang['x']``) are resolved against the scanned
-        extension's default ``Resources/Private/Language/locallang.xlf`` by
-        convention. A key that actually lives in another file (e.g.
-        ``locallang_be.xlf``) or is registered at runtime from a different
-        extension can therefore show up as a false orphan or false missing
-        reference. Use ``orphans.suppressions`` to silence such keys, or set
-        ``extensionName`` / a full ``LLL:EXT:`` path at the call site.
+      - Bare (non-``LLL:EXT:``) keys in Fluid (``<f:translate key="x" />``) are
+        resolved against the scanned extension's default
+        ``Resources/Private/Language/locallang.xlf`` by convention. A key that
+        actually lives in another file (e.g. ``locallang_be.xlf``) or is
+        registered at runtime from a different extension can therefore show up
+        as a false orphan or false missing reference. Use
+        ``orphans.suppressions`` to silence such keys, or set ``extensionName``
+        / a full ``LLL:EXT:`` path at the call site. Bare JavaScript keys
+        (``TYPO3.lang['x']``) point at every label file that defines them
+        instead.
     * - Keys assembled at runtime from fragments
       - The scanners reconstruct keys built from **statically resolvable**
         fragments — file-scope variables, class constants and properties
