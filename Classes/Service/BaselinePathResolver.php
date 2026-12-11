@@ -63,7 +63,7 @@ final readonly class BaselinePathResolver
     private function assertContained(string $root, string $relative): void
     {
         if (str_starts_with($relative, '/') || 1 === preg_match('#(^|/)\.\.(/|$)#', $relative)) {
-            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" must be a relative path inside the extension.', $relative), 5251743088);
+            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" must be a relative path inside the extension.', $relative), 1251743088);
         }
 
         // Symlinked intermediate directories escape the string check above. The
@@ -75,7 +75,7 @@ final readonly class BaselinePathResolver
             || null === $resolvedAncestor
             || ($resolvedAncestor !== $resolvedRoot && !str_starts_with($resolvedAncestor, $resolvedRoot.'/'))
         ) {
-            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" resolves outside the extension root or cannot be resolved.', $relative), 4116620266);
+            throw new RuntimeException(sprintf('Configured orphans.baseline "%s" resolves outside the extension root or cannot be resolved.', $relative), 1116620266);
         }
     }
 

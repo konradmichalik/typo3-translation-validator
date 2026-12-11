@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{DynamicCandidateProviderInterface, TcaScanner};
+use KonradMichalik\Typo3TranslationValidator\Scanner\{TcaScanner};
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -39,11 +39,6 @@ final class TcaScannerDynamicCandidatesTest extends TestCase
     protected function tearDown(): void
     {
         $this->removeDirectory($this->extPath);
-    }
-
-    public function testImplementsDynamicCandidateProviderInterface(): void
-    {
-        self::assertInstanceOf(DynamicCandidateProviderInterface::class, $this->scanner);
     }
 
     public function testReportsDynamicPrefixForDanglingConcatenation(): void

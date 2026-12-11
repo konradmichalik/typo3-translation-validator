@@ -38,13 +38,13 @@ final readonly class BaselineStore
 
         $raw = @file_get_contents($path);
         if (false === $raw) {
-            throw new RuntimeException(sprintf('Baseline file "%s" is not readable.', $path), 7673989880);
+            throw new RuntimeException(sprintf('Baseline file "%s" is not readable.', $path), 1673989880);
         }
 
         try {
             $data = json_decode($raw, true, 512, \JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw new RuntimeException(sprintf('Baseline file "%s" is not valid JSON: %s', $path, $exception->getMessage()), 0, $exception);
+            throw new RuntimeException(sprintf('Baseline file "%s" is not valid JSON: %s', $path, $exception->getMessage()), 1553291005, $exception);
         }
 
         if (!is_array($data)) {
@@ -70,7 +70,7 @@ final readonly class BaselineStore
 
         $directory = dirname($path);
         if (!is_dir($directory) && !mkdir($directory, 0o775, true) && !is_dir($directory)) {
-            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory), 7258849509);
+            throw new RuntimeException(sprintf('Unable to create baseline directory "%s".', $directory), 1258849509);
         }
 
         // Keys originate in third-party XLIFF and PHP sources, so an invalid
@@ -80,11 +80,11 @@ final readonly class BaselineStore
         // A package can ship its baseline path as a symlink; file_put_contents
         // would follow it and write outside the extension.
         if (is_link($path)) {
-            throw new RuntimeException(sprintf('Baseline path "%s" is a symbolic link; refusing to write through it.', $path), 8261255230);
+            throw new RuntimeException(sprintf('Baseline path "%s" is a symbolic link; refusing to write through it.', $path), 1261255230);
         }
 
         if (false === @file_put_contents($path, $json."\n")) {
-            throw new RuntimeException(sprintf('Unable to write baseline file "%s".', $path), 3054163927);
+            throw new RuntimeException(sprintf('Unable to write baseline file "%s".', $path), 1054163927);
         }
     }
 

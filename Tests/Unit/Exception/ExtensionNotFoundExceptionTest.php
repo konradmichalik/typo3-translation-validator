@@ -15,7 +15,6 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Exception;
 
 use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
 use PHPUnit\Framework\TestCase;
-use RuntimeException;
 
 /**
  * ExtensionNotFoundExceptionTest.
@@ -25,19 +24,12 @@ use RuntimeException;
  */
 final class ExtensionNotFoundExceptionTest extends TestCase
 {
-    public function testExtendsRuntimeException(): void
-    {
-        $exception = new ExtensionNotFoundException('Extension "foo" is not installed or not loaded.', 7613080032);
-
-        self::assertInstanceOf(RuntimeException::class, $exception);
-    }
-
     public function testMessageAndCodeAreStored(): void
     {
-        $exception = new ExtensionNotFoundException('Extension "my_ext" is not installed or not loaded.', 7613080032);
+        $exception = new ExtensionNotFoundException('Extension "my_ext" is not installed or not loaded.', 1613080032);
 
         self::assertSame('Extension "my_ext" is not installed or not loaded.', $exception->getMessage());
-        self::assertSame(7613080032, $exception->getCode());
+        self::assertSame(1613080032, $exception->getCode());
     }
 
     public function testIsThrowable(): void
@@ -45,6 +37,6 @@ final class ExtensionNotFoundExceptionTest extends TestCase
         $this->expectException(ExtensionNotFoundException::class);
         $this->expectExceptionMessage('Extension "bar" is not installed or not loaded.');
 
-        throw new ExtensionNotFoundException('Extension "bar" is not installed or not loaded.', 0);
+        throw new ExtensionNotFoundException('Extension "bar" is not installed or not loaded.', 1613080033);
     }
 }

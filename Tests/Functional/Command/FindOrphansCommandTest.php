@@ -294,7 +294,7 @@ final class FindOrphansCommandTest extends FunctionalTestCase
         ]);
 
         self::assertSame(Command::SUCCESS, $exitCode);
-        foreach (array_filter(explode("\n", trim($this->commandTester->getDisplay()))) as $line) {
+        foreach (array_filter(explode("\n", trim($this->commandTester->getDisplay())), static fn (string $line): bool => '' !== $line) as $line) {
             self::assertStringStartsWith('::warning file=', $line);
         }
     }

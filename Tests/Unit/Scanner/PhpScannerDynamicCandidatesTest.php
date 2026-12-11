@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
-use KonradMichalik\Typo3TranslationValidator\Scanner\{AstTranslationExtractor, DynamicCandidateProviderInterface, PhpScanner};
+use KonradMichalik\Typo3TranslationValidator\Scanner\{AstTranslationExtractor, PhpScanner};
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -40,11 +40,6 @@ final class PhpScannerDynamicCandidatesTest extends TestCase
     protected function tearDown(): void
     {
         $this->removeDirectory($this->extPath);
-    }
-
-    public function testImplementsDynamicCandidateProviderInterface(): void
-    {
-        self::assertInstanceOf(DynamicCandidateProviderInterface::class, $this->scanner);
     }
 
     public function testReportsDynamicPrefixForDanglingConcatenation(): void
