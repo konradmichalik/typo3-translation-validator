@@ -11,11 +11,11 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Scanner\PhpTranslationVisitor;
+use MoveElevator\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Scanner\PhpTranslationVisitor;
 use PhpParser\{NodeTraverser, ParserFactory};
 use PHPUnit\Framework\TestCase;
 

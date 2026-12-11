@@ -4,9 +4,9 @@ Guidance for coding agents working in this repository.
 
 ## Project overview
 
-TYPO3 extension `typo3_translation_validator` (`konradmichalik/typo3-translation-validator`). Validates translation files and detects orphan and missing translation keys in TYPO3 extensions. It adds two CLI commands, `translations:validate` and `translations:orphans`, and builds on `move-elevator/composer-translation-validator`.
+TYPO3 extension `typo3_translation_validator` (`move-elevator/typo3-translation-validator`). Validates translation files and detects orphan and missing translation keys in TYPO3 extensions. It adds two CLI commands, `translations:validate` and `translations:orphans`, and builds on `move-elevator/composer-translation-validator`.
 
-- Namespace: `KonradMichalik\Typo3TranslationValidator\` (PSR-4, `Classes/`)
+- Namespace: `MoveElevator\Typo3TranslationValidator\` (PSR-4, `Classes/`)
 - Supported PHP and TYPO3 versions: `require` in `composer.json`
 
 ## Structure

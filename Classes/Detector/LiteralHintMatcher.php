@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Detector;
+namespace MoveElevator\Typo3TranslationValidator\Detector;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{OrphanResult, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Utility\{LllPath, SourceFile, SourceFinder};
+use MoveElevator\Typo3TranslationValidator\Result\{OrphanResult, ReferenceOccurrence};
+use MoveElevator\Typo3TranslationValidator\Utility\{LllPath, SourceFile, SourceFinder};
 
 use function is_array;
 use function strlen;

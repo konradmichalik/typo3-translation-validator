@@ -69,8 +69,8 @@ Examples
     vendor/bin/typo3 translations:orphans ext_one ext_two ext_three
 
     # Scan all extensions of one or more vendors
-    vendor/bin/typo3 translations:orphans --vendor=konradmichalik
-    vendor/bin/typo3 translations:orphans --vendor=acme,konradmichalik
+    vendor/bin/typo3 translations:orphans --vendor=move-elevator
+    vendor/bin/typo3 translations:orphans --vendor=acme,move-elevator
 
     # CI-mode: fail when an orphan without any trace is found
     vendor/bin/typo3 translations:orphans my_extension --fail-on=orphan

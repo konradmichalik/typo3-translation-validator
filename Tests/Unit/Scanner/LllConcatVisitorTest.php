@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndex, LllConcatVisitor, LllStringExtractor};
+use MoveElevator\Typo3TranslationValidator\Scanner\{ClassConstantIndex, LllConcatVisitor, LllStringExtractor};
 use PhpParser\{NodeTraverser, ParserFactory};
 use PHPUnit\Framework\TestCase;
 

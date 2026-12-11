@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Service\BaselineStore;
+use MoveElevator\Typo3TranslationValidator\Result\{MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
+use MoveElevator\Typo3TranslationValidator\Service\BaselineStore;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 

@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Detector;
+namespace MoveElevator\Typo3TranslationValidator\Detector;
 
-use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use MoveElevator\Typo3TranslationValidator\Utility\LllPath;
 
 /**
  * SuppressionMatcher.

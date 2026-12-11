@@ -10,7 +10,7 @@ Thank you for considering contributing to this project! Every contribution is we
 
 ```bash
 # Clone repository
-git clone https://github.com/konradmichalik/typo3-translation-validator.git
+git clone https://github.com/move-elevator/typo3-translation-validator.git
 cd typo3-translation-validator
 
 # Start the project with DDEV

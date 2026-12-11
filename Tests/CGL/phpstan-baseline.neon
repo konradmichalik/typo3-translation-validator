@@ -23,13 +23,13 @@ parameters:
 			path: ../../Classes/Command/ValidateCommand.php
 
 		-
-			message: '#^Unused KonradMichalik\\Typo3TranslationValidator\\Configuration\:\:EXT_KEY \(all usages excluded by tests excluder\)$#'
+			message: '#^Unused MoveElevator\\Typo3TranslationValidator\\Configuration\:\:EXT_KEY \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadConstant
 			count: 1
 			path: ../../Classes/Configuration.php
 
 		-
-			message: '#^Unused KonradMichalik\\Typo3TranslationValidator\\Configuration\:\:EXT_NAME \(all usages excluded by tests excluder\)$#'
+			message: '#^Unused MoveElevator\\Typo3TranslationValidator\\Configuration\:\:EXT_NAME \(all usages excluded by tests excluder\)$#'
 			identifier: shipmonk.deadConstant
 			count: 1
 			path: ../../Classes/Configuration.php

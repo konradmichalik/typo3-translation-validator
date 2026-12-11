@@ -4,7 +4,7 @@ services:
     autoconfigure: true
     public: false
 
-  KonradMichalik\Typo3TranslationValidator\:
+  MoveElevator\Typo3TranslationValidator\:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Exception/*'
@@ -12,20 +12,20 @@ services:
       - '../Classes/Utility/*'
 
   _instanceof:
-    KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface:
+    MoveElevator\Typo3TranslationValidator\Scanner\ScannerInterface:
       tags: ['typo3_translation_validator.scanner']
 
-  KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner:
+  MoveElevator\Typo3TranslationValidator\Scanner\CompositeScanner:
     arguments:
       $scanners: !tagged_iterator typo3_translation_validator.scanner
 
-  KonradMichalik\Typo3TranslationValidator\Command\ValidateCommand:
+  MoveElevator\Typo3TranslationValidator\Command\ValidateCommand:
     tags:
       - name: 'console.command'
         command: 'translations:validate'
         description: 'Validate translation files of one or more TYPO3 extensions.'
 
-  KonradMichalik\Typo3TranslationValidator\Command\FindOrphansCommand:
+  MoveElevator\Typo3TranslationValidator\Command\FindOrphansCommand:
     tags:
       - name: 'console.command'
         command: 'translations:orphans'

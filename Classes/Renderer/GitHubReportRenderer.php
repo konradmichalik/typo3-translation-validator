@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Renderer;
+namespace MoveElevator\Typo3TranslationValidator\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanReport, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use MoveElevator\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanReport, ReferenceOccurrence};
+use MoveElevator\Typo3TranslationValidator\Utility\LllPath;
 use Symfony\Component\Console\Output\OutputInterface;
 
 use function sprintf;

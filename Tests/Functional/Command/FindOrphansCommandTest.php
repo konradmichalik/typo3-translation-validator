@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Functional\Command;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Functional\Command;
 
-use KonradMichalik\Typo3TranslationValidator\Command\FindOrphansCommand;
+use MoveElevator\Typo3TranslationValidator\Command\FindOrphansCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
@@ -27,7 +27,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class FindOrphansCommandTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = [
-        'konradmichalik/typo3-translation-validator',
+        'move-elevator/typo3-translation-validator',
         '../Tests/Acceptance/Fixtures/packages/translation_test',
         '../Tests/Acceptance/Fixtures/packages/translation_consumer',
     ];

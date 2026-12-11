@@ -10,7 +10,7 @@ Translation Validator
     `typo3_translation_validator <https://extensions.typo3.org/extension/typo3_translation_validator>`__
 
 :Package name:
-    `konradmichalik/typo3-translation-validator <https://packagist.org/packages/konradmichalik/typo3-translation-validator>`__
+    `move-elevator/typo3-translation-validator <https://packagist.org/packages/move-elevator/typo3-translation-validator>`__
 
 :Version:
     |release|

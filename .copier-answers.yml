@@ -4,7 +4,7 @@ _src_path: git@github.com:konradmichalik/typo3-extension-template.git
 author_email: hej@konradmichalik.dev
 author_name: Konrad Michalik
 category: misc
-composer_name: konradmichalik/typo3-translation-validator
+composer_name: move-elevator/typo3-translation-validator
 copyright_year: 2026
 description: Validates translation files and detects orphan translation keys in TYPO3
     extensions.
@@ -12,10 +12,10 @@ extension_key: typo3_translation_validator
 functional_tests: true
 icon_file: Extension.png
 php_min: '8.2'
-php_namespace: KonradMichalik\Typo3TranslationValidator
+php_namespace: MoveElevator\Typo3TranslationValidator
 repository_name: typo3-translation-validator
 ter_publish: true
 title: Translation Validator
 typo3_constraint: ^13.4 || ^14.3
 typoscript: false
-vendor: konradmichalik
+vendor: move-elevator

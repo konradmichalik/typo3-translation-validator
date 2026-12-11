@@ -11,12 +11,12 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Service\DefinedKeyCollector;
-use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
+use MoveElevator\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Service\DefinedKeyCollector;
+use MoveElevator\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
 
 use function sprintf;
 use function str_contains;

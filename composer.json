@@ -1,5 +1,5 @@
 {
-	"name": "konradmichalik/typo3-translation-validator",
+	"name": "move-elevator/typo3-translation-validator",
 	"description": "Translation Validator - Validates translation files and detects orphan translation keys in TYPO3 extensions.",
 	"license": [
 		"GPL-2.0-or-later"
@@ -35,12 +35,12 @@
 	},
 	"autoload": {
 		"psr-4": {
-			"KonradMichalik\\Typo3TranslationValidator\\": "Classes/"
+			"MoveElevator\\Typo3TranslationValidator\\": "Classes/"
 		}
 	},
 	"autoload-dev": {
 		"psr-4": {
-			"KonradMichalik\\Typo3TranslationValidator\\Tests\\": "Tests/"
+			"MoveElevator\\Typo3TranslationValidator\\Tests\\": "Tests/"
 		}
 	},
 	"config": {

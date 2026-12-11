@@ -11,12 +11,12 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\DomainResolver;
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Scanner\DomainReferenceScanner;
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
+use MoveElevator\Typo3TranslationValidator\Resolver\DomainResolver;
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Scanner\DomainReferenceScanner;
+use MoveElevator\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;

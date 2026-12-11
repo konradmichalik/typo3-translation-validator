@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use PhpParser\Node\{Arg, Identifier, InterpolatedStringPart, Name};
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Concat;

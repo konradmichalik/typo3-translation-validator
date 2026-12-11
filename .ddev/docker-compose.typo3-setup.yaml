@@ -4,7 +4,7 @@ services:
         environment:
             - EXTENSION_KEY=typo3_translation_validator
             - EXTENSION_NAME=typo3-translation-validator
-            - PACKAGE_NAME=konradmichalik/typo3-translation-validator
+            - PACKAGE_NAME=move-elevator/typo3-translation-validator
             - TYPO3_VERSIONS=12 13 14
             - SYMLINK_EXCLUSIONS=Documentation Documentation-GENERATED-temp var vendor public
             - TYPO3_CONTEXT=Development
