@@ -43,9 +43,26 @@ final class DomainResolver
     /**
      * Resolve a domain ref to a full ``LLL:EXT:<ext>/<file>.xlf:<key>`` string.
      * Returns ``null`` when the domain is malformed or names an extension that
-     * is not installed.
+     * is not installed. A domain no label file maps to still resolves, to the
+     * file TYPO3's naming convention would put it in, so that the missing
+     * reference can be reported.
      */
     public function resolveToLll(string $domain, string $key, string $scannedExtensionKey, string $scannedExtensionPath): ?string
+    {
+        return $this->resolve($domain, $key, $scannedExtensionKey, $scannedExtensionPath, false);
+    }
+
+    /**
+     * Like {@see resolveToLll()}, but only for a domain some label file of its
+     * extension actually maps to. For strings that merely look like a
+     * ``domain:key`` pair, where a guess would turn noise into references.
+     */
+    public function resolveKnown(string $domain, string $key, string $scannedExtensionKey, string $scannedExtensionPath): ?string
+    {
+        return $this->resolve($domain, $key, $scannedExtensionKey, $scannedExtensionPath, true);
+    }
+
+    private function resolve(string $domain, string $key, string $scannedExtensionKey, string $scannedExtensionPath, bool $knownOnly): ?string
     {
         if (1 !== preg_match(self::DOMAIN_PATTERN, $domain, $matches)) {
             return null;
@@ -59,7 +76,10 @@ final class DomainResolver
             return null;
         }
 
-        $file = $this->domainMap($extensionKey, $root)[$domain] ?? $this->conventionalFile(substr($matches[2], 1));
+        $file = $this->domainMap($extensionKey, $root)[$domain] ?? ($knownOnly ? null : $this->conventionalFile(substr($matches[2], 1)));
+        if (null === $file) {
+            return null;
+        }
 
         return sprintf('LLL:EXT:%s/%s:%s', $extensionKey, $file, $key);
     }

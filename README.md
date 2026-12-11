@@ -70,8 +70,8 @@ Compares your XLIFF catalog against the actual code, in both directions:
 - **Orphans** — keys defined in XLIFF but never referenced anywhere
 - **Missing references** — code pointing at keys that don't exist (with file and line, via `--include-missing`)
 
-Seven scanners cover the full extension surface — Fluid templates, TCA, PHP,
-remaining `Configuration/`, TypoScript, FlexForms and JS/JSON. Scanning several
+Eight scanners cover the full extension surface — Fluid templates, TCA, PHP,
+remaining `Configuration/`, TypoScript, FlexForms, JS/JSON and `domain:key` strings. Scanning several
 extensions in one run makes references between them count, so shared labels are
 not reported as orphans. A **baseline** lets you adopt CI gating on a legacy
 extension without fixing the whole backlog first.
