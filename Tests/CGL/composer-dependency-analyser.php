@@ -33,6 +33,7 @@ $configuration
     ], true)
     ->addPathsToExclude([
         $rootPath.'/Tests/CGL',
+        $rootPath.'/Tests/Acceptance',
     ])
 ;
 
