@@ -28,7 +28,9 @@ The TER package bundles the libraries TYPO3 does not ship
 (``move-elevator/composer-translation-validator`` and its dependencies) under
 ``Resources/Private/Libs`` and registers them in the extension's autoload
 configuration, so the extension also works in installations without Composer.
-Composer remains the recommended way to install it.
+Composer remains the recommended way to install it. Without Composer the
+CLI entry point is ``typo3/sysext/core/bin/typo3`` instead of
+``vendor/bin/typo3``.
 
 Usage
 =====

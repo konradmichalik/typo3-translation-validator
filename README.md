@@ -54,7 +54,7 @@ naming conventions, schema, …) into a single TYPO3 command.
 | [HtmlTag](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#htmltagvalidator) | Dropped or broken inline HTML |
 | [KeyCount](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keycountvalidator) | Excessive key count per file |
 | [KeyDepth](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keydepthvalidator) | Excessive nesting depth |
-| [KeyNamingConvention](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keynamingconventionvalidator) | Mixed `lowerCamelCase` / `snake_case` / dotted styles |
+| [KeyNamingConvention](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keynamingconventionvalidator) | Keys that break the configured naming convention *(off by default — opt in via `--only=…KeyNamingConventionValidator`)* |
 | [PlaceholderConsistency](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#placeholderconsistencyvalidator) | Placeholder mismatch and renamed tokens |
 | [XliffSchema](https://move-elevator.github.io/composer-translation-validator/reference/validators.html#xliffschemavalidator) | XLIFF DTD / schema violations |
 
@@ -86,7 +86,8 @@ extension without fixing the whole backlog first.
 | [**ConfigurationScanner**](Documentation/Reference/Scanners.rst#configuration-scanner) | remaining `Configuration/` files |
 | [**TypoScriptScanner**](Documentation/Reference/Scanners.rst#typoscript-scanner) | `*.typoscript` / `*.tsconfig` |
 | [**FlexFormScanner**](Documentation/Reference/Scanners.rst#flexform-scanner) | FlexForm data structures |
-| [**JsScanner**](Documentation/Reference/Scanners.rst#js-scanner) | `LLL:` literals + `TYPO3.lang[...]` in JS/JSON |
+| [**JsScanner**](Documentation/Reference/Scanners.rst#js-scanner) | `LLL:` literals, `TYPO3.lang[...]` and `lll('key')` in JS/JSON |
+| [**DomainReferenceScanner**](Documentation/Reference/Scanners.rst#domain-reference-scanner) | TYPO3 v14 `domain:key` strings outside Fluid |
 
 - **Baseline / ratchet** (`--generate-baseline` + `--baseline`) — freeze current findings as an accepted snapshot; CI fails only on *new* findings introduced after that snapshot. Distinct from `orphans.suppressions`, which permanently excludes key patterns. See [Baseline in the `translations:orphans` docs](Documentation/Usage/Orphans.rst#usage-orphans-baseline).
 - Per-extension YAML [configuration](Documentation/Configuration/Index.rst) with `orphans.suppressions` (key globs) and `orphans.ignorePaths` (source-path globs).
@@ -95,7 +96,7 @@ extension without fixing the whole backlog first.
 
 > [!IMPORTANT]
 > **Limitations.** The scanners are static — they read code, they don't run it.
-> Keys referenced via dynamic strings, TypoScript, database values or generated
+> Keys referenced via dynamic strings, database values or generated
 > code can therefore be reported as **false positives**. Silence known cases
 > permanently with `orphans.suppressions` / `orphans.ignorePaths` in
 > `Configuration/TranslationValidator.yaml`, or use the

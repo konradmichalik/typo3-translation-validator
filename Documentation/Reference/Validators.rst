@@ -61,9 +61,10 @@ the corresponding section of the upstream reference.
       - Schema compliance against the XLIFF 1.2 and 2.x specifications —
         catches malformed XML and missing required attributes.
     * - `KeyNamingConventionValidator <https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keynamingconventionvalidator>`__
-      - on
-      - Inconsistent key naming styles (``dot.notation`` vs ``camelCase`` vs
-        ``snake_case`` vs ``UPPER_SNAKE``) inside the same file. Configurable
+      - off
+      - Keys that do not follow the configured naming convention
+        (``snake_case``, ``camelCase``, ``kebab-case`` or ``PascalCase``).
+        Opt-in, enable it with ``--only`` or ``validate.only``. Configurable
         per extension via ``Configuration/TranslationValidator.yaml``.
     * - `KeyCountValidator <https://move-elevator.github.io/composer-translation-validator/reference/validators.html#keycountvalidator>`__
       - on
@@ -99,14 +100,16 @@ keys, so that is also the default we suggest for ``KeyNamingConventionValidator`
 ..  code-block:: yaml
     :caption: EXT:my_extension/Configuration/TranslationValidator.yaml
 
-    validators:
-      KeyNamingConventionValidator:
-        convention: camelCase
+    validate:
+      validators:
+        KeyNamingConventionValidator:
+          convention: camelCase
 
 The XLIFF reference explicitly allows other conventions when the key mirrors an
 external identifier — typical example: keys built from database table or column
 names (``fe_users.first_name``) follow ``snake_case`` instead. In that case set
-``convention: snake_case`` for the affected extension.
+``convention: snake_case`` for the affected extension. The validator is
+opt-in, so it only runs when selected through ``--only`` or ``validate.only``.
 
 Configure all validator-specific settings via the per-extension config file —
 see :ref:`Configuration <configuration>`.

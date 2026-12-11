@@ -29,7 +29,7 @@ Synopsis
 
 ..  code-block:: bash
 
-    vendor/bin/typo3 translations:validate [extension] [options]
+    vendor/bin/typo3 translations:validate [extensions...] [options]
 
 Examples
 ========
@@ -124,7 +124,7 @@ Options
 
     Comma-separated glob patterns — exclude matching files from the validation
     run (e.g. ``"**/backup/**,**/*.bak"``). Can also be set per extension via
-    the ``exclude:`` key in ``Configuration/TranslationValidator.yaml``; the
+    the ``validate.exclude`` key in ``Configuration/TranslationValidator.yaml``; the
     CLI flag overrides the YAML list.
 
 ..  confval:: --recursive, -r
@@ -141,7 +141,7 @@ Validators
 ..  seealso::
 
     The :ref:`Validators reference <reference-validators>` page lists all 11
-    shipped checks with one-line descriptions and deep-links into the upstream
+    shipped checks (9 run by default, 2 are opt-in) with one-line descriptions and deep-links into the upstream
     ``composer-translation-validator`` documentation.
 
 Quick reminder: validators live in the
@@ -161,5 +161,6 @@ Exit codes
 Code Meaning
 ==== =======================
 0    no findings
-1    one or more findings at or above ``--fail-on`` threshold
+1    one or more findings at or above ``--fail-on`` threshold, or the run
+     could not start (invalid option, unknown extension, broken configuration)
 ==== =======================

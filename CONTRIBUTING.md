@@ -119,7 +119,7 @@ files — one validator per file so you can isolate failure modes with
 | `locallang_duplicates.xlf` | `DuplicateKeysValidator` |
 | `locallang_html.xlf` + `de.…` | `HtmlTagValidator` |
 | `locallang_placeholders.xlf` + `de.…` | `PlaceholderConsistencyValidator` |
-| `locallang_naming.xlf` | `KeyNamingConventionValidator` |
+| `locallang_naming.xlf` | `KeyNamingConventionValidator` (opt-in, enable with `--only`) |
 
 ```bash
 # Single extension
