@@ -32,5 +32,11 @@ final readonly class ReferenceOccurrence
          * missing reference.
          */
         public bool $hasDefault = false,
+        /**
+         * True when the reference comes from a `translate` ViewHelper that is not
+         * the core `f:` one (e.g. `{freeCap:translate(...)}`). It resolves by its
+         * own rules, so an undefined key is no evidence of a missing reference.
+         */
+        public bool $foreignViewHelper = false,
     ) {}
 }

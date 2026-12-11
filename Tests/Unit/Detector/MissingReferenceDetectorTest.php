@@ -80,6 +80,16 @@ final class MissingReferenceDetectorTest extends TestCase
         self::assertSame([], $this->detector->detect('my_ext', [], $occurrences));
     }
 
+    public function testDoesNotReportReferencesOfForeignViewHelpers(): void
+    {
+        // `{freeCap:translate(...)}` resolves by the other extension's rules, which are unknown here.
+        $occurrences = [
+            new ReferenceOccurrence('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:notice', 'Templates/Form.html', 3, foreignViewHelper: true),
+        ];
+
+        self::assertSame([], $this->detector->detect('my_ext', [], $occurrences));
+    }
+
     public function testStillReportsKeyWhenAnotherOccurrenceLacksADefault(): void
     {
         $occurrences = [

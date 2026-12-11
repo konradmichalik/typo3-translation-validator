@@ -75,8 +75,9 @@ FluidScanner
 :Scope:     ``Resources/Private/**/*.{html,xhtml}``
 :Tech:      Matches both ``<f:translate>`` attribute and
             ``{f:translate(...)}`` inline syntax; comments are stripped first.
-:Detected:  six ``f:translate`` forms (any namespace prefix matches —
-            ``<my:translate>`` works the same as ``<f:translate>``):
+:Detected:  six ``f:translate`` forms (any namespace prefix is recorded as a
+            reference, but only ``f`` and prefixes declared for the core Fluid
+            ViewHelpers are checked for missing keys):
 
             - **Full LLL** — ``<f:translate key="LLL:EXT:foo/locallang.xlf:bar" />``
             - **id alias** — ``<f:translate id="LLL:EXT:..." />`` (Fluid treats
@@ -121,7 +122,16 @@ A ``f:translate`` carrying an explicit ``default`` argument (in either syntax,
 including an empty ``default=""`` / ``default: ''``) is still recorded as a
 reference, but flagged as having a fallback. Such references cannot fail at
 runtime, so they are exempt from :ref:`missing-reference
-<reference-missing-references>` reporting.
+<reference-missing-references>` reporting. The same holds for text between the
+opening and closing tag (``<f:translate key="x">List</f:translate>``), which
+TYPO3 renders as the default.
+
+``translate`` ViewHelpers of another namespace than ``f`` (for example
+``{freeCap:translate(key: 'notice')}``) are recorded as references, so the key
+still counts as used, but they are exempt from missing-reference reporting
+too: they resolve by their own rules. A prefix the template binds to the core
+ViewHelpers (``xmlns:core="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"``
+or ``{namespace core=TYPO3\CMS\Fluid\ViewHelpers}``) counts as ``f``.
 
 
 ..  _php-scanner:

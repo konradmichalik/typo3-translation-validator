@@ -109,6 +109,71 @@ HTML);
         self::assertFalse($byKey[$base.'without.default']);
     }
 
+    public function testTagContentCountsAsDefault(): void
+    {
+        $this->writeTemplate('Templates/Content.html', <<<'HTML'
+<f:translate key="with.content">List</f:translate>
+<f:translate key="with.nested.markup"><b>List</b></f:translate>
+<f:translate key="blank.content">
+</f:translate>
+<f:translate key="self.closing" />
+<f:translate key="no.content"></f:translate>
+HTML);
+
+        $byKey = [];
+        foreach ($this->scanner->scan('my_ext', $this->extPath) as $occurrence) {
+            $byKey[$occurrence->key] = $occurrence->hasDefault;
+        }
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+        self::assertTrue($byKey[$base.'with.content']);
+        self::assertTrue($byKey[$base.'with.nested.markup']);
+        self::assertFalse($byKey[$base.'blank.content']);
+        self::assertFalse($byKey[$base.'self.closing']);
+        self::assertFalse($byKey[$base.'no.content']);
+    }
+
+    public function testFlagsTranslateViewHelpersOfOtherNamespaces(): void
+    {
+        $this->writeTemplate('Templates/Foreign.html', <<<'HTML'
+<f:translate key="core.one" />
+<p>{f:translate(key: 'core.inline')}</p>
+<p>{freeCap:translate(key: 'foreign.inline')}</p>
+<my:translate key="foreign.tag" />
+HTML);
+
+        $byKey = [];
+        foreach ($this->scanner->scan('my_ext', $this->extPath) as $occurrence) {
+            $byKey[$occurrence->key] = $occurrence->foreignViewHelper;
+        }
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+        self::assertFalse($byKey[$base.'core.one']);
+        self::assertFalse($byKey[$base.'core.inline']);
+        self::assertTrue($byKey[$base.'foreign.inline']);
+        self::assertTrue($byKey[$base.'foreign.tag']);
+    }
+
+    public function testAliasedCoreNamespaceIsNotForeign(): void
+    {
+        $this->writeTemplate('Templates/Alias.html', <<<'HTML'
+<html xmlns:core="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
+<core:translate key="aliased.xmlns" />
+{namespace viewhelper=TYPO3\CMS\Fluid\ViewHelpers}
+<viewhelper:translate key="aliased.directive">List</viewhelper:translate >
+</html>
+HTML);
+
+        $byKey = [];
+        foreach ($this->scanner->scan('my_ext', $this->extPath) as $occurrence) {
+            $byKey[$occurrence->key] = [$occurrence->foreignViewHelper, $occurrence->hasDefault];
+        }
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:';
+        self::assertSame([false, false], $byKey[$base.'aliased.xmlns']);
+        self::assertSame([false, true], $byKey[$base.'aliased.directive']);
+    }
+
     public function testExtensionNameAttributeOverridesAndIsConvertedToSnakeCase(): void
     {
         $this->writeTemplate('Templates/External.html', <<<'HTML'
