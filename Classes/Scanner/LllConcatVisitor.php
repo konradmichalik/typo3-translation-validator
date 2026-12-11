@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use PhpParser\Node\Expr\{Assign, ClassConstFetch, StaticPropertyFetch, Variable};
+use PhpParser\Node\Expr\{Assign, ClassConstFetch, PropertyFetch, StaticPropertyFetch, Variable};
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\{Expr, InterpolatedStringPart};
 use PhpParser\Node\{Identifier, Name, VarLikeIdentifier};
@@ -68,7 +68,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
      */
     private array $consumedConcats = [];
 
-    /** @var list<string> short names of the classes currently being traversed */
+    /** @var list<string|null> short names of the classes currently being traversed, null for anonymous ones */
     private array $classStack = [];
 
     /**
@@ -107,7 +107,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
 
     public function leaveNode(Node $node): null
     {
-        if ($node instanceof ClassLike && $node->name instanceof Identifier) {
+        if ($node instanceof ClassLike) {
             array_pop($this->classStack);
         }
 
@@ -181,9 +181,8 @@ final class LllConcatVisitor extends NodeVisitorAbstract
 
     private function enterClassLike(ClassLike $node): void
     {
-        if ($node->name instanceof Identifier) {
-            $this->classStack[] = $node->name->toString();
-        }
+        // An anonymous class pushes null: `self::` inside it is not the outer class
+        $this->classStack[] = $node->name instanceof Identifier ? $node->name->toString() : null;
     }
 
     private function recordAssignmentNode(Assign $node): void
@@ -303,22 +302,29 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             return $this->varMap[$operand->name] ?? null;
         }
         if ($operand instanceof ClassConstFetch) {
-            return $this->resolveClassConstant($operand);
+            return $this->resolveClassConstant($operand, $enclosingClass);
         }
         if ($operand instanceof StaticPropertyFetch) {
             return $this->resolveStaticProperty($operand, $enclosingClass);
+        }
+        if ($operand instanceof PropertyFetch) {
+            return $this->resolveInstanceProperty($operand, $enclosingClass);
         }
 
         return null;
     }
 
-    private function resolveClassConstant(ClassConstFetch $fetch): ?string
+    private function resolveClassConstant(ClassConstFetch $fetch, ?string $enclosingClass): ?string
     {
-        if (null === $this->constants || !$fetch->class instanceof Name || !$fetch->name instanceof Identifier) {
+        if (null === $this->constants || !$fetch->name instanceof Identifier) {
+            return null;
+        }
+        $class = $this->resolveClassName($fetch->class, $enclosingClass);
+        if (null === $class) {
             return null;
         }
 
-        return $this->constants->lookup($fetch->class->getLast(), $fetch->name->toString());
+        return $this->constants->lookup($class, $fetch->name->toString());
     }
 
     private function resolveStaticProperty(StaticPropertyFetch $fetch, ?string $enclosingClass): ?string
@@ -331,7 +337,23 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             return null;
         }
 
-        return $this->constants->lookupStaticProperty($class, $fetch->name->toString());
+        return $this->constants->lookupProperty($class, $fetch->name->toString());
+    }
+
+    /**
+     * `$this->prop` with a literal default. A subclass or the constructor may
+     * overwrite it, which is the same risk as for the static properties.
+     */
+    private function resolveInstanceProperty(PropertyFetch $fetch, ?string $enclosingClass): ?string
+    {
+        if (null === $this->constants || null === $enclosingClass || !$fetch->name instanceof Identifier) {
+            return null;
+        }
+        if (!$fetch->var instanceof Variable || 'this' !== $fetch->var->name) {
+            return null;
+        }
+
+        return $this->constants->lookupProperty($enclosingClass, $fetch->name->toString());
     }
 
     private function resolveClassName(Node $classNode, ?string $enclosingClass): ?string
@@ -341,6 +363,6 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         }
         $name = $classNode->getLast();
 
-        return in_array($name, ['self', 'static', 'parent'], true) ? $enclosingClass : $name;
+        return in_array($name, ['self', 'static'], true) ? $enclosingClass : $name;
     }
 }

@@ -249,6 +249,108 @@ PHP;
         self::assertContains('LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.email', $keys);
     }
 
+    public function testResolvesSelfAndStaticClassConstantsWithinDefiningClass(): void
+    {
+        $php = <<<'PHP'
+<?php
+class Renderer {
+    private const LLPATH = 'LLL:EXT:news/Resources/Private/Language/locallang_be.xlf:';
+    public function a() { return $this->sL(self::LLPATH . 'pagemodule.a'); }
+    public function b() { return $this->sL(static::LLPATH . 'pagemodule.b'); }
+}
+PHP;
+        $index = new ClassConstantIndex();
+        $index->addSource($php);
+
+        $keys = array_column($this->getCandidates($php, null, $index), 0);
+
+        self::assertContains('LLL:EXT:news/Resources/Private/Language/locallang_be.xlf:pagemodule.a', $keys);
+        self::assertContains('LLL:EXT:news/Resources/Private/Language/locallang_be.xlf:pagemodule.b', $keys);
+    }
+
+    public function testSelfConstantOutsideAClassStaysUnresolved(): void
+    {
+        $php = "<?php \$x = self::LLPATH . 'key';";
+        $index = new ClassConstantIndex();
+        $index->addSource("<?php class Renderer { const LLPATH = 'LLL:EXT:a/b.xlf:'; }");
+
+        self::assertSame([], $this->getCandidates($php, null, $index));
+    }
+
+    public function testParentConstantIsNotResolvedAgainstTheChildClass(): void
+    {
+        $php = <<<'PHP'
+<?php
+class A { const P = 'LLL:EXT:a/x.xlf:'; }
+class B extends A {
+    const P = 'LLL:EXT:b/y.xlf:';
+    public function g() { return parent::P . 'k'; }
+}
+PHP;
+        $index = new ClassConstantIndex();
+        $index->addSource($php);
+
+        $keys = array_column($this->getCandidates($php, null, $index), 0);
+        self::assertNotContains('LLL:EXT:a/x.xlf:k', $keys);
+        self::assertNotContains('LLL:EXT:b/y.xlf:k', $keys);
+    }
+
+    public function testSelfInsideAnAnonymousClassIsNotTheOuterClass(): void
+    {
+        $php = <<<'PHP'
+<?php
+class A {
+    const P = 'LLL:EXT:a/x.xlf:';
+    public function f() {
+        return new class {
+            public function g() { return self::P . 'k'; }
+        };
+    }
+}
+PHP;
+        $index = new ClassConstantIndex();
+        $index->addSource($php);
+
+        $keys = array_column($this->getCandidates($php, null, $index), 0);
+        self::assertNotContains('LLL:EXT:a/x.xlf:k', $keys);
+        self::assertNotContains('LLL:EXT:b/y.xlf:k', $keys);
+    }
+
+    public function testSelfAfterAnAnonymousClassIsTheOuterClassAgain(): void
+    {
+        $php = <<<'PHP'
+<?php
+class A {
+    const P = 'LLL:EXT:a/x.xlf:';
+    public function f() {
+        $o = new class {};
+        return self::P . 'k';
+    }
+}
+PHP;
+        $index = new ClassConstantIndex();
+        $index->addSource($php);
+
+        self::assertContains('LLL:EXT:a/x.xlf:k', array_column($this->getCandidates($php, null, $index), 0));
+    }
+
+    public function testResolvesInstancePropertyDefaultThroughThis(): void
+    {
+        $php = <<<'PHP'
+<?php
+class Form {
+    protected string $localLangPrefix = 'LLL:EXT:femanager/Resources/Private/Language/locallang.xlf:';
+    public function label() { return $this->localLangPrefix . 'title'; }
+}
+PHP;
+        $index = new ClassConstantIndex();
+        $index->addSource($php);
+
+        $keys = array_column($this->getCandidates($php, null, $index), 0);
+
+        self::assertContains('LLL:EXT:femanager/Resources/Private/Language/locallang.xlf:title', $keys);
+    }
+
     public function testReportsALongChainOnceInsteadOfPerNestedConcat(): void
     {
         // Only the outermost node of a `.` chain is a value that exists at
