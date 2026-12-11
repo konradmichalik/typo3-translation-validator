@@ -88,7 +88,7 @@ final class ValidateCommandTest extends FunctionalTestCase
     {
         $exitCode = $this->commandTester->execute([
             'extensions' => ['translation_test'],
-            '--only' => 'MoveElevator\\ComposerTranslationValidator\\Validator\\MismatchValidator',
+            '--only' => \MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator::class,
         ]);
 
         // Mismatch validator produces findings against the fixture

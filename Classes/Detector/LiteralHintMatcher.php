@@ -114,7 +114,7 @@ final readonly class LiteralHintMatcher
      */
     private function phpFiles(string $root): iterable
     {
-        $directories = array_values(array_filter(array_map(static fn (string $directory): string => $root.'/'.$directory, self::DIRECTORIES), 'is_dir'));
+        $directories = array_values(array_filter(array_map(static fn (string $directory): string => $root.'/'.$directory, self::DIRECTORIES), is_dir(...)));
         if ([] !== $directories) {
             foreach (SourceFinder::files($directories)->name('*.php') as $file) {
                 yield $file->getPathname();
