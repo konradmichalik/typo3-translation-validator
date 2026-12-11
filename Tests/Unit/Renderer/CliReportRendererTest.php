@@ -96,6 +96,26 @@ final class CliReportRendererTest extends TestCase
         self::assertStringContainsString('history.record.*', $output);
     }
 
+    public function testRendersLiteralHintAndSplitsTheSummary(): void
+    {
+        $renderer = new CliReportRenderer($this->io, false);
+
+        $renderer->renderReport(new OrphanReport(
+            extensionKey: 'my_ext',
+            totalDefined: 2,
+            totalReferenced: 0,
+            orphans: [
+                new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:event.ok', [], [new ReferenceOccurrence('event.ok', 'Classes/Service.php', 7)]),
+                new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:dead'),
+            ],
+        ));
+
+        $output = $this->output->fetch();
+        self::assertStringContainsString('string literal at Classes/Service.php:7', $output);
+        self::assertStringContainsString('1 of them only appear as a string literal or dynamic key', $output);
+        self::assertStringContainsString('The other 1 have no trace', $output);
+    }
+
     public function testOmitsDynamicCandidateHintWhenOrphanHasNoMatch(): void
     {
         $renderer = new CliReportRenderer($this->io, false);

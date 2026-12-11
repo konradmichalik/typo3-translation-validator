@@ -18,7 +18,7 @@ grammar differs:
 
 *   ``translations:validate`` — ``--fail-on=warning|error`` (or the equivalent
     ``--strict`` for warning level)
-*   ``translations:orphans`` — ``--fail-on=orphan|missing|any``
+*   ``translations:orphans`` — ``--fail-on=orphan|orphan-uncertain|missing|any``
 
 Adopting orphan detection on an existing extension
 ==================================================

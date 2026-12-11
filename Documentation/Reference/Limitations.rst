@@ -76,8 +76,21 @@ below lists known gaps and the recommended workaround.
         reported orphan, the orphan report annotates it with the construction
         site and a ready-to-use suppression pattern — no need to grep the
         source manually. This is a best-effort hint, not a suppression: the
-        orphan is still reported. It is not available for JavaScript
+        orphan is still reported, but as *possibly unused* (see below). It is
+        not available for JavaScript
         (``TYPO3.lang['prefix.' + var]``), which is not detected at all yet.
+    * - Keys that only appear as a plain string literal
+      - A key can travel as a literal before it reaches a translation call
+        (``$messageKey = 'event.message.ok'``, a ``'label' => 'tx_mask.max'``
+        config array, ``$this->addError('validationErrorRequired')``). No
+        scanner resolves that, so the orphan detector looks for PHP string
+        literals in ``Classes/``, ``Configuration/`` and ``ext_*.php`` that
+        equal the bare key of a reported orphan. Such an orphan stays in the
+        report but is marked *possibly unused*, like an orphan with a dynamic-key
+        hint. Plain ``--fail-on=orphan`` fails on keys **without any trace**
+        only; add ``orphan-uncertain`` (or use ``any``) to gate on the others
+        too. A generic key such as ``tags`` can match by coincidence, which is
+        why the key is not silently treated as used.
     * - References from extensions outside the run
       - A key is an orphan only when no *scanned* extension references it, so
         keys shared between your own extensions are handled by scanning them

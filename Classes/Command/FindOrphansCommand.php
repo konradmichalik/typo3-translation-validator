@@ -68,7 +68,8 @@ final class FindOrphansCommand extends Command
                 'fail-on',
                 null,
                 InputOption::VALUE_REQUIRED,
-                'Comma-separated finding kinds that should cause a non-zero exit: orphan, missing, any. '
+                'Comma-separated finding kinds that should cause a non-zero exit: orphan (keys without any trace), '
+                .'orphan-uncertain (keys that only appear as a string literal or dynamic key), missing, any (all three). '
                 .'Including "missing" implies --include-missing.',
             )
             ->addOption('baseline', null, InputOption::VALUE_NONE, 'Ignore findings recorded in the baseline file; fail only on findings introduced afterwards.')
@@ -155,22 +156,27 @@ final class FindOrphansCommand extends Command
     }
 
     /**
-     * @param array{0: int, 1: int} $totals
-     * @param list<string>          $failOn
+     * @param array{0: int, 1: int, 2: int} $totals
+     * @param list<string>                  $failOn
      */
     private function exitCode(array $totals, array $failOn): int
     {
-        [$totalOrphans, $totalMissing] = $totals;
-        $orphanFail = in_array('orphan', $failOn, true) && $totalOrphans > 0;
-        $missingFail = in_array('missing', $failOn, true) && $totalMissing > 0;
+        [$totalUnused, $totalUncertain, $totalMissing] = $totals;
+        $found = ['orphan' => $totalUnused, 'orphan-uncertain' => $totalUncertain, 'missing' => $totalMissing];
 
-        return $orphanFail || $missingFail ? Command::FAILURE : Command::SUCCESS;
+        foreach ($failOn as $kind) {
+            if (($found[$kind] ?? 0) > 0) {
+                return Command::FAILURE;
+            }
+        }
+
+        return Command::SUCCESS;
     }
 
     /**
      * @param array<string, string> $extensions extension key => absolute path
      *
-     * @return array{0: int, 1: int}|null [totalOrphans, totalMissing] or null on scan failure
+     * @return array{0: int, 1: int, 2: int}|null [totalUnused, totalUncertain, totalMissing] or null on scan failure
      */
     private function runScans(
         array $extensions,
@@ -181,7 +187,8 @@ final class FindOrphansCommand extends Command
         ReportRendererInterface $renderer,
         SymfonyStyle $io,
     ): ?array {
-        $totalOrphans = 0;
+        $totalUnused = 0;
+        $totalUncertain = 0;
         $totalMissing = 0;
 
         foreach ($this->reportBuilder->buildAll($extensions, $includeMissing) as $report) {
@@ -194,11 +201,12 @@ final class FindOrphansCommand extends Command
             }
 
             $renderer->renderReport($report);
-            $totalOrphans += count($report->orphans);
+            $totalUnused += $report->unusedOrphanCount();
+            $totalUncertain += $report->uncertainOrphanCount();
             $totalMissing += count($report->missingReferences);
         }
 
-        return [$totalOrphans, $totalMissing];
+        return [$totalUnused, $totalUncertain, $totalMissing];
     }
 
     private function applyBaseline(
@@ -334,12 +342,12 @@ final class FindOrphansCommand extends Command
     {
         $levels = StringUtility::splitCsv($raw);
         if (in_array('any', $levels, true)) {
-            $levels = ['orphan', 'missing'];
+            $levels = ['orphan', 'orphan-uncertain', 'missing'];
         }
 
         foreach ($levels as $level) {
-            if (!in_array($level, ['orphan', 'missing'], true)) {
-                $io->error(sprintf('Invalid --fail-on value "%s". Allowed: orphan, missing, any.', $level));
+            if (!in_array($level, ['orphan', 'orphan-uncertain', 'missing'], true)) {
+                $io->error(sprintf('Invalid --fail-on value "%s". Allowed: orphan, orphan-uncertain, missing, any.', $level));
 
                 return null;
             }

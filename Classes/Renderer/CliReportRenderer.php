@@ -108,20 +108,15 @@ final readonly class CliReportRenderer implements ReportRendererInterface
         }
 
         $uniqueCount = 0;
+        $uncertainCount = 0;
         foreach ($byFile as $file => $orphans) {
             $uniqueCount += count($orphans);
+            $uncertainCount += count(array_filter($orphans, static fn (OrphanResult $orphan): bool => $orphan->isUncertain()));
             $this->io->writeln(sprintf('<fg=cyan>%s</> <fg=gray>(%d orphan%s)</>', self::safe($file), count($orphans), 1 === count($orphans) ? '' : 's'));
             foreach ($orphans as $orphan) {
                 [, $shortKey] = LllPath::split($orphan->key);
                 $this->io->writeln(sprintf('    - %s', self::safe($shortKey)));
-                foreach ($orphan->dynamicCandidates as $candidate) {
-                    $this->io->writeln(sprintf(
-                        '      <fg=gray>↳ possibly referenced dynamically: %s:%d (suggested suppression: %s*)</>',
-                        self::safe($candidate->file),
-                        $candidate->line,
-                        self::safe($candidate->staticPrefix),
-                    ));
-                }
+                $this->renderHints($orphan);
             }
             $this->io->newLine();
         }
@@ -134,6 +129,14 @@ final readonly class CliReportRenderer implements ReportRendererInterface
             $report->totalReferenced,
         ));
 
+        if ($uncertainCount > 0) {
+            $this->io->writeln(sprintf(
+                '%d of them only appear as a string literal or dynamic key (possibly unused, listed with a hint). The other %d have no trace.',
+                $uncertainCount,
+                $uniqueCount - $uncertainCount,
+            ));
+        }
+
         $this->io->block(
             'Some entries may be false positives. '
             .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Reference/Limitations.rst',
@@ -142,6 +145,25 @@ final readonly class CliReportRenderer implements ReportRendererInterface
             ' ',
             true,
         );
+    }
+
+    private function renderHints(OrphanResult $orphan): void
+    {
+        foreach ($orphan->literalHints as $hint) {
+            $this->io->writeln(sprintf(
+                '      <fg=gray>↳ possibly unused: the key also appears as a string literal at %s:%d</>',
+                self::safe($hint->file),
+                $hint->line,
+            ));
+        }
+        foreach ($orphan->dynamicCandidates as $candidate) {
+            $this->io->writeln(sprintf(
+                '      <fg=gray>↳ possibly referenced dynamically: %s:%d (suggested suppression: %s*)</>',
+                self::safe($candidate->file),
+                $candidate->line,
+                self::safe($candidate->staticPrefix),
+            ));
+        }
     }
 
     private function renderMissing(OrphanReport $report): void

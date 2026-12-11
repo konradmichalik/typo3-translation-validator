@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Result;
 
+use function count;
+
 /**
  * OrphanReport.
  *
@@ -46,6 +48,16 @@ final readonly class OrphanReport
     public function hasOrphans(): bool
     {
         return [] !== $this->orphans;
+    }
+
+    public function uncertainOrphanCount(): int
+    {
+        return count(array_filter($this->orphans, static fn (OrphanResult $orphan): bool => $orphan->isUncertain()));
+    }
+
+    public function unusedOrphanCount(): int
+    {
+        return count($this->orphans) - $this->uncertainOrphanCount();
     }
 
     public function hasMissingReferences(): bool

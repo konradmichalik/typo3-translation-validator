@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\{DynamicCandidateMatcher, MissingReferenceDetector, OrphanDetector};
+use KonradMichalik\Typo3TranslationValidator\Detector\{DynamicCandidateMatcher, LiteralHintMatcher, MissingReferenceDetector, OrphanDetector};
 use KonradMichalik\Typo3TranslationValidator\Result\{ExtensionScan, OrphanReport, ReferenceOccurrence, ReportStats};
 use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
@@ -34,6 +34,7 @@ final readonly class OrphanReportBuilder
         private CompositeScanner $scanner,
         private OrphanDetector $orphanDetector,
         private DynamicCandidateMatcher $dynamicCandidateMatcher,
+        private LiteralHintMatcher $literalHintMatcher,
         private MissingReferenceDetector $missingDetector,
         private ExtensionConfigLoader $configLoader,
     ) {}
@@ -69,6 +70,7 @@ final readonly class OrphanReportBuilder
         foreach ($scans as $scan) {
             $orphans = $this->orphanDetector->detect($scan->definedKeys, $referencedAcrossRun, $scan->suppressions);
             $orphans = $this->dynamicCandidateMatcher->annotate($orphans, $scan->dynamicCandidates);
+            $orphans = $this->literalHintMatcher->annotate($orphans, $extensions[$scan->extensionKey]);
 
             $reports[] = new OrphanReport(
                 extensionKey: $scan->extensionKey,
