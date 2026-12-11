@@ -30,7 +30,7 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
 
     private const ATTRIBUTE_PATTERN = '/<[a-z][a-z0-9]*:translate\b([^>]*)>/i';
     private const INLINE_PATTERN = '/\{[a-z][a-z0-9]*:translate\(([^)]*)\)/i';
-    private const DOMAIN_SHORT_FORM_PATTERN = '/^([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*):(.+)$/';
+    private const DOMAIN_SHORT_FORM_PATTERN = '/^([a-z0-9_]+(?:\.[a-z0-9_]+)+):([^:]+)$/';
 
     private const STRIP_PATTERNS = [
         '/<f:comment>.*?<\/f:comment>/si',
@@ -237,12 +237,12 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
 
         // v14 domain syntax via explicit attribute
         if (null !== $domain && '' !== $domain) {
-            return $this->domainResolver->resolveToLll($domain, $key, $extensionRoot);
+            return $this->domainResolver->resolveToLll($domain, $key, $extensionKey, $extensionRoot);
         }
 
         // v14 domain syntax via short-form key ("ext.file:key")
         if (1 === preg_match(self::DOMAIN_SHORT_FORM_PATTERN, $key, $matches)) {
-            return $this->domainResolver->resolveToLll($matches[1], $matches[2], $extensionRoot);
+            return $this->domainResolver->resolveToLll($matches[1], $matches[2], $extensionKey, $extensionRoot);
         }
 
         return $this->normalizer->normalize($key, $extensionName, $extensionKey);

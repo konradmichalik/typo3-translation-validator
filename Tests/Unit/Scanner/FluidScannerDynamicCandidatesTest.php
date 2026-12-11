@@ -15,7 +15,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Scanner\{DynamicCandidateProviderInterface, FluidScanner};
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -37,7 +37,7 @@ final class FluidScannerDynamicCandidatesTest extends TestCase
         mkdir($this->extPath.'/Resources/Private/Templates', 0o775, true);
         $this->scanner = new FluidScanner(
             new ReferenceNormalizer(),
-            new DomainResolver(new ExtensionConfigLoader()),
+            new DomainResolver(new ExtensionPathResolver()),
         );
     }
 

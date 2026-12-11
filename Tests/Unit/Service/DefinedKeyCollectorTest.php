@@ -183,6 +183,35 @@ final class DefinedKeyCollectorTest extends TestCase
         );
     }
 
+    public function testCollectsKeysFromSiteSetLabels(): void
+    {
+        $this->writeXliff('labels.xlf', ['settings.title']);
+        $this->moveIntoSet('labels.xlf', 'MySet');
+
+        self::assertSame(
+            ['LLL:EXT:my_ext/Configuration/Sets/MySet/labels.xlf:settings.title'],
+            $this->collector->collect('my_ext', $this->extPath),
+        );
+    }
+
+    public function testOnlyCollectsLabelsXlfFromTheSetsDirectory(): void
+    {
+        $this->writeXliff('other.xlf', ['a']);
+        $this->moveIntoSet('other.xlf', 'MySet');
+        $this->writeXliff('de.labels.xlf', ['b'], 'de');
+        $this->moveIntoSet('de.labels.xlf', 'MySet');
+
+        self::assertSame([], $this->collector->collect('my_ext', $this->extPath));
+    }
+
+    public function testIgnoresLabelsXlfNestedDeeperInTheSetsDirectory(): void
+    {
+        $this->writeXliff('labels.xlf', ['a']);
+        $this->moveIntoSet('labels.xlf', 'MySet/Nested');
+
+        self::assertSame([], $this->collector->collect('my_ext', $this->extPath));
+    }
+
     public function testCollectsKeysFromXliffFilesInSubdirectories(): void
     {
         // Extensions such as friendsoftypo3/tt-address organise language files
@@ -237,9 +266,15 @@ XML;
         file_put_contents($this->extPath.'/Resources/Private/Language/'.$filename, $xml);
     }
 
-    /**
-     * @param list<string> $keys
-     */
+    private function moveIntoSet(string $filename, string $setName): void
+    {
+        $setDir = $this->extPath.'/Configuration/Sets/'.$setName;
+        if (!is_dir($setDir)) {
+            mkdir($setDir, 0o775, true);
+        }
+        rename($this->extPath.'/Resources/Private/Language/'.$filename, $setDir.'/'.$filename);
+    }
+
     private function writeXliff(string $filename, array $keys, ?string $targetLanguage = null): void
     {
         $targetAttr = null !== $targetLanguage ? sprintf(' target-language="%s"', $targetLanguage) : '';

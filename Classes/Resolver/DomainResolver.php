@@ -13,12 +13,12 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Resolver;
 
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
+use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use Symfony\Component\Finder\Finder;
 
-use function in_array;
-use function is_array;
-use function is_string;
+use function dirname;
 use function sprintf;
 
 /**
@@ -29,127 +29,159 @@ use function sprintf;
  */
 final class DomainResolver
 {
-    private const SCHEME_LOCALLANG_PREFIX = 'locallang_prefix';
-    private const SCHEME_DIRECT = 'direct';
+    private const DOMAIN_PATTERN = '/^([a-z0-9_]+)((?:\.[a-z0-9_]+)+)$/';
+    private const LANGUAGE_DIR = 'Resources/Private/Language';
+    private const SETS_DIR = 'Configuration/Sets';
 
-    private const KNOWN_SCHEMES = [self::SCHEME_LOCALLANG_PREFIX, self::SCHEME_DIRECT];
-
-    /** @var array<string, string> */
-    private array $schemeCache = [];
+    /** @var array<string, array<string, string>> extension root => domain => file relative to the root */
+    private array $domainMaps = [];
 
     public function __construct(
-        private readonly ExtensionConfigLoader $configLoader,
+        private readonly ExtensionPathResolver $pathResolver,
     ) {}
 
     /**
-     * Resolve a domain ref to a full ``LLL:EXT:<ext>/Resources/Private/Language/<file>.xlf:<key>``
-     * string. Returns ``null`` when the domain part does not parse as
-     * ``ext.file``.
+     * Resolve a domain ref to a full ``LLL:EXT:<ext>/<file>.xlf:<key>`` string.
+     * Returns ``null`` when the domain is malformed or names an extension that
+     * is not installed.
      */
-    public function resolveToLll(string $domain, string $key, string $scannedExtensionPath): ?string
+    public function resolveToLll(string $domain, string $key, string $scannedExtensionKey, string $scannedExtensionPath): ?string
     {
-        $parts = $this->parseDomain($domain);
-        if (null === $parts) {
+        if (1 !== preg_match(self::DOMAIN_PATTERN, $domain, $matches)) {
             return null;
         }
 
-        [$extensionKey, $fileSlug] = $parts;
-        $filename = $this->resolveFilename($fileSlug, $scannedExtensionPath);
+        $extensionKey = $matches[1];
+        $root = $extensionKey === $scannedExtensionKey
+            ? rtrim($scannedExtensionPath, '/')
+            : $this->findExtensionRoot($extensionKey);
+        if (null === $root) {
+            return null;
+        }
 
-        return sprintf('LLL:EXT:%s/Resources/Private/Language/%s:%s', $extensionKey, $filename, $key);
+        $file = $this->domainMap($extensionKey, $root)[$domain] ?? $this->conventionalFile(substr($matches[2], 1));
+
+        return sprintf('LLL:EXT:%s/%s:%s', $extensionKey, $file, $key);
+    }
+
+    private function findExtensionRoot(string $extensionKey): ?string
+    {
+        try {
+            return $this->pathResolver->resolve($extensionKey);
+        } catch (ExtensionNotFoundException) {
+            return null;
+        }
     }
 
     /**
-     * Mirror core's {@see \TYPO3\CMS\Core\Localization\TranslationDomainMapper}
-     * precedence: among the files that map to a domain, one without the
-     * ``locallang`` prefix wins, then ``locallang_<slug>.xlf``, and finally the
-     * plain ``locallang.xlf`` — which core maps to the ``messages`` domain. The
-     * first candidate that exists on disk is used, so ``ext.messages`` resolves
-     * to ``locallang.xlf`` when no dedicated messages file is shipped.
+     * Mirrors core's TranslationDomainMapper: every label file of the extension
+     * maps to one domain, and where several files map to the same one a file
+     * without `locallang` in its name wins over `locallang_*`, which wins over
+     * the plain `locallang.xlf`.
      *
-     * When none of the candidates exist (e.g. an as-yet-uncreated file), the
-     * configured/detected naming scheme provides the best-effort filename.
+     * @return array<string, string> domain => file relative to the extension root
      */
-    private function resolveFilename(string $fileSlug, string $scannedExtensionPath): string
+    private function domainMap(string $extensionKey, string $root): array
     {
-        $languageDir = rtrim($scannedExtensionPath, '/').'/Resources/Private/Language';
-        $directName = sprintf('%s.xlf', $fileSlug);
-        $prefixName = sprintf('locallang_%s.xlf', $fileSlug);
-
-        $candidates = [$directName, $prefixName];
-        if ('messages' === $fileSlug) {
-            $candidates[] = 'locallang.xlf';
+        if (isset($this->domainMaps[$root])) {
+            return $this->domainMaps[$root];
         }
-        foreach ($candidates as $candidate) {
-            if (is_file($languageDir.'/'.$candidate)) {
-                return $candidate;
+
+        $map = [];
+        foreach ($this->labelFiles($root) as $relative => $resource) {
+            $domain = $extensionKey.'.'.$resource;
+            if (!isset($map[$domain]) || $this->priority($relative) >= $this->priority($map[$domain])) {
+                $map[$domain] = $relative;
             }
         }
 
-        return self::SCHEME_DIRECT === $this->getScheme($scannedExtensionPath) ? $directName : $prefixName;
+        return $this->domainMaps[$root] = $map;
     }
 
     /**
-     * @return array{0: string, 1: string}|null [extensionKey, fileSlug]
+     * @return array<string, string> file relative to the extension root => resource part of its domain
      */
-    private function parseDomain(string $domain): ?array
+    private function labelFiles(string $root): array
     {
-        if (1 !== preg_match('/^([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)$/', $domain, $matches)) {
-            return null;
+        $files = [];
+        foreach ($this->sourceFiles($root.'/'.self::LANGUAGE_DIR, ['*.xlf', '*.xliff']) as $path) {
+            $files[self::LANGUAGE_DIR.'/'.$path] = $this->resourceOfLanguageFile($path);
         }
 
-        return [$matches[1], $matches[2]];
+        // Only `<Name>/labels.xlf` directly below the sets directory is a set label file.
+        foreach ($this->sourceFiles($root.'/'.self::SETS_DIR, ['labels.xlf']) as $path) {
+            if (1 === substr_count($path, '/')) {
+                $files[self::SETS_DIR.'/'.$path] = 'sets.'.$this->toSnakeCase(dirname($path));
+            }
+        }
+
+        return $files;
     }
 
-    private function getScheme(string $scannedExtensionPath): string
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string> paths relative to the directory, translation variants left out
+     */
+    private function sourceFiles(string $directory, array $names): array
     {
-        if (isset($this->schemeCache[$scannedExtensionPath])) {
-            return $this->schemeCache[$scannedExtensionPath];
+        if (!is_dir($directory)) {
+            return [];
         }
 
-        $config = $this->configLoader->load($scannedExtensionPath);
-        $orphansSection = is_array($config['orphans'] ?? null) ? $config['orphans'] : [];
-        $explicit = $orphansSection['domainNamingScheme'] ?? null;
-        if (is_string($explicit) && in_array($explicit, self::KNOWN_SCHEMES, true)) {
-            return $this->schemeCache[$scannedExtensionPath] = $explicit;
+        $paths = [];
+        foreach ((new Finder())->files()->in($directory)->name($names)->sortByName() as $file) {
+            if (!LllPath::isLanguageVariantFilename($file->getFilename())) {
+                $paths[] = $file->getRelativePathname();
+            }
         }
 
-        return $this->schemeCache[$scannedExtensionPath] = $this->detectFromFilesystem($scannedExtensionPath);
+        return $paths;
     }
 
-    private function detectFromFilesystem(string $scannedExtensionPath): string
+    private function resourceOfLanguageFile(string $pathInLanguageDir): string
     {
-        $languageDir = rtrim($scannedExtensionPath, '/').'/Resources/Private/Language';
-        if (!is_dir($languageDir)) {
-            return self::SCHEME_LOCALLANG_PREFIX;
-        }
+        $parts = array_map($this->toSnakeCase(...), explode('/', $pathInLanguageDir));
+        $name = (string) preg_replace('/\.[a-z0-9]+$/i', '', array_pop($parts));
 
-        $files = glob($languageDir.'/*.xlf');
-        if (false === $files || [] === $files) {
-            return self::SCHEME_LOCALLANG_PREFIX;
-        }
+        $parts[] = match (true) {
+            'locallang' === $name => 'messages',
+            str_starts_with($name, 'locallang_') => substr($name, 10),
+            default => $name,
+        };
 
-        $prefixCount = 0;
-        $directCount = 0;
-        foreach ($files as $file) {
-            $name = basename($file);
+        return implode('.', $parts);
+    }
 
-            if (LllPath::isLanguageVariantFilename($name)) {
-                continue;
-            }
+    private function priority(string $file): int
+    {
+        $name = basename($file);
 
-            // the default locallang.xlf is neutral — counts for neither scheme
-            if ('locallang.xlf' === $name) {
-                continue;
-            }
+        return match (true) {
+            !str_contains($name, 'locallang') => 3,
+            str_starts_with($name, 'locallang_') => 2,
+            default => 1,
+        };
+    }
 
-            if (str_starts_with($name, 'locallang_')) {
-                ++$prefixCount;
-            } else {
-                ++$directCount;
-            }
-        }
+    /**
+     * TYPO3's naming convention for a domain no label file maps to, so that the
+     * missing reference can still be reported against the file it would live in.
+     */
+    private function conventionalFile(string $resource): string
+    {
+        $parts = explode('.', $resource);
+        $last = array_pop($parts);
+        $directories = array_map(
+            static fn (string $part): string => str_replace(' ', '', ucwords(str_replace('_', ' ', $part))),
+            $parts,
+        );
 
-        return $prefixCount >= $directCount ? self::SCHEME_LOCALLANG_PREFIX : self::SCHEME_DIRECT;
+        return implode('/', [self::LANGUAGE_DIR, ...$directories, 'messages' === $last ? 'locallang.xlf' : 'locallang_'.$last.'.xlf']);
+    }
+
+    private function toSnakeCase(string $input): string
+    {
+        return str_replace('-', '_', strtolower((string) preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', $input)));
     }
 }

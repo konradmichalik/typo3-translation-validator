@@ -85,13 +85,19 @@ FluidScanner
               resolves to ``LLL:EXT:<scanned-ext>/Resources/Private/Language/locallang.xlf:button.submit``
             - **extensionName attribute** — ``<f:translate key="error" extensionName="OtherExt" />``
               normalises ``OtherExt`` to ``other_ext`` (snake_case)
-            - **v14 domain attribute** — ``<f:translate domain="ext.messages" key="hello" />``
-              resolves to the first **existing** label file among ``messages.xlf``,
-              ``locallang_messages.xlf`` and ``locallang.xlf`` (mirroring core's
-              ``TranslationDomainMapper``); :ref:`domainNamingScheme <configuration>`
-              is the fallback when none exist yet
+            - **v14 domain attribute** — ``<f:translate domain="ext.form.tabs" key="hello" />``
+              resolves to the label file TYPO3 maps to that domain, following
+              core's ``TranslationDomainMapper``: subdirectories become
+              segments, ``UpperCamelCase`` becomes ``snake_case``,
+              ``locallang.xlf`` is ``messages``, ``locallang_x.xlf`` is ``x`` and
+              ``Configuration/Sets/<Name>/labels.xlf`` is ``sets.<name>``. A
+              file without ``locallang`` in its name wins over ``locallang_*``,
+              which wins over ``locallang.xlf``. A domain no file maps to falls
+              back to the naming convention (``ext.toolbar`` →
+              ``locallang_toolbar.xlf``)
             - **v14 domain short-form** — ``<f:translate key="ext.messages:hello" />``
-              identical to the attribute form above
+              identical to the attribute form above, the domain may name another
+              installed extension
 
 :Ignored:   ``<f:comment>...</f:comment>``, HTML comments and CDATA blocks are
             stripped before matching; variable keys
