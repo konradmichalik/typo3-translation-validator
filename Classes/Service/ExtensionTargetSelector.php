@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Service;
+namespace MoveElevator\Typo3TranslationValidator\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
+use MoveElevator\Typo3TranslationValidator\Utility\StringUtility;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 

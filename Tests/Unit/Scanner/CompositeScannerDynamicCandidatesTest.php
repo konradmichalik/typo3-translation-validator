@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\DynamicReferenceCandidate;
-use KonradMichalik\Typo3TranslationValidator\Scanner\{CompositeScanner, DynamicCandidateProviderInterface, ScannerInterface};
+use MoveElevator\Typo3TranslationValidator\Result\DynamicReferenceCandidate;
+use MoveElevator\Typo3TranslationValidator\Scanner\{CompositeScanner, DynamicCandidateProviderInterface, ScannerInterface};
 use PHPUnit\Framework\TestCase;
 
 /**

@@ -272,7 +272,7 @@ Custom scanners
 For cases where glob suppressions or YAML settings are not enough — for
 example emitting synthetic references derived from database values — write a
 class implementing
-``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface`` and
+``MoveElevator\Typo3TranslationValidator\Scanner\ScannerInterface`` and
 register it with the ``typo3_translation_validator.scanner`` DI tag in your
 project's ``Configuration/Services.yaml``. The ``CompositeScanner`` picks it
 up automatically and merges its findings with the bundled scanners. No

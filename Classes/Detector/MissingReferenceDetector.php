@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Detector;
+namespace MoveElevator\Typo3TranslationValidator\Detector;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{MissingReferenceResult, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
+use MoveElevator\Typo3TranslationValidator\Result\{MissingReferenceResult, ReferenceOccurrence};
+use MoveElevator\Typo3TranslationValidator\Utility\StringUtility;
 
 use function sprintf;
 

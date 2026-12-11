@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, SourceFinder};
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Utility\{SourceFile, SourceFinder};
 use SplFileInfo;
 
 use function strlen;

@@ -46,8 +46,8 @@ Examples
     vendor/bin/typo3 translations:validate my_extension --fail-on=warning --format=github
 
     # Validate all extensions of one or more vendors
-    vendor/bin/typo3 translations:validate --vendor=konradmichalik
-    vendor/bin/typo3 translations:validate --vendor=acme,konradmichalik
+    vendor/bin/typo3 translations:validate --vendor=move-elevator
+    vendor/bin/typo3 translations:validate --vendor=acme,move-elevator
 
 Options
 =======

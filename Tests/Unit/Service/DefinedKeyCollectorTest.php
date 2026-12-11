@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Service\DefinedKeyCollector;
+use MoveElevator\Typo3TranslationValidator\Service\DefinedKeyCollector;
 use PHPUnit\Framework\TestCase;
 
 use function sprintf;

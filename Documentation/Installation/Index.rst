@@ -19,7 +19,7 @@ Install the extension as a dev dependency:
 
 ..  code-block:: bash
 
-    composer require --dev konradmichalik/typo3-translation-validator
+    composer require --dev move-elevator/typo3-translation-validator
 
 Classic mode (TER)
 ==================

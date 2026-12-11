@@ -11,11 +11,11 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Resolver;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Resolver;
 
-use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
-use KonradMichalik\Typo3TranslationValidator\Resolver\DomainResolver;
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
+use MoveElevator\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
+use MoveElevator\Typo3TranslationValidator\Resolver\DomainResolver;
+use MoveElevator\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;

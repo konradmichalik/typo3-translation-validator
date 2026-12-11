@@ -11,11 +11,11 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Service;
+namespace MoveElevator\Typo3TranslationValidator\Service;
 
 use InvalidArgumentException;
-use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 use MoveElevator\ComposerTranslationValidator\Parser\XliffParser;
+use MoveElevator\Typo3TranslationValidator\Utility\LllPath;
 use Psr\Log\{LoggerInterface, NullLogger};
 use Symfony\Component\Finder\{Finder, SplFileInfo};
 

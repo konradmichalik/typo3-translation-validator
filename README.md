@@ -6,11 +6,11 @@
 
 [![Latest Stable Version](https://typo3-badges.dev/badge/typo3_translation_validator/version/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
 [![Supported TYPO3 versions](https://typo3-badges.dev/badge/typo3_translation_validator/typo3/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
-[![Supported PHP Versions](https://img.shields.io/packagist/dependency-v/konradmichalik/typo3-translation-validator/php?logo=php)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
-[![Coverage](https://coveralls.io/repos/github/konradmichalik/typo3-translation-validator/badge.svg?branch=main)](https://coveralls.io/github/konradmichalik/typo3-translation-validator)
-[![CGL](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/cgl.yml?label=cgl&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/cgl.yml)
-[![Tests](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/tests.yml?label=tests&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/tests.yml)
-[![License](https://poser.pugx.org/konradmichalik/typo3-translation-validator/license)](LICENSE.md)
+[![Supported PHP Versions](https://img.shields.io/packagist/dependency-v/move-elevator/typo3-translation-validator/php?logo=php)](https://packagist.org/packages/move-elevator/typo3-translation-validator)
+[![Coverage](https://coveralls.io/repos/github/move-elevator/typo3-translation-validator/badge.svg?branch=main)](https://coveralls.io/github/move-elevator/typo3-translation-validator)
+[![CGL](https://img.shields.io/github/actions/workflow/status/move-elevator/typo3-translation-validator/cgl.yml?label=cgl&logo=github)](https://github.com/move-elevator/typo3-translation-validator/actions/workflows/cgl.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/move-elevator/typo3-translation-validator/tests.yml?label=tests&logo=github)](https://github.com/move-elevator/typo3-translation-validator/actions/workflows/tests.yml)
+[![License](https://poser.pugx.org/move-elevator/typo3-translation-validator/license)](LICENSE.md)
 
 </div>
 
@@ -112,11 +112,11 @@ extension without fixing the whole backlog first.
 
 ### Composer
 
-[![Packagist](https://img.shields.io/packagist/v/konradmichalik/typo3-translation-validator?label=version&logo=packagist)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
-[![Packagist Downloads](https://img.shields.io/packagist/dt/konradmichalik/typo3-translation-validator?color=brightgreen)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
+[![Packagist](https://img.shields.io/packagist/v/move-elevator/typo3-translation-validator?label=version&logo=packagist)](https://packagist.org/packages/move-elevator/typo3-translation-validator)
+[![Packagist Downloads](https://img.shields.io/packagist/dt/move-elevator/typo3-translation-validator?color=brightgreen)](https://packagist.org/packages/move-elevator/typo3-translation-validator)
 
 ```bash
-composer require --dev konradmichalik/typo3-translation-validator
+composer require --dev move-elevator/typo3-translation-validator
 ```
 
 ### TER
@@ -133,8 +133,8 @@ vendor/bin/typo3 translations:validate my_extension
 vendor/bin/typo3 translations:validate ext_a ext_b ext_c
 
 # Validate every extension of a given vendor (or vendors)
-vendor/bin/typo3 translations:validate --vendor=konradmichalik
-vendor/bin/typo3 translations:validate --vendor=acme,konradmichalik
+vendor/bin/typo3 translations:validate --vendor=move-elevator
+vendor/bin/typo3 translations:validate --vendor=acme,move-elevator
 
 # Strict CI mode with GitHub Actions annotations
 vendor/bin/typo3 translations:validate my_extension --fail-on=warning --format=github

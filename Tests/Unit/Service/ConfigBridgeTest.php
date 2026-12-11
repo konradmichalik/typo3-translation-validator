@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionConfigLoader, ExtensionPathResolver};
+use MoveElevator\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionConfigLoader, ExtensionPathResolver};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\InputInterface;
 

@@ -22,7 +22,7 @@ below lists known gaps and the recommended workaround.
       - Resolution
     * - Custom scanners or runtime-injected references
       - Implement
-        ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``
+        ``MoveElevator\Typo3TranslationValidator\Scanner\ScannerInterface``
         and register the class with the
         ``typo3_translation_validator.scanner`` DI tag. Custom scanners can
         emit synthetic references (e.g. derived from database values) and

@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Renderer;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Renderer\GitHubReportRenderer;
-use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
+use MoveElevator\Typo3TranslationValidator\Renderer\GitHubReportRenderer;
+use MoveElevator\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
 

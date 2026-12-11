@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Detector;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Detector;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\MissingReferenceDetector;
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
+use MoveElevator\Typo3TranslationValidator\Detector\MissingReferenceDetector;
+use MoveElevator\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use PHPUnit\Framework\TestCase;
 
 /**

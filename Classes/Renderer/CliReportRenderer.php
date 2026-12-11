@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Renderer;
+namespace MoveElevator\Typo3TranslationValidator\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{OrphanReport, OrphanResult};
-use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use MoveElevator\Typo3TranslationValidator\Result\{OrphanReport, OrphanResult};
+use MoveElevator\Typo3TranslationValidator\Utility\LllPath;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -139,7 +139,7 @@ final readonly class CliReportRenderer implements ReportRendererInterface
 
         $this->io->block(
             'Some entries may be false positives. '
-            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Reference/Limitations.rst',
+            .'See https://github.com/move-elevator/typo3-translation-validator/blob/main/Documentation/Reference/Limitations.rst',
             'INFO',
             'fg=default',
             ' ',
@@ -199,7 +199,7 @@ final readonly class CliReportRenderer implements ReportRendererInterface
 
         $this->io->block(
             'Cross-extension references are filtered; remaining entries may still be false positives. '
-            .'See https://github.com/konradmichalik/typo3-translation-validator/blob/main/Documentation/Reference/MissingReferences.rst',
+            .'See https://github.com/move-elevator/typo3-translation-validator/blob/main/Documentation/Reference/MissingReferences.rst',
             'INFO',
             'fg=default',
             ' ',

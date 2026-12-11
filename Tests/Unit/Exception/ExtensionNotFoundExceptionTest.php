@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Exception;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Exception;
 
-use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
+use MoveElevator\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
 use PHPUnit\Framework\TestCase;
 
 /**

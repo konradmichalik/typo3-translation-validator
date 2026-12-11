@@ -11,14 +11,14 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Command;
+namespace MoveElevator\Typo3TranslationValidator\Command;
 
-use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
-use KonradMichalik\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionTargetSelector};
 use MoveElevator\ComposerTranslationValidator\Config\TranslationValidatorConfig;
 use MoveElevator\ComposerTranslationValidator\Result\{FormatType, Output};
 use MoveElevator\ComposerTranslationValidator\Service\ValidationOrchestrationService;
 use MoveElevator\ComposerTranslationValidator\Validator\ValidatorInterface;
+use MoveElevator\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
+use MoveElevator\Typo3TranslationValidator\Service\{ConfigBridge, ExtensionTargetSelector};
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -67,7 +67,7 @@ final class ValidateCommand extends Command
             ->addOption('recursive', 'r', InputOption::VALUE_NONE, 'Search recursively in language directories.')
             ->addUsage('my_extension')
             ->addUsage('ext_a ext_b ext_c')
-            ->addUsage('--vendor=acme,konradmichalik')
+            ->addUsage('--vendor=acme,move-elevator')
             ->addUsage('my_extension --strict --format=github')
             ->addUsage('my_extension --fail-on=warning');
     }

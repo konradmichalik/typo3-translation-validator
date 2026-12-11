@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Functional\Scanner;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Functional\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndexFactory, CompositeScanner, ConfigurationScanner, DomainReferenceScanner, PhpScanner, ScannerInterface, TcaScanner};
+use MoveElevator\Typo3TranslationValidator\Scanner\{ClassConstantIndexFactory, CompositeScanner, ConfigurationScanner, DomainReferenceScanner, PhpScanner, ScannerInterface, TcaScanner};
 use ReflectionProperty;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -26,7 +26,7 @@ use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 final class ScannerWiringTest extends FunctionalTestCase
 {
     protected array $testExtensionsToLoad = [
-        'konradmichalik/typo3-translation-validator',
+        'move-elevator/typo3-translation-validator',
     ];
 
     /**

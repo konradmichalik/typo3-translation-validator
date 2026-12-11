@@ -11,15 +11,15 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Command;
+namespace MoveElevator\Typo3TranslationValidator\Command;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\BaselineFilter;
-use KonradMichalik\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
-use KonradMichalik\Typo3TranslationValidator\Renderer\{CliReportRenderer, GitHubReportRenderer, JsonReportRenderer, ReportRendererInterface};
-use KonradMichalik\Typo3TranslationValidator\Result\OrphanReport;
-use KonradMichalik\Typo3TranslationValidator\Service\{BaselinePathResolver, BaselineStore, ExtensionPathResolver, ExtensionTargetSelector, OrphanReportBuilder};
-use KonradMichalik\Typo3TranslationValidator\Utility\StringUtility;
 use MoveElevator\ComposerTranslationValidator\Result\FormatType;
+use MoveElevator\Typo3TranslationValidator\Detector\BaselineFilter;
+use MoveElevator\Typo3TranslationValidator\Exception\ExtensionNotFoundException;
+use MoveElevator\Typo3TranslationValidator\Renderer\{CliReportRenderer, GitHubReportRenderer, JsonReportRenderer, ReportRendererInterface};
+use MoveElevator\Typo3TranslationValidator\Result\OrphanReport;
+use MoveElevator\Typo3TranslationValidator\Service\{BaselinePathResolver, BaselineStore, ExtensionPathResolver, ExtensionTargetSelector, OrphanReportBuilder};
+use MoveElevator\Typo3TranslationValidator\Utility\StringUtility;
 use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

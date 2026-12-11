@@ -11,12 +11,12 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Service;
+namespace MoveElevator\Typo3TranslationValidator\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Detector\{DynamicCandidateMatcher, LiteralHintMatcher, MissingReferenceDetector, OrphanDetector};
-use KonradMichalik\Typo3TranslationValidator\Result\{ExtensionScan, OrphanReport, ReferenceOccurrence, ReportStats};
-use KonradMichalik\Typo3TranslationValidator\Scanner\CompositeScanner;
-use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
+use MoveElevator\Typo3TranslationValidator\Detector\{DynamicCandidateMatcher, LiteralHintMatcher, MissingReferenceDetector, OrphanDetector};
+use MoveElevator\Typo3TranslationValidator\Result\{ExtensionScan, OrphanReport, ReferenceOccurrence, ReportStats};
+use MoveElevator\Typo3TranslationValidator\Scanner\CompositeScanner;
+use MoveElevator\Typo3TranslationValidator\Utility\LllPath;
 
 use function count;
 use function strlen;

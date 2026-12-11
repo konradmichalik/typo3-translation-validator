@@ -11,7 +11,7 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Exception;
+namespace MoveElevator\Typo3TranslationValidator\Exception;
 
 use RuntimeException;
 

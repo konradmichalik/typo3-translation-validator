@@ -11,9 +11,9 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Service;
 
-use KonradMichalik\Typo3TranslationValidator\Service\ExtensionDiscoveryService;
+use MoveElevator\Typo3TranslationValidator\Service\ExtensionDiscoveryService;
 use PHPUnit\Framework\TestCase;
 use TYPO3\CMS\Core\Package\{MetaData, PackageInterface, PackageManager};
 

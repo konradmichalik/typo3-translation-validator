@@ -11,10 +11,10 @@ declare(strict_types=1);
  * file that was distributed with this source code.
  */
 
-namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Renderer;
+namespace MoveElevator\Typo3TranslationValidator\Tests\Unit\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Renderer\CliReportRenderer;
-use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
+use MoveElevator\Typo3TranslationValidator\Renderer\CliReportRenderer;
+use MoveElevator\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, MissingReferenceResult, OrphanReport, OrphanResult, ReferenceOccurrence, ReportStats};
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\{BufferedOutput, OutputInterface};

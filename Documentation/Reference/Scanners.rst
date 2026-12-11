@@ -26,7 +26,7 @@ extension root: files of third-party packages are not references of the
 extension.
 
 Third-party developers can register custom scanners by implementing
-``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface`` and tagging
+``MoveElevator\Typo3TranslationValidator\Scanner\ScannerInterface`` and tagging
 the service with ``typo3_translation_validator.scanner``. The automatic tagging
 via ``_instanceof`` in this extension's ``Services.yaml`` only applies to its own
 services, so a third-party extension adds the tag itself.
