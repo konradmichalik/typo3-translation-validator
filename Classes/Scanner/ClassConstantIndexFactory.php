@@ -13,8 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
-use Symfony\Component\Finder\Finder;
+use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, SourceFinder};
 
 /**
  * ClassConstantIndexFactory.
@@ -45,14 +44,7 @@ final class ClassConstantIndexFactory
             if (!is_dir($path)) {
                 continue;
             }
-            $finder = (new Finder())
-                ->files()
-                ->in($path)
-                ->name('*.php')
-                ->ignoreDotFiles(true)
-                ->ignoreVCS(true)
-                ->sortByName();
-            foreach ($finder as $file) {
+            foreach (SourceFinder::files($path)->name('*.php') as $file) {
                 $content = SourceFile::read($file->getRealPath());
                 if (null !== $content) {
                     $index->addSource($content);

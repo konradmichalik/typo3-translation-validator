@@ -16,8 +16,7 @@ namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 use KonradMichalik\Typo3TranslationValidator\Resolver\DomainResolver;
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
-use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
-use Symfony\Component\Finder\Finder;
+use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, SourceFinder, StringUtility};
 
 /**
  * ConfigurationScanner.
@@ -175,13 +174,8 @@ final class ConfigurationScanner extends AbstractScanner implements DynamicCandi
     {
         $configDir = $extensionRoot.'/'.self::CONFIGURATION_DIR;
         if (is_dir($configDir)) {
-            $finder = (new Finder())
-                ->files()
-                ->in($configDir)
+            $finder = SourceFinder::files($configDir)
                 ->exclude(self::EXCLUDED_DIRS)
-                ->ignoreDotFiles(true)
-                ->ignoreVCS(true)
-                ->sortByName()
                 ->name(['*.php', '*.yaml', '*.yml']);
 
             foreach ($finder as $file) {
