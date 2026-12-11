@@ -82,7 +82,7 @@ validate all your extensions at once, and integrate cleanly with ``vendor/bin/ty
     ..  card::  Reference
 
         Background on the 11 validators driving ``translations:validate`` and the
-        seven scanners feeding ``translations:orphans``.
+        eight scanners feeding ``translations:orphans``.
 
         ..  card-footer::   :ref:`Validators and scanners <reference>`
             :button-style: btn btn-secondary stretched-link

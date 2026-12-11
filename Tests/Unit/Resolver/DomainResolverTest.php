@@ -52,6 +52,19 @@ final class DomainResolverTest extends TestCase
         self::assertNull($resolver->resolveToLll('my_ext.mess-ages', 'foo', 'my_ext', $this->extPath));
     }
 
+    public function testResolveKnownOnlyAnswersForDomainsWithALabelFile(): void
+    {
+        $this->touch(self::LANGUAGE_DIR.'/locallang.xlf');
+        $resolver = $this->resolver();
+
+        self::assertSame(
+            'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:hello',
+            $resolver->resolveKnown('my_ext.messages', 'hello', 'my_ext', $this->extPath),
+        );
+        self::assertNull($resolver->resolveKnown('my_ext.unknown', 'hello', 'my_ext', $this->extPath));
+        self::assertNull($resolver->resolveKnown('example.com', 'hello', 'my_ext', $this->extPath));
+    }
+
     public function testMapsLocallangXlfToTheMessagesDomain(): void
     {
         $this->touch(self::LANGUAGE_DIR.'/locallang.xlf');

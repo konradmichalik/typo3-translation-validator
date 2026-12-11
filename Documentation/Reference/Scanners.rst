@@ -10,15 +10,16 @@ Scanners
     :ref:`translations:orphans <usage-orphans>`
 
 The orphan detector is fed by a registered set of scanners, each focused on one
-source layer of a TYPO3 extension. Seven scanners ship with the extension —
+source layer of a TYPO3 extension. Eight scanners ship with the extension —
 :ref:`TcaScanner <tca-scanner>` for ``Configuration/TCA``, :ref:`FluidScanner
 <fluid-scanner>` for templates, :ref:`PhpScanner <php-scanner>` for
 ``Classes/``, :ref:`ConfigurationScanner <configuration-scanner>` for the
 rest of ``Configuration/`` plus the ``ext_*.php`` entry files,
 :ref:`TypoScriptScanner <typoscript-scanner>` for ``*.typoscript`` /
 ``*.tsconfig``, :ref:`FlexFormScanner <flexform-scanner>` for FlexForm data
-structures and :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
-JavaScript and JSON.
+structures, :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
+JavaScript and JSON and :ref:`DomainReferenceScanner <domain-reference-scanner>`
+for TYPO3 v14 ``domain:key`` strings outside Fluid.
 
 Third-party developers can register custom scanners by implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``. The DI tag
@@ -326,3 +327,36 @@ of a Fluid ``default``.
 
     // Skipped: dynamic key
     alert(TYPO3.lang[dynamicKey]);
+
+
+..  _domain-reference-scanner:
+
+DomainReferenceScanner
+======================
+
+:Scope:     ``Classes/``, ``Configuration/``, ``Resources/Private/`` and
+            ``ext_localconf.php`` / ``ext_tables.php``; ``*.php``, ``*.yaml``, ``*.yml``,
+            ``*.typoscript``, ``*.tsconfig``, ``*.xml`` (Fluid templates stay with the FluidScanner).
+:Tech:      Regular expressions.
+:Detected:  TYPO3 v14 ``domain:key`` strings such as
+            ``'my_ext.messages:button.save'`` and the two-argument
+            ``->translate('key', 'my_ext.messages')``.
+:Ignored:   strings whose domain no label file of the named extension maps to
+            (``localhost:8080``, ``foo.bar:baz``), extensions that are not
+            installed, and ``LLL:EXT:`` strings.
+
+A string only counts when its domain exists in the domain map of the extension
+named in it, following the same rules as core's ``TranslationDomainMapper``.
+That keeps arbitrary text of the shape ``a.b:c`` out of the results. Unlike a
+``domain`` argument in Fluid, a domain without a label file is not guessed
+from the naming convention, so a typo in such a string is not reported as a
+missing reference.
+
+..  code-block:: php
+
+    // Detected
+    $label = $languageService->translate('button.save', 'my_ext.messages');
+    $title = 'my_ext.backend.modules:tca.title';
+
+    // Skipped: no label file maps to this domain
+    $address = 'localhost:8080';
