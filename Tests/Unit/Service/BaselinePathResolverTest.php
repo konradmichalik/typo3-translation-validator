@@ -103,6 +103,44 @@ final class BaselinePathResolverTest extends TestCase
         }
     }
 
+    public function testRejectsASymlinkedParentEvenWhenTheSubdirectoryDoesNotExistYet(): void
+    {
+        $outside = sys_get_temp_dir().'/translation-validator-outside-'.bin2hex(random_bytes(8));
+        mkdir($outside, 0o775, true);
+        symlink($outside, $this->extPath.'/link');
+        $this->writeConfig('link/newdir/x.json');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('resolves outside the extension root');
+            $this->resolver->resolve($this->extPath);
+        } finally {
+            @unlink($this->extPath.'/link');
+            @rmdir($outside);
+        }
+    }
+
+    public function testRejectsADanglingSymlinkInTheParentChain(): void
+    {
+        symlink($this->extPath.'/does-not-exist', $this->extPath.'/link');
+        $this->writeConfig('link/newdir/x.json');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('resolves outside the extension root');
+            $this->resolver->resolve($this->extPath);
+        } finally {
+            @unlink($this->extPath.'/link');
+        }
+    }
+
+    public function testAllowsANonExistentSubdirectoryInsideTheExtension(): void
+    {
+        $this->writeConfig('Configuration/newdir/x.json');
+
+        self::assertSame($this->extPath.'/Configuration/newdir/x.json', $this->resolver->resolve($this->extPath));
+    }
+
     private function writeConfig(string $baseline): void
     {
         file_put_contents(

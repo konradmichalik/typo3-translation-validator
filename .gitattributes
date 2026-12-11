@@ -13,6 +13,7 @@
 /CONTRIBUTING.md               export-ignore
 /docker-compose.yml            export-ignore
 /Documentation                 export-ignore
+/Resources/Private/Libs        export-ignore
 /packaging_exclude.php         export-ignore
 /phpunit.functional.xml        export-ignore
 /phpunit.xml                   export-ignore

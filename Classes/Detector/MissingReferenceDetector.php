@@ -70,6 +70,9 @@ final readonly class MissingReferenceDetector
                 // it cannot fail at runtime, so the undefined key is intentional.
                 continue;
             }
+            if ($occurrence->foreignViewHelper) {
+                continue;
+            }
             if ($this->suppressionMatcher->matches($occurrence->key, $suppressions)) {
                 continue;
             }

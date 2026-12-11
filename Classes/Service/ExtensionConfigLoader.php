@@ -27,7 +27,7 @@ use function sprintf;
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
-final readonly class ExtensionConfigLoader
+final class ExtensionConfigLoader
 {
     private const RELATIVE_PATH = 'Configuration/TranslationValidator.yaml';
 
@@ -38,8 +38,17 @@ final readonly class ExtensionConfigLoader
      */
     private const MAX_FILE_SIZE = 65536;
 
+    /**
+     * Parsed once per file state: a run asks for several settings of the same
+     * extension. Keyed by path, validated by modification time and size so a
+     * file rewritten between two calls is read again.
+     *
+     * @var array<string, array{signature: string, data: array<string, mixed>}>
+     */
+    private array $cache = [];
+
     public function __construct(
-        private LoggerInterface $logger = new NullLogger(),
+        private readonly LoggerInterface $logger = new NullLogger(),
     ) {}
 
     /**
@@ -56,21 +65,15 @@ final readonly class ExtensionConfigLoader
         }
 
         $size = filesize($configFile);
-        if (false !== $size && $size > self::MAX_FILE_SIZE) {
-            $this->logger->warning(sprintf('Ignoring %s: larger than %d bytes.', $configFile, self::MAX_FILE_SIZE));
-
-            return [];
+        $signature = filemtime($configFile).':'.$size;
+        if (($this->cache[$configFile]['signature'] ?? null) === $signature) {
+            return $this->cache[$configFile]['data'];
         }
 
-        try {
-            $parsed = Yaml::parseFile($configFile);
-        } catch (ParseException $exception) {
-            $this->logger->warning(sprintf('Ignoring unparsable %s: %s', $configFile, $exception->getMessage()));
+        $data = $this->parse($configFile, $size);
+        $this->cache[$configFile] = ['signature' => $signature, 'data' => $data];
 
-            return [];
-        }
-
-        return is_array($parsed) ? $parsed : [];
+        return $data;
     }
 
     /**
@@ -112,6 +115,28 @@ final readonly class ExtensionConfigLoader
         $value = $sectionData['baseline'] ?? null;
 
         return is_string($value) && '' !== $value ? $value : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function parse(string $configFile, int|false $size): array
+    {
+        if (false !== $size && $size > self::MAX_FILE_SIZE) {
+            $this->logger->warning(sprintf('Ignoring %s: larger than %d bytes.', $configFile, self::MAX_FILE_SIZE));
+
+            return [];
+        }
+
+        try {
+            $parsed = Yaml::parseFile($configFile);
+        } catch (ParseException $exception) {
+            $this->logger->warning(sprintf('Ignoring unparsable %s: %s', $configFile, $exception->getMessage()));
+
+            return [];
+        }
+
+        return is_array($parsed) ? $parsed : [];
     }
 
     /**

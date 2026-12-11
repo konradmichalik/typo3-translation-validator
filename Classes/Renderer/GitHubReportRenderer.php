@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Renderer;
 
-use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanReport};
+use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, OrphanReport, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Utility\LllPath;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -41,7 +41,7 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
                 $this->escapeProperty($report->pathPrefix.$file),
                 $this->escapeMessage($report->extensionKey),
                 $this->escapeMessage($shortKey),
-                $this->dynamicCandidateSuffix($orphan->dynamicCandidates),
+                $this->literalHintSuffix($orphan->literalHints).$this->dynamicCandidateSuffix($orphan->dynamicCandidates),
             ));
         }
 
@@ -64,6 +64,19 @@ final readonly class GitHubReportRenderer implements ReportRendererInterface
     }
 
     public function finish(): void {}
+
+    /**
+     * @param list<ReferenceOccurrence> $hints
+     */
+    private function literalHintSuffix(array $hints): string
+    {
+        $parts = [];
+        foreach ($hints as $hint) {
+            $parts[] = sprintf(' (possibly unused, also a string literal at %s:%d)', $this->escapeMessage($hint->file), $hint->line);
+        }
+
+        return implode('', $parts);
+    }
 
     /**
      * @param list<DynamicReferenceCandidate> $candidates

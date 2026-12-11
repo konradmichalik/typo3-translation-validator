@@ -23,6 +23,7 @@
 		"typo3/cms-core": "^13.4 || ^14.3"
 	},
 	"require-dev": {
+		"eliashaeussler/typo3-vendor-bundler": "^4.1.2",
 		"eliashaeussler/version-bumper": "^4.1.3",
 		"konradmichalik/ttt": "^0.9.0",
 		"phpunit/phpcov": "^10.0.1 || ^11.0.4 || ^12.0 || ^13.1.0",
@@ -43,6 +44,7 @@
 	},
 	"config": {
 		"allow-plugins": {
+			"eliashaeussler/typo3-vendor-bundler": true,
 			"eliashaeussler/version-bumper": true,
 			"ergebnis/composer-normalize": true,
 			"move-elevator/composer-translation-validator": true,

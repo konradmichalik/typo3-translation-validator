@@ -56,6 +56,17 @@ PHP);
         self::assertSame('tx_powermail_domain_model_answer', $index->lookup('Answer', 'TABLE_NAME'));
     }
 
+    public function testSkipsNodeModulesAndVendorDirectories(): void
+    {
+        $this->writePhpFile('Classes/node_modules/pkg/Third.php', "<?php\nclass Third { public const X = 'third'; }");
+        $this->writePhpFile('Classes/Own.php', "<?php\nclass Own { public const X = 'own'; }");
+
+        $index = $this->factory->forExtension($this->extPath);
+
+        self::assertSame('own', $index->lookup('Own', 'X'));
+        self::assertNull($index->lookup('Third', 'X'));
+    }
+
     public function testCachesIndexPerExtensionPath(): void
     {
         $this->writePhpFile('Classes/Demo.php', "<?php class Demo { public const X = 'y'; }");

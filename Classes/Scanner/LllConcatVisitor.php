@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
-use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\{Assign, ClassConstFetch, StaticPropertyFetch, Variable};
+use PhpParser\Node\Expr\{Assign, ClassConstFetch, PropertyFetch, StaticPropertyFetch, Variable};
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\{Expr, InterpolatedStringPart};
 use PhpParser\Node\{Identifier, Name, VarLikeIdentifier};
-use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Scalar\{InterpolatedString, String_};
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\{Node, NodeVisitorAbstract};
 
@@ -44,11 +44,22 @@ final class LllConcatVisitor extends NodeVisitorAbstract
      */
     private array $varMap = [];
 
-    /** @var list<array{0: string, 1: int}> */
+    /**
+     * Literal assigned to each variable, by {@see spl_object_id()}, so a chain
+     * led by the variable can cover it like a leading literal.
+     *
+     * @var array<string, int>
+     */
+    private array $varLiteralIds = [];
+
+    /** @var list<array{0: string, 1: int, 2: int}> value, line, {@see spl_object_id()} of the literal */
     private array $directLiterals = [];
 
-    /** @var list<array{0: list<Expr>, 1: string|null, 2: int}> flattened chain, enclosing class short name, start line */
+    /** @var list<array{0: list<Node>, 1: string|null, 2: int}> flattened chain, enclosing class short name, start line */
     private array $concats = [];
+
+    /** @var array{resolved: list<array{0: string, 1: int}>, leading: list<array{0: string, 1: int}>, covered: array<int, true>}|null */
+    private ?array $analysis = null;
 
     /**
      * Nested `Concat` nodes already covered by a recorded chain.
@@ -57,7 +68,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
      */
     private array $consumedConcats = [];
 
-    /** @var list<string> short names of the classes currently being traversed */
+    /** @var list<string|null> short names of the classes currently being traversed, null for anonymous ones */
     private array $classStack = [];
 
     /**
@@ -87,6 +98,8 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             $this->recordStringLiteral($node);
         } elseif ($node instanceof Concat) {
             $this->recordConcat($node);
+        } elseif ($node instanceof InterpolatedString) {
+            $this->recordInterpolation($node);
         }
 
         return null;
@@ -94,7 +107,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
 
     public function leaveNode(Node $node): null
     {
-        if ($node instanceof ClassLike && $node->name instanceof Identifier) {
+        if ($node instanceof ClassLike) {
             array_pop($this->classStack);
         }
 
@@ -102,27 +115,74 @@ final class LllConcatVisitor extends NodeVisitorAbstract
     }
 
     /**
+     * Complete literals and fully resolved chains. The leading literal of a chain
+     * that cannot be resolved completely is left out: it is a prefix a runtime
+     * value completes, see {@see getUnresolvedLeadingValues()}.
+     *
      * @return iterable<array{0: string, 1: int}>
      */
     public function getCandidates(): iterable
     {
-        foreach ($this->directLiterals as $entry) {
-            yield $entry;
-        }
-
-        foreach ($this->concats as [$operands, $enclosingClass, $line]) {
-            $resolved = $this->resolveOperands($operands, $enclosingClass);
-            if (null !== $resolved) {
-                yield [$resolved, $line];
+        $analysis = $this->analyse();
+        foreach ($this->directLiterals as [$value, $line, $id]) {
+            if (!isset($analysis['covered'][$id])) {
+                yield [$value, $line];
             }
         }
+
+        yield from $analysis['resolved'];
+    }
+
+    /**
+     * For each chain that stays unresolvable (a runtime operand): the text
+     * resolved up to the first operand that could not be, when it already
+     * contains an ``LLL:EXT:`` reference.
+     *
+     * @return list<array{0: string, 1: int}>
+     */
+    public function getUnresolvedLeadingValues(): array
+    {
+        return $this->analyse()['leading'];
+    }
+
+    /**
+     * @return array{resolved: list<array{0: string, 1: int}>, leading: list<array{0: string, 1: int}>, covered: array<int, true>}
+     */
+    private function analyse(): array
+    {
+        if (null !== $this->analysis) {
+            return $this->analysis;
+        }
+
+        $resolved = [];
+        $leading = [];
+        $covered = [];
+        foreach ($this->concats as [$operands, $enclosingClass, $line]) {
+            [$value, $complete] = $this->resolveOperands($operands, $enclosingClass);
+            if (!str_contains($value, self::LLL_PREFIX)) {
+                continue;
+            }
+            if ($complete) {
+                $resolved[] = [$value, $line];
+                continue;
+            }
+
+            $leading[] = [$value, $line];
+            $first = $operands[0];
+            if ($first instanceof String_) {
+                $covered[spl_object_id($first)] = true;
+            } elseif ($first instanceof Variable && is_string($first->name) && isset($this->varLiteralIds[$first->name])) {
+                $covered[$this->varLiteralIds[$first->name]] = true;
+            }
+        }
+
+        return $this->analysis = ['resolved' => $resolved, 'leading' => $leading, 'covered' => $covered];
     }
 
     private function enterClassLike(ClassLike $node): void
     {
-        if ($node->name instanceof Identifier) {
-            $this->classStack[] = $node->name->toString();
-        }
+        // An anonymous class pushes null: `self::` inside it is not the outer class
+        $this->classStack[] = $node->name instanceof Identifier ? $node->name->toString() : null;
     }
 
     private function recordAssignmentNode(Assign $node): void
@@ -141,7 +201,7 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         // strings embed the reference after a marker prefix, e.g.
         // `--div--;LLL:EXT:…:key, field1` or `--palette--;;LLL:EXT:…:key`.
         if (str_contains($node->value, self::LLL_PREFIX)) {
-            $this->directLiterals[] = [$node->value, $node->getStartLine()];
+            $this->directLiterals[] = [$node->value, $node->getStartLine(), spl_object_id($node)];
         }
     }
 
@@ -180,6 +240,12 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         $this->concats[] = [$operands, $count > 0 ? $this->classStack[$count - 1] : null, $node->getStartLine()];
     }
 
+    private function recordInterpolation(InterpolatedString $node): void
+    {
+        $count = count($this->classStack);
+        $this->concats[] = [array_values($node->parts), $count > 0 ? $this->classStack[$count - 1] : null, $node->getStartLine()];
+    }
+
     private function recordAssignment(string $varName, Expr $expr): void
     {
         if (!$expr instanceof String_) {
@@ -195,12 +261,15 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         }
 
         $this->varMap[$varName] = $expr->value;
+        $this->varLiteralIds[$varName] = spl_object_id($expr);
     }
 
     /**
-     * @param list<Expr> $operands in source order
+     * @param list<Node> $operands in source order
+     *
+     * @return array{0: string, 1: bool} the text resolved so far, and whether every operand resolved
      */
-    private function resolveOperands(array $operands, ?string $enclosingClass): ?string
+    private function resolveOperands(array $operands, ?string $enclosingClass): array
     {
         $result = '';
         foreach ($operands as $operand) {
@@ -218,37 +287,44 @@ final class LllConcatVisitor extends NodeVisitorAbstract
                 continue;
             }
 
-            return null;
+            return [$result, false];
         }
 
-        return str_contains($result, self::LLL_PREFIX) ? $result : null;
+        return [$result, true];
     }
 
-    private function resolveOperand(Expr $operand, ?string $enclosingClass): ?string
+    private function resolveOperand(Node $operand, ?string $enclosingClass): ?string
     {
-        if ($operand instanceof String_) {
+        if ($operand instanceof String_ || $operand instanceof InterpolatedStringPart) {
             return $operand->value;
         }
         if ($operand instanceof Variable && is_string($operand->name)) {
             return $this->varMap[$operand->name] ?? null;
         }
         if ($operand instanceof ClassConstFetch) {
-            return $this->resolveClassConstant($operand);
+            return $this->resolveClassConstant($operand, $enclosingClass);
         }
         if ($operand instanceof StaticPropertyFetch) {
             return $this->resolveStaticProperty($operand, $enclosingClass);
+        }
+        if ($operand instanceof PropertyFetch) {
+            return $this->resolveInstanceProperty($operand, $enclosingClass);
         }
 
         return null;
     }
 
-    private function resolveClassConstant(ClassConstFetch $fetch): ?string
+    private function resolveClassConstant(ClassConstFetch $fetch, ?string $enclosingClass): ?string
     {
-        if (null === $this->constants || !$fetch->class instanceof Name || !$fetch->name instanceof Identifier) {
+        if (null === $this->constants || !$fetch->name instanceof Identifier) {
+            return null;
+        }
+        $class = $this->resolveClassName($fetch->class, $enclosingClass);
+        if (null === $class) {
             return null;
         }
 
-        return $this->constants->lookup($fetch->class->getLast(), $fetch->name->toString());
+        return $this->constants->lookup($class, $fetch->name->toString());
     }
 
     private function resolveStaticProperty(StaticPropertyFetch $fetch, ?string $enclosingClass): ?string
@@ -261,7 +337,23 @@ final class LllConcatVisitor extends NodeVisitorAbstract
             return null;
         }
 
-        return $this->constants->lookupStaticProperty($class, $fetch->name->toString());
+        return $this->constants->lookupProperty($class, $fetch->name->toString());
+    }
+
+    /**
+     * `$this->prop` with a literal default. A subclass or the constructor may
+     * overwrite it, which is the same risk as for the static properties.
+     */
+    private function resolveInstanceProperty(PropertyFetch $fetch, ?string $enclosingClass): ?string
+    {
+        if (null === $this->constants || null === $enclosingClass || !$fetch->name instanceof Identifier) {
+            return null;
+        }
+        if (!$fetch->var instanceof Variable || 'this' !== $fetch->var->name) {
+            return null;
+        }
+
+        return $this->constants->lookupProperty($enclosingClass, $fetch->name->toString());
     }
 
     private function resolveClassName(Node $classNode, ?string $enclosingClass): ?string
@@ -271,6 +363,6 @@ final class LllConcatVisitor extends NodeVisitorAbstract
         }
         $name = $classNode->getLast();
 
-        return in_array($name, ['self', 'static', 'parent'], true) ? $enclosingClass : $name;
+        return in_array($name, ['self', 'static'], true) ? $enclosingClass : $name;
     }
 }

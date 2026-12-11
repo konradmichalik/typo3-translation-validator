@@ -94,4 +94,98 @@ final class ValidateCommandTest extends FunctionalTestCase
         // Mismatch validator produces findings against the fixture
         self::assertSame(Command::FAILURE, $exitCode);
     }
+
+    public function testRejectsAnUnknownClassInOnlyInsteadOfAborting(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--only' => 'Foo\\Bar',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('The "only" setting contains no valid validators', $this->commandTester->getDisplay());
+    }
+
+    public function testRejectsAClassInOnlyThatIsNotAValidator(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--only' => 'ArrayObject',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('The "only" setting contains no valid validators', $this->commandTester->getDisplay());
+    }
+
+    public function testRunsTheValidOnlyEntriesAndReportsTheRejectedOne(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--only' => 'MoveElevator\\ComposerTranslationValidator\\Validator\\MismatchValidator,Foo\\Bar',
+        ]);
+
+        $display = $this->commandTester->getDisplay();
+        self::assertStringContainsString('The class "Foo\\Bar" does not exist', $display);
+        self::assertStringNotContainsString('contains no valid validators', $display);
+        self::assertStringContainsString('MismatchValidator', $display);
+        self::assertSame(Command::FAILURE, $exitCode);
+    }
+
+    public function testKeepsStdoutFreeOfTheValidatorErrorForMachineReadableFormats(): void
+    {
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--only' => 'Foo\\Bar',
+            '--format' => 'json',
+        ], ['capture_stderr_separately' => true]);
+
+        self::assertSame('', $this->commandTester->getDisplay());
+        self::assertStringContainsString('contains no valid validators', $this->commandTester->getErrorOutput());
+    }
+
+    public function testRejectsASkipListWithoutAnyValidValidator(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--skip' => 'Foo\\Bar',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('The "skip" setting contains no valid validators', $this->commandTester->getDisplay());
+    }
+
+    public function testRejectsAnUnknownFailOnValue(): void
+    {
+        $exitCode = $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'waring',
+        ]);
+
+        self::assertSame(Command::FAILURE, $exitCode);
+        self::assertStringContainsString('Invalid --fail-on value "waring"', $this->commandTester->getDisplay());
+    }
+
+    public function testAcceptsTheWarningFailOnValue(): void
+    {
+        $this->commandTester->execute([
+            'extensions' => ['translation_test'],
+            '--fail-on' => 'warning',
+        ]);
+
+        self::assertStringNotContainsString('Invalid --fail-on value', $this->commandTester->getDisplay());
+    }
+
+    public function testVendorOptionSelectsExtensionsByTheVendorOfTheComposerName(): void
+    {
+        $this->commandTester->execute(['--vendor' => 'test']);
+
+        self::assertStringContainsString('Extension: translation_test', $this->commandTester->getDisplay());
+    }
+
+    public function testVendorOptionDoesNotMatchADirectoryNameInThePackagePath(): void
+    {
+        $this->commandTester->execute(['--vendor' => 'html']);
+
+        self::assertStringContainsString('No extensions found for vendor filter "html"', $this->commandTester->getDisplay());
+    }
 }

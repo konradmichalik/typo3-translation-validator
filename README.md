@@ -69,8 +69,8 @@ Compares your XLIFF catalog against the actual code, in both directions:
 - **Orphans** — keys defined in XLIFF but never referenced anywhere
 - **Missing references** — code pointing at keys that don't exist (with file and line, via `--include-missing`)
 
-Seven scanners cover the full extension surface — Fluid templates, TCA, PHP,
-remaining `Configuration/`, TypoScript, FlexForms and JS/JSON. Scanning several
+Eight scanners cover the full extension surface — Fluid templates, TCA, PHP,
+remaining `Configuration/`, TypoScript, FlexForms, JS/JSON and `domain:key` strings. Scanning several
 extensions in one run makes references between them count, so shared labels are
 not reported as orphans. A **baseline** lets you adopt CI gating on a legacy
 extension without fixing the whole backlog first.
@@ -122,7 +122,7 @@ composer require --dev konradmichalik/typo3-translation-validator
 
 [![TER downloads](https://typo3-badges.dev/badge/typo3_translation_validator/downloads/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
 
-Download the zip file from [TYPO3 extension repository (TER)](https://extensions.typo3.org/extension/typo3_translation_validator).
+Download the zip file from [TYPO3 extension repository (TER)](https://extensions.typo3.org/extension/typo3_translation_validator). The package bundles the libraries TYPO3 does not ship, so the extension also works without Composer. Composer remains the recommended way.
 
 ## 🚀 Quick start
 

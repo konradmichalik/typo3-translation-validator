@@ -478,6 +478,69 @@ PHP;
         self::assertSame([], $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php)));
     }
 
+    public function testConcatenationWithoutTrailingDotIsADynamicPrefixNotAReference(): void
+    {
+        $php = <<<'PHP'
+<?php
+return $lang->sL('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:status_' . $status);
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php));
+        self::assertCount(1, $found);
+        self::assertSame('status_', $found[0][0]);
+        self::assertSame(2, $found[0][1]);
+    }
+
+    public function testVariableLeadingAChainWithRuntimeOperandIsADynamicPrefix(): void
+    {
+        $php = <<<'PHP'
+<?php
+$ll = 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:status_';
+return $ll . $status;
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php));
+        self::assertSame('status_', $found[0][0] ?? null);
+        self::assertCount(1, $found);
+    }
+
+    public function testFormatPlaceholderStartsADynamicPrefix(): void
+    {
+        $php = <<<'PHP'
+<?php
+return sprintf('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:kind.%s', $kind);
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php));
+        self::assertSame([['kind.', 2]], $found);
+    }
+
+    public function testInterpolatedStringStartsADynamicPrefix(): void
+    {
+        $php = <<<'PHP'
+<?php
+return $lang->sL("LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:type.$type");
+PHP;
+
+        self::assertSame([], $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php)));
+        $found = $this->toArray(LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($php));
+        self::assertSame([['type.', 2]], $found);
+    }
+
+    public function testLiteralAfterAnUnresolvableOperandStaysAReference(): void
+    {
+        $php = <<<'PHP'
+<?php
+return $unknown . 'LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real_key';
+PHP;
+
+        $found = $this->toArray(LllStringExtractor::extractFromPhpResolvingConcats($php));
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:real_key', $found[0][0] ?? null);
+    }
+
     public function testExtractsDynamicPrefixFromDanglingYamlValue(): void
     {
         $yaml = <<<'YAML'

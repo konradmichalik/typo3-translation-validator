@@ -14,9 +14,8 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
-use KonradMichalik\Typo3TranslationValidator\Utility\SourceFile;
+use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, SourceFinder};
 use SplFileInfo;
-use Symfony\Component\Finder\Finder;
 
 use function strlen;
 
@@ -44,12 +43,7 @@ abstract class AbstractScanner implements ScannerInterface
             return [];
         }
 
-        $finder = (new Finder())
-            ->files()
-            ->in($path)
-            ->ignoreDotFiles(true)
-            ->ignoreVCS(true)
-            ->sortByName();
+        $finder = SourceFinder::files($path);
 
         foreach ($extensions as $extension) {
             $finder->name('*.'.$extension);

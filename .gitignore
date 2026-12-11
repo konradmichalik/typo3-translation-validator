@@ -5,6 +5,7 @@ Documentation-GENERATED-temp/
 node_modules/
 public/
 !Resources/Public/
+/Resources/Private/Libs
 tailor-version-artefact/
 var/
 vendor/

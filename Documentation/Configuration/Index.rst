@@ -44,9 +44,6 @@ Top-level keys group settings by the command they affect:
           convention: camelCase
 
     orphans:
-      # TYPO3 v14 domain-syntax mapping
-      domainNamingScheme: locallang_prefix    # or: direct
-
       # Key-glob suppression list for orphan / missing-reference detection
       suppressions:
         - 'form.error.*'
@@ -81,7 +78,9 @@ options live under the top-level ``validate:`` key.
     Default ``--only`` value for ``translations:validate`` on this extension.
     Each entry is the fully-qualified class name of a validator (e.g.
     ``MoveElevator\ComposerTranslationValidator\Validator\MismatchValidator``).
-    The CLI flag overrides this list when supplied.
+    The CLI flag overrides this list when supplied. Entries that are not
+    validators are dropped with an error, and a list without any valid entry
+    fails the extension.
 
 ..  confval:: validate.skip
 
@@ -89,7 +88,8 @@ options live under the top-level ``validate:`` key.
     :Default: ``[]`` (run all available validators)
 
     Default ``--skip`` value for ``translations:validate``. Same FQCN format
-    as ``only``. The CLI flag overrides this list when supplied.
+    as ``only``, including the handling of invalid entries. The CLI flag
+    overrides this list when supplied.
 
 ..  confval:: validate.exclude
 
@@ -126,25 +126,6 @@ Orphan detection settings
 
 Settings consumed by :ref:`translations:orphans <usage-orphans>`. All options
 live under the top-level ``orphans:`` key.
-
-..  confval:: orphans.domainNamingScheme
-
-    :type: string (``locallang_prefix`` | ``direct``)
-    :Default: auto-detected from the extension's ``Resources/Private/Language/`` directory
-
-    Controls how TYPO3 v14 domain syntax
-    (``<f:translate domain="ext.file" key="..." />``) maps to an actual
-    XLIFF filename:
-
-    *   ``locallang_prefix`` — ``ext.messages`` → ``locallang_messages.xlf``
-        (TYPO3 convention; matches ``locallang_db.xlf``, ``locallang_be.xlf``
-        style)
-    *   ``direct`` — ``ext.messages`` → ``messages.xlf``
-
-    The ``DomainResolver`` auto-detects the dominant scheme from the
-    filesystem when no explicit value is provided. Set this explicitly when
-    your extension mixes both schemes or when auto-detection produces the
-    wrong result.
 
 ..  confval:: orphans.suppressions
 
@@ -246,10 +227,11 @@ live under the top-level ``orphans:`` key.
 
     The path must stay inside the extension. Absolute paths, ``..`` segments
     and paths escaping through a symlinked directory are rejected with an
-    error, because this file belongs to the *scanned* extension — under
-    ``--vendor`` that is every third-party package in the installation, and a
-    package must not be able to direct ``--generate-baseline`` at an arbitrary
-    location.
+    error. The same applies to dangling symlinks and parent directories that
+    cannot be resolved. The reason is that this file belongs to the *scanned*
+    extension — under ``--vendor`` that is every third-party package in the
+    installation, and a package must not be able to direct
+    ``--generate-baseline`` at an arbitrary location.
 
 
 Filter mechanisms at a glance

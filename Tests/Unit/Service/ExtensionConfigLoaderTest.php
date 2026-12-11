@@ -15,6 +15,8 @@ namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Service;
 
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionConfigLoader;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Stringable;
 
 /**
  * ExtensionConfigLoaderTest.
@@ -40,6 +42,40 @@ final class ExtensionConfigLoaderTest extends TestCase
         @unlink($this->sandbox.'/Configuration/TranslationValidator.yaml');
         @rmdir($this->sandbox.'/Configuration');
         @rmdir($this->sandbox);
+    }
+
+    public function testParsesTheFileOnlyOncePerUnchangedPath(): void
+    {
+        $file = $this->sandbox.'/Configuration/TranslationValidator.yaml';
+        file_put_contents($file, "orphans:\n  suppressions: ['a.*']\n");
+        $messages = [];
+        $loader = new ExtensionConfigLoader(new class($messages) extends AbstractLogger {
+            public function __construct(private array &$messages) {}
+
+            public function log($level, string|Stringable $message, array $context = []): void
+            {
+                $this->messages[] = (string) $message;
+            }
+        });
+
+        // Unparsable: every parse would log a warning, a cached result logs one.
+        file_put_contents($file, "orphans: [unclosed\n");
+        $loader->loadSuppressions($this->sandbox);
+        $loader->loadTranslationHelperMethods($this->sandbox);
+        $loader->loadIgnorePaths($this->sandbox);
+
+        self::assertCount(1, $messages);
+    }
+
+    public function testReloadsWhenTheFileChanges(): void
+    {
+        $file = $this->sandbox.'/Configuration/TranslationValidator.yaml';
+        file_put_contents($file, "orphans:\n  suppressions: ['a.*']\n");
+        self::assertSame(['a.*'], $this->loader->loadSuppressions($this->sandbox));
+
+        file_put_contents($file, "orphans:\n  suppressions: ['b.*', 'c.*']\n");
+
+        self::assertSame(['b.*', 'c.*'], $this->loader->loadSuppressions($this->sandbox));
     }
 
     public function testReturnsEmptyArrayWhenConfigFileMissing(): void

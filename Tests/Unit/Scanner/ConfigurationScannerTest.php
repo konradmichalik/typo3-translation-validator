@@ -13,9 +13,10 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
+use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use KonradMichalik\Typo3TranslationValidator\Scanner\{AstTranslationExtractor, ConfigurationScanner};
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -35,7 +36,7 @@ final class ConfigurationScannerTest extends TestCase
     {
         $this->extPath = sys_get_temp_dir().'/translation-validator-config-'.bin2hex(random_bytes(8));
         mkdir($this->extPath.'/Configuration', 0o775, true);
-        $this->scanner = new ConfigurationScanner(new AstTranslationExtractor(new ReferenceNormalizer()));
+        $this->scanner = new ConfigurationScanner(new AstTranslationExtractor(new ReferenceNormalizer()), new DomainResolver(new ExtensionPathResolver()));
     }
 
     protected function tearDown(): void
@@ -70,6 +71,86 @@ PHP);
         );
         self::assertSame('Configuration/Backend/Modules.php', $occurrences[0]->file);
         self::assertSame(6, $occurrences[0]->line);
+    }
+
+    public function testEmitsConventionalKeysForAWholeFileModuleLabelReference(): void
+    {
+        $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
+<?php
+return [
+    'web_news' => [
+        'labels' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf',
+    ],
+];
+PHP);
+
+        $occurrences = $this->scanner->scan('my_ext', $this->extPath);
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:';
+        self::assertSame(
+            [$base.'mlang_tabs_tab', $base.'mlang_labels_tabdescr', $base.'mlang_labels_tablabel'],
+            array_map(static fn ($occurrence) => $occurrence->key, $occurrences),
+        );
+        self::assertSame(4, $occurrences[0]->line);
+        foreach ($occurrences as $occurrence) {
+            self::assertTrue($occurrence->hasDefault, 'a module needs only some of the keys, so none may be reported missing');
+        }
+    }
+
+    public function testEmitsConventionalKeysForADomainModuleLabelReference(): void
+    {
+        mkdir($this->extPath.'/Resources/Private/Language/Modules', 0o775, true);
+        touch($this->extPath.'/Resources/Private/Language/Modules/news.xlf');
+        $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
+<?php
+return [
+    'web_news' => [
+        'labels' => 'my_ext.modules.news',
+    ],
+];
+PHP);
+
+        $keys = array_map(static fn ($occurrence) => $occurrence->key, $this->scanner->scan('my_ext', $this->extPath));
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/Modules/news.xlf:';
+        self::assertSame([$base.'title', $base.'description', $base.'short_description'], $keys);
+    }
+
+    public function testModuleLabelsThatAreNotAWholeFileOrDomainEmitNothingExtra(): void
+    {
+        $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
+<?php
+return [
+    'a' => ['labels' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:mlang_tabs_tab'],
+    'b' => ['labels' => ['title' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:b.title']],
+    'c' => ['labels' => 'not a domain'],
+];
+PHP);
+
+        $keys = array_map(static fn ($occurrence) => $occurrence->key, $this->scanner->scan('my_ext', $this->extPath));
+
+        $base = 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf:';
+        self::assertSame([$base.'mlang_tabs_tab', $base.'b.title'], $keys);
+    }
+
+    public function testModuleLabelsInDoubleQuotesAreRecognised(): void
+    {
+        $this->writeFile('Configuration/Backend/Modules.php', <<<'PHP'
+<?php
+return ['a' => ["labels" => "LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf"]];
+PHP);
+
+        self::assertCount(3, $this->scanner->scan('my_ext', $this->extPath));
+    }
+
+    public function testModuleLabelsOutsideBackendModulesPhpAreIgnored(): void
+    {
+        $this->writeFile('Configuration/Other.php', <<<'PHP'
+<?php
+return ['labels' => 'LLL:EXT:my_ext/Resources/Private/Language/locallang_mod.xlf'];
+PHP);
+
+        self::assertSame([], $this->scanner->scan('my_ext', $this->extPath));
     }
 
     public function testCollectsReferencesFromServicesYaml(): void

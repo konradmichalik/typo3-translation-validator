@@ -70,8 +70,12 @@ Examples
     vendor/bin/typo3 translations:orphans --vendor=konradmichalik
     vendor/bin/typo3 translations:orphans --vendor=acme,konradmichalik
 
-    # CI-mode: fail when any orphan is found
+    # CI-mode: fail when an orphan without any trace is found
     vendor/bin/typo3 translations:orphans my_extension --fail-on=orphan
+
+    # Strict: also fail on "possibly unused" orphans (string literal or
+    # dynamic-key hint)
+    vendor/bin/typo3 translations:orphans my_extension --fail-on=orphan,orphan-uncertain
 
     # Bidirectional check: also report references that point at keys which
     # are not defined in any XLIFF source file.
@@ -80,9 +84,9 @@ Examples
     # CI-mode: fail when any missing reference is found (implies --include-missing)
     vendor/bin/typo3 translations:orphans my_extension --fail-on=missing
 
-    # Fail on both finding kinds in one run
+    # Fail on every finding kind in one run
     vendor/bin/typo3 translations:orphans my_extension --fail-on=orphan,missing
-    vendor/bin/typo3 translations:orphans my_extension --fail-on=any    # equivalent
+    vendor/bin/typo3 translations:orphans my_extension --fail-on=any    # orphan,orphan-uncertain,missing
 
     # Machine-readable JSON for custom tooling
     vendor/bin/typo3 translations:orphans my_extension --include-missing --format=json
@@ -116,9 +120,10 @@ Options
     :type: string (comma-separated)
     :Default: none
 
-    Discover and scan every extension owned by the given vendor(s).
-    Mutually exclusive with positional extension keys. Scans them as one run,
-    so cross-extension references count: see
+    Discover and scan every extension owned by the given vendor(s), matched
+    against the vendor part of the composer name. TYPO3 core is always
+    excluded. Mutually exclusive with positional extension keys. Scans them
+    as one run, so cross-extension references count: see
     :ref:`usage-orphans-cross-extension`.
 
 ..  confval:: --include-missing
@@ -156,7 +161,7 @@ Options
 
 ..  confval:: --fail-on
 
-    :type: string (``orphan`` | ``missing`` | ``any`` | comma-separated combination)
+    :type: string (``orphan`` | ``orphan-uncertain`` | ``missing`` | ``any`` | comma-separated combination)
     :Default: none
 
     Comma-separated finding kinds that should cause a non-zero exit. Without
@@ -165,11 +170,16 @@ Options
 
     Examples:
 
-    *   ``--fail-on=orphan`` — fail when at least one orphan is found
+    *   ``--fail-on=orphan`` — fail when at least one orphan **without any
+        trace** is found. Orphans whose bare key also appears as a PHP string
+        literal, or that match a dynamic-key construction, are listed as
+        *possibly unused* and do not fail this gate
+    *   ``--fail-on=orphan-uncertain`` — fail when at least one *possibly
+        unused* orphan is found
     *   ``--fail-on=missing`` — fail on any missing reference (implies
         ``--include-missing``)
     *   ``--fail-on=orphan,missing`` — fail on either finding kind
-    *   ``--fail-on=any`` — alias for ``orphan,missing``
+    *   ``--fail-on=any`` — alias for ``orphan,orphan-uncertain,missing``
 
 ..  confval:: --baseline
 
@@ -317,7 +327,8 @@ successful ``--generate-baseline`` run.
 
 **1** — any of the following:
 
-*   ``--fail-on`` includes ``orphan`` and at least one orphan was found
+*   ``--fail-on`` includes ``orphan`` and at least one orphan without any trace was found
+*   ``--fail-on`` includes ``orphan-uncertain`` and at least one possibly unused orphan was found
 *   ``--fail-on`` includes ``missing`` and at least one missing reference was found
 *   ``--baseline`` was used without an existing baseline file
 *   an unknown extension / invalid argument was passed

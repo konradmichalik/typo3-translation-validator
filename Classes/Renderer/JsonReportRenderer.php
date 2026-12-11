@@ -41,6 +41,11 @@ final class JsonReportRenderer implements ReportRendererInterface
             'orphans' => array_map(
                 static fn ($orphan) => [
                     'key' => $orphan->key,
+                    'possiblyUnused' => $orphan->isUncertain(),
+                    'literalHints' => array_map(
+                        static fn ($hint) => ['file' => $hint->file, 'line' => $hint->line],
+                        $orphan->literalHints,
+                    ),
                     'dynamicCandidates' => array_map(
                         static fn ($candidate) => [
                             'file' => $candidate->file,

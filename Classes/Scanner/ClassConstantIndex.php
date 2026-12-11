@@ -29,8 +29,8 @@ final class ClassConstantIndex
     /** @var array<string, string> ``ShortClassName::CONST_NAME`` → literal value */
     private array $map = [];
 
-    /** @var array<string, string> ``ShortClassName::$propertyName`` → literal value */
-    private array $staticProperties = [];
+    /** @var array<string, string> ``ShortClassName::$propertyName`` → literal default, static or not */
+    private array $properties = [];
 
     public function addSource(string $php): void
     {
@@ -54,9 +54,9 @@ final class ClassConstantIndex
         return $this->map[$shortClassName.'::'.$constName] ?? null;
     }
 
-    public function lookupStaticProperty(string $shortClassName, string $propertyName): ?string
+    public function lookupProperty(string $shortClassName, string $propertyName): ?string
     {
-        return $this->staticProperties[$shortClassName.'::$'.$propertyName] ?? null;
+        return $this->properties[$shortClassName.'::$'.$propertyName] ?? null;
     }
 
     private function indexClassLike(ClassLike $classLike): void
@@ -66,7 +66,7 @@ final class ClassConstantIndex
         }
         $shortName = $classLike->name->toString();
         $this->indexConstants($shortName, $classLike);
-        $this->indexStaticProperties($shortName, $classLike);
+        $this->indexProperties($shortName, $classLike);
     }
 
     private function indexConstants(string $shortName, ClassLike $classLike): void
@@ -80,15 +80,12 @@ final class ClassConstantIndex
         }
     }
 
-    private function indexStaticProperties(string $shortName, ClassLike $classLike): void
+    private function indexProperties(string $shortName, ClassLike $classLike): void
     {
         foreach ($classLike->getProperties() as $property) {
-            if (!$property->isStatic()) {
-                continue;
-            }
             foreach ($property->props as $prop) {
                 if ($prop->default instanceof String_) {
-                    $this->staticProperties[$shortName.'::$'.$prop->name->toString()] = $prop->default->value;
+                    $this->properties[$shortName.'::$'.$prop->name->toString()] = $prop->default->value;
                 }
             }
         }

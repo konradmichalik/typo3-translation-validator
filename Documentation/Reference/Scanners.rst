@@ -10,15 +10,20 @@ Scanners
     :ref:`translations:orphans <usage-orphans>`
 
 The orphan detector is fed by a registered set of scanners, each focused on one
-source layer of a TYPO3 extension. Seven scanners ship with the extension —
+source layer of a TYPO3 extension. Eight scanners ship with the extension —
 :ref:`TcaScanner <tca-scanner>` for ``Configuration/TCA``, :ref:`FluidScanner
 <fluid-scanner>` for templates, :ref:`PhpScanner <php-scanner>` for
 ``Classes/``, :ref:`ConfigurationScanner <configuration-scanner>` for the
 rest of ``Configuration/`` plus the ``ext_*.php`` entry files,
 :ref:`TypoScriptScanner <typoscript-scanner>` for ``*.typoscript`` /
 ``*.tsconfig``, :ref:`FlexFormScanner <flexform-scanner>` for FlexForm data
-structures and :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
-JavaScript and JSON.
+structures, :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
+JavaScript and JSON and :ref:`DomainReferenceScanner <domain-reference-scanner>`
+for TYPO3 v14 ``domain:key`` strings outside Fluid.
+
+All scanners skip ``node_modules/`` and ``vendor/`` directories below the
+extension root: files of third-party packages are not references of the
+extension.
 
 Third-party developers can register custom scanners by implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``. The DI tag
@@ -75,8 +80,9 @@ FluidScanner
 :Scope:     ``Resources/Private/**/*.{html,xhtml}``
 :Tech:      Matches both ``<f:translate>`` attribute and
             ``{f:translate(...)}`` inline syntax; comments are stripped first.
-:Detected:  six ``f:translate`` forms (any namespace prefix matches —
-            ``<my:translate>`` works the same as ``<f:translate>``):
+:Detected:  six ``f:translate`` forms (any namespace prefix is recorded as a
+            reference, but only ``f`` and prefixes declared for the core Fluid
+            ViewHelpers are checked for missing keys):
 
             - **Full LLL** — ``<f:translate key="LLL:EXT:foo/locallang.xlf:bar" />``
             - **id alias** — ``<f:translate id="LLL:EXT:..." />`` (Fluid treats
@@ -85,13 +91,19 @@ FluidScanner
               resolves to ``LLL:EXT:<scanned-ext>/Resources/Private/Language/locallang.xlf:button.submit``
             - **extensionName attribute** — ``<f:translate key="error" extensionName="OtherExt" />``
               normalises ``OtherExt`` to ``other_ext`` (snake_case)
-            - **v14 domain attribute** — ``<f:translate domain="ext.messages" key="hello" />``
-              resolves to the first **existing** label file among ``messages.xlf``,
-              ``locallang_messages.xlf`` and ``locallang.xlf`` (mirroring core's
-              ``TranslationDomainMapper``); :ref:`domainNamingScheme <configuration>`
-              is the fallback when none exist yet
+            - **v14 domain attribute** — ``<f:translate domain="ext.form.tabs" key="hello" />``
+              resolves to the label file TYPO3 maps to that domain, following
+              core's ``TranslationDomainMapper``: subdirectories become
+              segments, ``UpperCamelCase`` becomes ``snake_case``,
+              ``locallang.xlf`` is ``messages``, ``locallang_x.xlf`` is ``x`` and
+              ``Configuration/Sets/<Name>/labels.xlf`` is ``sets.<name>``. A
+              file without ``locallang`` in its name wins over ``locallang_*``,
+              which wins over ``locallang.xlf``. A domain no file maps to falls
+              back to the naming convention (``ext.toolbar`` →
+              ``locallang_toolbar.xlf``)
             - **v14 domain short-form** — ``<f:translate key="ext.messages:hello" />``
-              identical to the attribute form above
+              identical to the attribute form above, the domain may name another
+              installed extension
 
 :Ignored:   ``<f:comment>...</f:comment>``, HTML comments and CDATA blocks are
             stripped before matching; variable keys
@@ -115,7 +127,16 @@ A ``f:translate`` carrying an explicit ``default`` argument (in either syntax,
 including an empty ``default=""`` / ``default: ''``) is still recorded as a
 reference, but flagged as having a fallback. Such references cannot fail at
 runtime, so they are exempt from :ref:`missing-reference
-<reference-missing-references>` reporting.
+<reference-missing-references>` reporting. The same holds for text between the
+opening and closing tag (``<f:translate key="x">List</f:translate>``), which
+TYPO3 renders as the default.
+
+``translate`` ViewHelpers of another namespace than ``f`` (for example
+``{freeCap:translate(key: 'notice')}``) are recorded as references, so the key
+still counts as used, but they are exempt from missing-reference reporting
+too: they resolve by their own rules. A prefix the template binds to the core
+ViewHelpers (``xmlns:core="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"``
+or ``{namespace core=TYPO3\CMS\Fluid\ViewHelpers}``) counts as ``f``.
 
 
 ..  _php-scanner:
@@ -208,6 +229,14 @@ database-bound labels and warrants its own scanner, while the rest of
         ],
     ];
 
+A backend module's ``labels`` that names a whole label file
+(``'labels' => 'LLL:EXT:my_ext/…/locallang_mod.xlf'``) or a domain
+(``'labels' => 'my_ext.modules.news'``) is expanded to the keys TYPO3 reads from
+it: ``mlang_tabs_tab``, ``mlang_labels_tabdescr`` and ``mlang_labels_tablabel``
+for a file, ``title``, ``description`` and ``short_description`` for a domain.
+They count as used, but are never reported as missing, since a module needs
+only some of them.
+
 ..  code-block:: php
 
     // Detected in Configuration/Services.php — EXT_KEY constant fills the extension-key slot
@@ -225,11 +254,13 @@ database-bound labels and warrants its own scanner, while the rest of
 TypoScriptScanner
 =================
 
-:Scope:     ``Configuration/**/*.{typoscript,tsconfig}``
+:Scope:     ``Configuration/**/*.{typoscript,tsconfig}`` and
+            ``ext_conf_template.txt``
 :Tech:      Matches keyed ``LLL:EXT:...:<key>`` references in the raw file.
 :Detected:  ``LLL:EXT:`` references in TypoScript setup/constants and page/user
             TSconfig — plugin titles, ``templateLayouts``, backend-layout labels,
-            ``mod.*`` wizard and module labels.
+            ``mod.*`` wizard and module labels, and the ``label=LLL:EXT:…``
+            options of the extension configuration template.
 :Ignored:   legacy ``.ts`` / ``.txt`` TypoScript files (use the modern
             ``.typoscript`` / ``.tsconfig`` extensions); whole-file references
             without a ``:key`` suffix.
@@ -264,17 +295,21 @@ JsScanner
 =========
 
 :Scope:     ``Resources/Public/**/*.{js,mjs,json}``
-:Tech:      Matches keyed ``LLL:EXT:`` literals (all file types) plus
-            ``TYPO3.lang['key']`` bracket accesses, with or without optional
-            chaining (``TYPO3.lang?.['key']``; ``.js`` / ``.mjs`` only).
-:Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses
-            (including the optional-chaining form ``TYPO3.lang?.['key']`` common
-            in defensively-written backend modules) — the bare key is resolved
-            against the scanned extension's default ``locallang.xlf`` (the same
-            implicit-mode convention used by the Fluid and PHP scanners).
-:Ignored:   dot-notation ``TYPO3.lang.key`` access; dynamic keys
-            (``TYPO3.lang[variable]``); whole-file references without a ``:key``
-            suffix.
+:Tech:      Matches keyed ``LLL:EXT:`` literals (all file types) plus bare-key
+            accesses and ``~labels/<domain>`` imports (``.js`` / ``.mjs`` only).
+:Detected:  explicit ``LLL:EXT:`` literals; bare-key accesses
+            ``TYPO3.lang['key']`` (also ``TYPO3.lang?.['key']``),
+            ``TYPO3.lang.key`` and the ``lll('key')`` helper of
+            ``@typo3/core/lit-helper.js``; and, for TYPO3 v14,
+            ``import labels from '~labels/<domain>'`` together with
+            ``labels.get('key')``, resolved through the domain map.
+:Ignored:   dynamic keys (``TYPO3.lang[variable]``); whole-file references
+            without a ``:key`` suffix.
+
+A bare key names no file: scripts get it from whichever label file was passed
+to ``addInlineLanguageLabelFile()``. It therefore points at **every** label file
+of the scanned extension that defines it, and is reported as missing only when
+no file does (then against the default ``locallang.xlf``).
 
 An access followed by a ``||`` or ``??`` fallback is exempt from
 :ref:`missing-reference <reference-missing-references>` reporting — the JS analog
@@ -296,3 +331,36 @@ of a Fluid ``default``.
 
     // Skipped: dynamic key
     alert(TYPO3.lang[dynamicKey]);
+
+
+..  _domain-reference-scanner:
+
+DomainReferenceScanner
+======================
+
+:Scope:     ``Classes/``, ``Configuration/``, ``Resources/Private/`` and
+            ``ext_localconf.php`` / ``ext_tables.php``; ``*.php``, ``*.yaml``, ``*.yml``,
+            ``*.typoscript``, ``*.tsconfig``, ``*.xml`` (Fluid templates stay with the FluidScanner).
+:Tech:      Regular expressions.
+:Detected:  TYPO3 v14 ``domain:key`` strings such as
+            ``'my_ext.messages:button.save'`` and the two-argument
+            ``->translate('key', 'my_ext.messages')``.
+:Ignored:   strings whose domain no label file of the named extension maps to
+            (``localhost:8080``, ``foo.bar:baz``), extensions that are not
+            installed, and ``LLL:EXT:`` strings.
+
+A string only counts when its domain exists in the domain map of the extension
+named in it, following the same rules as core's ``TranslationDomainMapper``.
+That keeps arbitrary text of the shape ``a.b:c`` out of the results. Unlike a
+``domain`` argument in Fluid, a domain without a label file is not guessed
+from the naming convention, so a typo in such a string is not reported as a
+missing reference.
+
+..  code-block:: php
+
+    // Detected
+    $label = $languageService->translate('button.save', 'my_ext.messages');
+    $title = 'my_ext.backend.modules:tca.title';
+
+    // Skipped: no label file maps to this domain
+    $address = 'localhost:8080';

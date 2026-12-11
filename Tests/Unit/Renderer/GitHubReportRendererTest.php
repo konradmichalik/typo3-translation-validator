@@ -48,6 +48,16 @@ final class GitHubReportRendererTest extends TestCase
         );
     }
 
+    public function testAppendsLiteralHintToOrphanWarningMessage(): void
+    {
+        $output = new BufferedOutput();
+        $renderer = new GitHubReportRenderer($output, false);
+
+        $renderer->renderReport(new OrphanReport('my_ext', 1, 0, [new OrphanResult('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:event.ok', [], [new ReferenceOccurrence('event.ok', 'Classes/Service.php', 7)])]));
+
+        self::assertStringContainsString('possibly unused, also a string literal at Classes/Service.php:7', $output->fetch());
+    }
+
     public function testAppendsDynamicCandidateHintToOrphanWarningMessage(): void
     {
         $output = new BufferedOutput();

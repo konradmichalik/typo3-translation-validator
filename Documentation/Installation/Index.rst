@@ -21,6 +21,18 @@ Install the extension as a dev dependency:
 
     composer require --dev konradmichalik/typo3-translation-validator
 
+Classic mode (TER)
+==================
+
+The TER package bundles the libraries TYPO3 does not ship
+(``move-elevator/composer-translation-validator`` and its dependencies) under
+``Resources/Private/Libs`` and registers them in the extension's autoload
+configuration, so the extension also works in installations without Composer.
+Composer remains the recommended way to install it.
+
+Usage
+=====
+
 Both CLI commands are automatically registered via TYPO3's service container
 and become available through ``vendor/bin/typo3``:
 

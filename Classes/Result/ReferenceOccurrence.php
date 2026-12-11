@@ -27,10 +27,17 @@ final readonly class ReferenceOccurrence
         public int $line,
         /**
          * True when the reference carries an explicit fallback (e.g. a Fluid
-         * `f:translate` `default` argument). Such references cannot fail at
-         * runtime, so an undefined key behind them is intentional rather than a
-         * missing reference.
+         * `f:translate` `default` argument) or names a key a framework reads
+         * only if it exists (the conventional keys of a backend module label
+         * file). Such references cannot fail at runtime, so an undefined key
+         * behind them is intentional rather than a missing reference.
          */
         public bool $hasDefault = false,
+        /**
+         * True when the reference comes from a `translate` ViewHelper that is not
+         * the core `f:` one (e.g. `{freeCap:translate(...)}`). It resolves by its
+         * own rules, so an undefined key is no evidence of a missing reference.
+         */
+        public bool $foreignViewHelper = false,
     ) {}
 }
