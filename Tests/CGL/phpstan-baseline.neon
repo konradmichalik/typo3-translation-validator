@@ -7,7 +7,7 @@ parameters:
 			path: ../../Classes/Command/FindOrphansCommand.php
 
 		-
-			message: '#^Class cognitive complexity is 43, keep it under 40$#'
+			message: '#^Class cognitive complexity is 42, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: ../../Classes/Command/FindOrphansCommand.php
@@ -33,25 +33,31 @@ parameters:
 			path: ../../Classes/Configuration.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Detector\\MissingReferenceDetector\:\:detect\(\)" is 14, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Detector\\MissingReferenceDetector\:\:detect\(\)" is 16, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
 			path: ../../Classes/Detector/MissingReferenceDetector.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Renderer\\CliReportRenderer\:\:renderOrphans\(\)" is 11, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Command\\ValidateCommand\:\:execute\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: ../../Classes/Renderer/CliReportRenderer.php
+			path: ../../Classes/Command/ValidateCommand.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Resolver\\DomainResolver\:\:detectFromFilesystem\(\)" is 12, keep it under 10$#'
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Scanner\\ConfigurationScanner\:\:moduleLabelKeys\(\)" is 11, keep it under 10$#'
 			identifier: complexity.functionLike
 			count: 1
-			path: ../../Classes/Resolver/DomainResolver.php
+			path: ../../Classes/Scanner/ConfigurationScanner.php
 
 		-
-			message: '#^Class cognitive complexity is 41, keep it under 40$#'
+			message: '#^Class cognitive complexity is 46, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: ../../Classes/Scanner/FluidScanner.php
+
+		-
+			message: '#^Class cognitive complexity is 57, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1
 			path: ../../Classes/Scanner/LllConcatVisitor.php

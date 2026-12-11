@@ -275,6 +275,9 @@ XML;
         rename($this->extPath.'/Resources/Private/Language/'.$filename, $setDir.'/'.$filename);
     }
 
+    /**
+     * @param list<string> $keys
+     */
     private function writeXliff(string $filename, array $keys, ?string $targetLanguage = null): void
     {
         $targetAttr = null !== $targetLanguage ? sprintf(' target-language="%s"', $targetLanguage) : '';
