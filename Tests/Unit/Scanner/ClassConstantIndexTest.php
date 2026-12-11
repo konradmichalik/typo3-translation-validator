@@ -82,16 +82,16 @@ final class ClassConstantIndexTest extends TestCase
 
         self::assertSame(
             'LLL:EXT:powermail/Resources/Private/Language/locallang_db.xlf:autocomplete_token.',
-            $index->lookupStaticProperty('AddAutocompleteTokens', 'LLL'),
+            $index->lookupProperty('AddAutocompleteTokens', 'LLL'),
         );
     }
 
-    public function testDoesNotIndexNonStaticProperty(): void
+    public function testCollectsNonStaticPropertyStringDefault(): void
     {
         $index = new ClassConstantIndex();
-        $index->addSource("<?php class Demo { public string \$lll = 'x'; }");
+        $index->addSource("<?php class Demo { protected string \$lll = 'x'; }");
 
-        self::assertNull($index->lookupStaticProperty('Demo', 'lll'));
+        self::assertSame('x', $index->lookupProperty('Demo', 'lll'));
     }
 
     public function testReturnsNullForUnknownStaticProperty(): void
@@ -99,8 +99,8 @@ final class ClassConstantIndexTest extends TestCase
         $index = new ClassConstantIndex();
         $index->addSource("<?php class Demo { public static string \$LLL = 'x'; }");
 
-        self::assertNull($index->lookupStaticProperty('Demo', 'MISSING'));
-        self::assertNull($index->lookupStaticProperty('Other', 'LLL'));
+        self::assertNull($index->lookupProperty('Demo', 'MISSING'));
+        self::assertNull($index->lookupProperty('Other', 'LLL'));
     }
 
     public function testStaticPropertyAndConstantDoNotCollide(): void
@@ -109,6 +109,6 @@ final class ClassConstantIndexTest extends TestCase
         $index->addSource("<?php class Demo { public const LLL = 'const-value'; public static string \$LLL = 'prop-value'; }");
 
         self::assertSame('const-value', $index->lookup('Demo', 'LLL'));
-        self::assertSame('prop-value', $index->lookupStaticProperty('Demo', 'LLL'));
+        self::assertSame('prop-value', $index->lookupProperty('Demo', 'LLL'));
     }
 }

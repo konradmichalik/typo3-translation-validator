@@ -38,11 +38,13 @@ below lists known gaps and the recommended workaround.
         ``extensionName`` / a full ``LLL:EXT:`` path at the call site.
     * - Keys assembled at runtime from fragments
       - The scanners reconstruct keys built from **statically resolvable**
-        fragments — file-scope variables, class constants and static properties
+        fragments — file-scope variables, class constants and properties
         are followed across files when the surrounding parts are literals:
 
         *   ``Answer::TABLE_NAME . '.value_type.0'`` (class constant in TCA)
+        *   ``self::LLPATH . 'name'`` (``self::``/``static::`` constant of the enclosing class)
         *   ``self::$LLL . 'name'`` (static-property prefix + literal suffix)
+        *   ``$this->localLangPrefix . 'name'`` (instance property with a literal default)
         *   ``$ll = 'LLL:EXT:…:'; … $ll . 'tx_demo'`` (file-scope variable)
 
         A fragment that only exists at **runtime** still cannot be resolved and
