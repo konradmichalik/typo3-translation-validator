@@ -12,7 +12,7 @@ TYPO3 extension `typo3_translation_validator` (`konradmichalik/typo3-translation
 ## Structure
 
 - `Classes/Command/`: the console commands (`ValidateCommand`, `FindOrphansCommand`)
-- `Classes/Scanner/`: reference scanners per source type (PHP, Fluid, TCA, TypoScript, FlexForm, JS, configuration)
+- `Classes/Scanner/`: reference scanners per source type (PHP, Fluid, TCA, TypoScript, FlexForm, JS, configuration, `domain:key` strings)
 - `Classes/Detector/`: orphan and missing reference detection, baseline and suppression matching
 - `Classes/Service/`: config loading, extension discovery, baseline storage, report building
 - `Classes/Renderer/`: report output (CLI, JSON, GitHub annotations)

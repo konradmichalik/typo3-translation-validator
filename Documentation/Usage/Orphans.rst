@@ -13,7 +13,8 @@ Detects orphan (unused) translation keys in one or more TYPO3 extensions by
 comparing the keys defined in source-language XLIFF files against references
 collected from the extension's Fluid templates, TCA configuration, PHP source,
 the remaining ``Configuration/`` files, TypoScript / TSconfig, FlexForm data
-structures and ``Resources/Public/`` JavaScript / JSON.
+structures, ``Resources/Public/`` JavaScript / JSON and TYPO3 v14
+``domain:key`` strings outside Fluid.
 
 A key is reported as orphan when it appears in an XLIFF source file but never
 shows up in any registered scanner's output.
@@ -21,8 +22,9 @@ shows up in any registered scanner's output.
 The XLIFF source-file discovery follows the conventions documented in the
 `TYPO3 XLIFF format reference
 <https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/Localization/XliffFormat.html>`__
-— ``locallang.xlf`` and the ``locallang_*.xlf`` variants are treated as source
-files; filenames prefixed with a BCP-47 language tag (``de.locallang.xlf``,
+— every ``*.xlf`` or ``*.xliff`` file below ``Resources/Private/Language/`` (subdirectories
+included) and the ``labels.xlf`` of a ``Configuration/Sets/<Name>/`` site set
+is treated as a source file; filenames prefixed with a BCP-47 language tag (``de.locallang.xlf``,
 ``de-CH.locallang.xlf``, ``pt-br.locallang.xlf``, ``zh-Hant.locallang.xlf``,
 etc.) are treated as translation variants and skipped, because they inherit
 the source key set.
@@ -145,8 +147,10 @@ Options
     *   ``cli`` — grouped human-readable output (default)
     *   ``json`` — single JSON document with ``{"extensions": [...]}`` shape;
         ideal for piping into custom tooling
-    *   ``github`` — emits one ``::warning file=...,line=N::message`` per
-        finding for inline display on pull-request diffs in GitHub Actions.
+    *   ``github`` — emits one ``::warning`` per finding for inline display on
+        pull-request diffs in GitHub Actions. Orphan annotations point at the
+        source file (``file=``), missing-reference annotations carry
+        ``file=`` and ``line=``.
         Paths are written relative to the process working directory (e.g.
         ``packages/my_extension/Resources/…``), because that is what GitHub
         resolves annotations against — run the command from the repository
@@ -154,7 +158,8 @@ Options
 
     ``json`` and ``github`` emit nothing but the payload: the banner and
     section headings of the ``cli`` format are suppressed. Findings are sorted,
-    so repeated runs of the same code produce byte-identical output.
+    so repeated runs of the same code produce the same findings in the same order
+    (the ``stats.durationMs`` field of ``json`` differs between runs).
 
     Mirrors the ``--format`` flag of :ref:`translations:validate
     <usage-validate>`.
@@ -314,9 +319,10 @@ When a baselined finding is later fixed, its entry becomes **stale**. The CLI
 output reports the stale count (it never fails the build) — re-run
 ``--generate-baseline`` to prune them.
 
-Adding a new scanner can only move keys from *orphan* to *used* (or *missing* to
-*resolved*), never the reverse, so an existing baseline never produces false CI
-failures after an upgrade; it may only gain stale entries to prune.
+Adding a new scanner moves keys from *orphan* to *used*, so a baseline can only
+gain stale entries to prune. A scanner can also surface new references to keys
+that do not exist, so an upgrade may report new *missing* references that the
+baseline does not cover.
 
 
 Exit codes
