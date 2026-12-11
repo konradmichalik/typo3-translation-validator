@@ -59,30 +59,9 @@ final readonly class MissingReferenceDetector
         /** @var array<string, list<ReferenceOccurrence>> $byKey */
         $byKey = [];
         foreach ($occurrences as $occurrence) {
-            if (!str_starts_with($occurrence->key, $prefix)) {
-                continue;
+            if ($this->isReportable($occurrence, $extensionKey, $prefix, $defined, $suppressions, $ignorePaths)) {
+                $byKey[$occurrence->key][] = $occurrence;
             }
-            if (isset($defined[$occurrence->key])) {
-                continue;
-            }
-            if ($occurrence->hasDefault) {
-                // Reference carries an explicit fallback (e.g. Fluid `default`) —
-                // it cannot fail at runtime, so the undefined key is intentional.
-                continue;
-            }
-            if ($occurrence->foreignViewHelper) {
-                continue;
-            }
-            if ($this->suppressionMatcher->matches($occurrence->key, $suppressions)) {
-                continue;
-            }
-            if ($this->isLikelyCrossExtensionTemplateOverride($occurrence->file, $extensionKey)) {
-                continue;
-            }
-            if (self::matchesAnyPath($occurrence->file, $ignorePaths)) {
-                continue;
-            }
-            $byKey[$occurrence->key][] = $occurrence;
         }
 
         // Stable output: report order must not depend on scan order, so that
@@ -95,6 +74,34 @@ final readonly class MissingReferenceDetector
         }
 
         return $missing;
+    }
+
+    /**
+     * A reference is a finding when it points into this extension at a key no
+     * label file defines, unless something says it cannot fail at runtime or is
+     * deliberately excluded: an explicit fallback (Fluid `default`), a
+     * translate ViewHelper of another namespace, a suppressed key, a template
+     * override for another extension, or an ignored path.
+     *
+     * @param array<string, int> $defined
+     * @param list<string>       $suppressions
+     * @param list<string>       $ignorePaths
+     */
+    private function isReportable(
+        ReferenceOccurrence $occurrence,
+        string $extensionKey,
+        string $prefix,
+        array $defined,
+        array $suppressions,
+        array $ignorePaths,
+    ): bool {
+        return str_starts_with($occurrence->key, $prefix)
+            && !isset($defined[$occurrence->key])
+            && !$occurrence->hasDefault
+            && !$occurrence->foreignViewHelper
+            && !$this->suppressionMatcher->matches($occurrence->key, $suppressions)
+            && !$this->isLikelyCrossExtensionTemplateOverride($occurrence->file, $extensionKey)
+            && !self::matchesAnyPath($occurrence->file, $ignorePaths);
     }
 
     /**

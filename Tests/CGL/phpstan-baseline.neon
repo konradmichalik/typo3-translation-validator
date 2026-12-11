@@ -35,24 +35,6 @@ parameters:
 			path: ../../Classes/Configuration.php
 
 		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Detector\\MissingReferenceDetector\:\:detect\(\)" is 16, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: ../../Classes/Detector/MissingReferenceDetector.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Command\\ValidateCommand\:\:execute\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: ../../Classes/Command/ValidateCommand.php
-
-		-
-			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Scanner\\ConfigurationScanner\:\:moduleLabelKeys\(\)" is 11, keep it under 10$#'
-			identifier: complexity.functionLike
-			count: 1
-			path: ../../Classes/Scanner/ConfigurationScanner.php
-
-		-
 			message: '#^Class cognitive complexity is 46, keep it under 40$#'
 			identifier: complexity.classLike
 			count: 1

@@ -150,21 +150,26 @@ final class ConfigurationScanner extends AbstractScanner implements DynamicCandi
         preg_match_all(self::MODULE_LABELS_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
 
         foreach ($matches[2] as [$value, $offset]) {
-            $line = StringUtility::lineFromByteOffset($content, $offset);
-            if (1 === preg_match(self::WHOLE_LABEL_FILE_PATTERN, $value)) {
-                foreach (self::MODULE_FILE_KEYS as $key) {
-                    yield new ReferenceOccurrence($value.':'.$key, $relativePath, $line, true);
-                }
-                continue;
-            }
-
-            foreach (self::MODULE_DOMAIN_KEYS as $key) {
-                $reference = $this->domainResolver->resolveToLll($value, $key, $extensionKey, $extensionRoot);
-                if (null !== $reference) {
-                    yield new ReferenceOccurrence($reference, $relativePath, $line, true);
-                }
-            }
+            yield from $this->keysOfLabels($value, StringUtility::lineFromByteOffset($content, $offset), $extensionKey, $extensionRoot, $relativePath);
         }
+    }
+
+    /**
+     * @return list<ReferenceOccurrence>
+     */
+    private function keysOfLabels(string $value, int $line, string $extensionKey, string $extensionRoot, string $relativePath): array
+    {
+        $references = 1 === preg_match(self::WHOLE_LABEL_FILE_PATTERN, $value)
+            ? array_map(static fn (string $key): string => $value.':'.$key, self::MODULE_FILE_KEYS)
+            : array_filter(array_map(
+                fn (string $key): ?string => $this->domainResolver->resolveToLll($value, $key, $extensionKey, $extensionRoot),
+                self::MODULE_DOMAIN_KEYS,
+            ), static fn (?string $reference): bool => null !== $reference);
+
+        return array_values(array_map(
+            static fn (?string $reference): ReferenceOccurrence => new ReferenceOccurrence((string) $reference, $relativePath, $line, true),
+            $references,
+        ));
     }
 
     /**
