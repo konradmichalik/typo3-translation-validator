@@ -17,6 +17,9 @@ use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, Reference
 use KonradMichalik\Typo3TranslationValidator\Result\{DynamicReferenceCandidate, ReferenceOccurrence};
 use KonradMichalik\Typo3TranslationValidator\Utility\{SourceFile, StringUtility};
 
+use function in_array;
+use function strlen;
+
 /**
  * FluidScanner.
  *
@@ -28,8 +31,15 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
     private const TEMPLATE_ROOT = 'Resources/Private';
     private const TEMPLATE_EXTENSIONS = ['html', 'xhtml'];
 
-    private const ATTRIBUTE_PATTERN = '/<[a-z][a-z0-9]*:translate\b([^>]*)>/i';
-    private const INLINE_PATTERN = '/\{[a-z][a-z0-9]*:translate\(([^)]*)\)/i';
+    private const CORE_NAMESPACE = 'f';
+    private const CORE_NAMESPACE_DECLARATION_PATTERNS = [
+        '#xmlns:([a-z][a-z0-9]*)="http://typo3\.org/ns/TYPO3/CMS/Fluid/ViewHelpers"#i',
+        '#\{namespace\s+([a-z][a-z0-9]*)\s*=\s*TYPO3\\\\+CMS\\\\+Fluid\\\\+ViewHelpers\s*\}#i',
+    ];
+
+    /** Group 1 is the ViewHelper namespace, group 2 its arguments. */
+    private const ATTRIBUTE_PATTERN = '/<([a-z][a-z0-9]*):translate\b([^>]*)>/i';
+    private const INLINE_PATTERN = '/\{([a-z][a-z0-9]*):translate\(([^)]*)\)/i';
     private const DOMAIN_SHORT_FORM_PATTERN = '/^([a-z0-9_]+(?:\.[a-z0-9_]+)+):([^:]+)$/';
 
     private const STRIP_PATTERNS = [
@@ -101,7 +111,7 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
         preg_match_all(self::ATTRIBUTE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
 
         /** @var list<array{0: string, 1: int<-1, max>}> $captures */
-        $captures = $matches[1];
+        $captures = $matches[2];
         foreach ($captures as [$attributeBlock, $offset]) {
             $key = $this->extractAttribute($attributeBlock, 'key') ?? $this->extractAttribute($attributeBlock, 'id');
             $prefix = $this->dynamicPrefixFromKey($key);
@@ -119,7 +129,7 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
         preg_match_all(self::INLINE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
 
         /** @var list<array{0: string, 1: int<-1, max>}> $captures */
-        $captures = $matches[1];
+        $captures = $matches[2];
         foreach ($captures as [$argumentBlock, $offset]) {
             $key = $this->extractInlineArgument($argumentBlock, 'key') ?? $this->extractInlineArgument($argumentBlock, 'id');
             $prefix = $this->dynamicPrefixFromKey($key);
@@ -171,9 +181,8 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
     {
         preg_match_all(self::ATTRIBUTE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
 
-        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
-        $captures = $matches[1];
-        foreach ($captures as [$attributeBlock, $offset]) {
+        $coreNamespaces = $this->coreNamespaces($content);
+        foreach ($matches[2] as $index => [$attributeBlock, $offset]) {
             $reference = $this->resolveReference(
                 $this->extractAttribute($attributeBlock, 'key') ?? $this->extractAttribute($attributeBlock, 'id'),
                 $this->extractAttribute($attributeBlock, 'extensionName'),
@@ -182,7 +191,9 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $this->hasArgument($attributeBlock, 'default', '='));
+                $namespace = $matches[1][$index][0];
+                $hasDefault = $this->hasArgument($attributeBlock, 'default', '=') || $this->hasTagContent($content, $namespace, $matches[0][$index]);
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $hasDefault, !in_array($namespace, $coreNamespaces, true));
             }
         }
     }
@@ -194,9 +205,8 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
     {
         preg_match_all(self::INLINE_PATTERN, $content, $matches, \PREG_OFFSET_CAPTURE);
 
-        /** @var list<array{0: string, 1: int<-1, max>}> $captures */
-        $captures = $matches[1];
-        foreach ($captures as [$argumentBlock, $offset]) {
+        $coreNamespaces = $this->coreNamespaces($content);
+        foreach ($matches[2] as $index => [$argumentBlock, $offset]) {
             $reference = $this->resolveReference(
                 $this->extractInlineArgument($argumentBlock, 'key') ?? $this->extractInlineArgument($argumentBlock, 'id'),
                 $this->extractInlineArgument($argumentBlock, 'extensionName'),
@@ -205,7 +215,7 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
                 $extensionRoot,
             );
             if (null !== $reference) {
-                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $this->hasArgument($argumentBlock, 'default', ':'));
+                yield new ReferenceOccurrence($reference, $relativePath, StringUtility::lineFromByteOffset($content, $offset), $this->hasArgument($argumentBlock, 'default', ':'), !in_array($matches[1][$index][0], $coreNamespaces, true));
             }
         }
     }
@@ -218,6 +228,45 @@ final class FluidScanner extends AbstractScanner implements DynamicCandidateProv
     private function hasArgument(string $block, string $name, string $assignment): bool
     {
         return 1 === preg_match('/\b'.preg_quote($name, '/').'\s*'.preg_quote($assignment, '/').'/i', $block);
+    }
+
+    /**
+     * `TranslateViewHelper` falls back to its child nodes when there is no
+     * `default` argument, so `<f:translate key="x">List</f:translate>` carries one.
+     *
+     * @param array{0: string, 1: int<-1, max>} $tag the whole opening tag and its offset
+     */
+    private function hasTagContent(string $content, string $namespace, array $tag): bool
+    {
+        if (str_ends_with($tag[0], '/>')) {
+            return false;
+        }
+
+        $start = $tag[1] + strlen($tag[0]);
+        if (1 !== preg_match('#</'.preg_quote($namespace, '#').':translate\s*>#i', $content, $closing, \PREG_OFFSET_CAPTURE, $start)) {
+            return false;
+        }
+
+        return '' !== trim(substr($content, $start, $closing[0][1] - $start));
+    }
+
+    /**
+     * The prefixes the template binds to the core Fluid ViewHelpers: `f`, which
+     * needs no declaration in TYPO3, and any alias declared by `xmlns:` or
+     * `{namespace …}`.
+     *
+     * @return list<string>
+     */
+    private function coreNamespaces(string $content): array
+    {
+        $namespaces = [self::CORE_NAMESPACE];
+        foreach (self::CORE_NAMESPACE_DECLARATION_PATTERNS as $pattern) {
+            if (false !== preg_match_all($pattern, $content, $matches)) {
+                array_push($namespaces, ...$matches[1]);
+            }
+        }
+
+        return $namespaces;
     }
 
     private function resolveReference(
