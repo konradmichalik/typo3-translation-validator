@@ -119,6 +119,10 @@ extension without fixing the whole backlog first.
 composer require --dev konradmichalik/typo3-translation-validator
 ```
 
+### Classic mode (TER)
+
+The TER package bundles the libraries TYPO3 does not ship, so the extension also works without Composer. Composer remains the recommended way.
+
 ## 🚀 Quickstart
 
 ```bash
