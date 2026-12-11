@@ -32,7 +32,7 @@ class ExtensionPathResolver
     public function resolve(string $extensionKey): string
     {
         if (!ExtensionManagementUtility::isLoaded($extensionKey)) {
-            throw new ExtensionNotFoundException(sprintf('Extension "%s" is not installed or not loaded.', $extensionKey), 7613080032);
+            throw new ExtensionNotFoundException(sprintf('Extension "%s" is not installed or not loaded.', $extensionKey), 1613080032);
         }
 
         return rtrim(ExtensionManagementUtility::extPath($extensionKey), '/');

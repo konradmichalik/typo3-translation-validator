@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
-use KonradMichalik\Typo3TranslationValidator\Result\ReferenceOccurrence;
 use KonradMichalik\Typo3TranslationValidator\Scanner\AstTranslationExtractor;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
@@ -123,6 +122,6 @@ PHP;
 
         $result = $this->extractor->extract($php, 't.php', 'my_ext', 'Classes/T.php', []);
 
-        self::assertInstanceOf(ReferenceOccurrence::class, $result[0]);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:a', $result[0]->key);
     }
 }

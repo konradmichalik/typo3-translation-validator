@@ -1,5 +1,7 @@
 parameters:
 	ignoreErrors:
+		# The baseline file is stamped with the wall-clock date of the CLI run. The TYPO3 date
+		# aspect would only add a Context dependency to the command for the same value.
 		-
 			message: '#^Calling date\(\) is forbidden, Pass a timestamp from the date aspect\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
 			identifier: disallowed.function
@@ -63,60 +65,6 @@ parameters:
 			path: ../../Classes/Scanner/LllConcatVisitor.php
 
 		-
-			message: '#^Exception code 4116620266 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselinePathResolver.php
-
-		-
-			message: '#^Exception code 5251743088 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselinePathResolver.php
-
-		-
-			message: '#^Exception code 3054163927 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselineStore.php
-
-		-
-			message: '#^Exception code 7258849509 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselineStore.php
-
-		-
-			message: '#^Exception code 7673989880 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselineStore.php
-
-		-
-			message: '#^Exception code 8261255230 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/BaselineStore.php
-
-		-
-			message: '#^Exception is thrown without a code\.$#'
-			identifier: exceptionCode.missing
-			count: 1
-			path: ../../Classes/Service/BaselineStore.php
-
-		-
-			message: '#^Exception code 7613080032 is outside the range 1000000000 to 2147483647\.$#'
-			identifier: exceptionCode.outOfRange
-			count: 1
-			path: ../../Classes/Service/ExtensionPathResolver.php
-
-		-
-			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
-			identifier: arrayFilter.strict
-			count: 1
-			path: ../Functional/Command/FindOrphansCommandTest.php
-
-		-
 			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''Typo3TranslationVal…'' and ''Typo3TranslationVal…'' will always evaluate to true\.$#'
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
@@ -127,51 +75,3 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../Unit/ConfigurationTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''RuntimeException'' and KonradMichalik\\Typo3TranslationValidator\\Exception\\ExtensionNotFoundException will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Exception/ExtensionNotFoundExceptionTest.php
-
-		-
-			message: '#^Exception is thrown without a code\.$#'
-			identifier: exceptionCode.missing
-			count: 1
-			path: ../Unit/Exception/ExtensionNotFoundExceptionTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) with 2 and array\{KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence, KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence\} will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Result/MissingReferenceResultTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Result\\\\ReferenceOccurrence'' and KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Scanner/AstTranslationExtractorTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\ConfigurationScanner will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Scanner/ConfigurationScannerDynamicCandidatesTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\FluidScanner will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Scanner/FluidScannerDynamicCandidatesTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\PhpScanner will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Scanner/PhpScannerDynamicCandidatesTest.php
-
-		-
-			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\TcaScanner will always evaluate to true\.$#'
-			identifier: staticMethod.alreadyNarrowedType
-			count: 1
-			path: ../Unit/Scanner/TcaScannerDynamicCandidatesTest.php

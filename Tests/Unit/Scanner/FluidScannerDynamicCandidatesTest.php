@@ -14,7 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
 use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
-use KonradMichalik\Typo3TranslationValidator\Scanner\{DynamicCandidateProviderInterface, FluidScanner};
+use KonradMichalik\Typo3TranslationValidator\Scanner\{FluidScanner};
 use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
@@ -44,11 +44,6 @@ final class FluidScannerDynamicCandidatesTest extends TestCase
     protected function tearDown(): void
     {
         $this->removeDirectory($this->extPath);
-    }
-
-    public function testImplementsDynamicCandidateProviderInterface(): void
-    {
-        self::assertInstanceOf(DynamicCandidateProviderInterface::class, $this->scanner);
     }
 
     public function testReportsStaticPrefixForVariableInterpolatedAttributeKey(): void
