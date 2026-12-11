@@ -20,6 +20,7 @@ use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
+use function sprintf;
 
 /**
  * FluidScannerTest.
@@ -57,6 +58,16 @@ final class FluidScannerTest extends TestCase
         } finally {
             rmdir($bare);
         }
+    }
+
+    public function testSkipsNodeModulesAndVendorDirectories(): void
+    {
+        $tag = '<f:translate key="LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:%s" />';
+        $this->writeTemplate('Templates/Own.html', sprintf($tag, 'own'));
+        $this->writeTemplate('Templates/node_modules/pkg/Third.html', sprintf($tag, 'node'));
+        $this->writeTemplate('Templates/vendor/pkg/Third.html', sprintf($tag, 'vendor'));
+
+        self::assertSame(['LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:own'], $this->keysOf($this->scanner->scan('my_ext', $this->extPath)));
     }
 
     public function testCollectsFullLllReferencesFromAttributeAndInlineSyntax(): void

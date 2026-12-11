@@ -21,6 +21,10 @@ structures, :ref:`JsScanner <js-scanner>` for ``Resources/Public/``
 JavaScript and JSON and :ref:`DomainReferenceScanner <domain-reference-scanner>`
 for TYPO3 v14 ``domain:key`` strings outside Fluid.
 
+All scanners skip ``node_modules/`` and ``vendor/`` directories below the
+extension root: files of third-party packages are not references of the
+extension.
+
 Third-party developers can register custom scanners by implementing
 ``KonradMichalik\Typo3TranslationValidator\Scanner\ScannerInterface``. The DI tag
 ``typo3_translation_validator.scanner`` is auto-applied via ``_instanceof``, so

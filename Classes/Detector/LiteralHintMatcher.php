@@ -14,8 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\Typo3TranslationValidator\Detector;
 
 use KonradMichalik\Typo3TranslationValidator\Result\{OrphanResult, ReferenceOccurrence};
-use KonradMichalik\Typo3TranslationValidator\Utility\{LllPath, SourceFile};
-use Symfony\Component\Finder\Finder;
+use KonradMichalik\Typo3TranslationValidator\Utility\{LllPath, SourceFile, SourceFinder};
 
 use function is_array;
 use function strlen;
@@ -115,9 +114,9 @@ final readonly class LiteralHintMatcher
      */
     private function phpFiles(string $root): iterable
     {
-        $directories = array_filter(array_map(static fn (string $directory): string => $root.'/'.$directory, self::DIRECTORIES), 'is_dir');
+        $directories = array_values(array_filter(array_map(static fn (string $directory): string => $root.'/'.$directory, self::DIRECTORIES), 'is_dir'));
         if ([] !== $directories) {
-            foreach ((new Finder())->files()->in($directories)->name('*.php')->ignoreDotFiles(true)->ignoreVCS(true)->sortByName() as $file) {
+            foreach (SourceFinder::files($directories)->name('*.php') as $file) {
                 yield $file->getPathname();
             }
         }
