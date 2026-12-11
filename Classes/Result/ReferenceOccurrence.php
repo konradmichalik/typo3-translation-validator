@@ -27,9 +27,10 @@ final readonly class ReferenceOccurrence
         public int $line,
         /**
          * True when the reference carries an explicit fallback (e.g. a Fluid
-         * `f:translate` `default` argument). Such references cannot fail at
-         * runtime, so an undefined key behind them is intentional rather than a
-         * missing reference.
+         * `f:translate` `default` argument) or names a key a framework reads
+         * only if it exists (the conventional keys of a backend module label
+         * file). Such references cannot fail at runtime, so an undefined key
+         * behind them is intentional rather than a missing reference.
          */
         public bool $hasDefault = false,
         /**

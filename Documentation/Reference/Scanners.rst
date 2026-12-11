@@ -224,6 +224,14 @@ database-bound labels and warrants its own scanner, while the rest of
         ],
     ];
 
+A backend module's ``labels`` that names a whole label file
+(``'labels' => 'LLL:EXT:my_ext/…/locallang_mod.xlf'``) or a domain
+(``'labels' => 'my_ext.modules.news'``) is expanded to the keys TYPO3 reads from
+it: ``mlang_tabs_tab``, ``mlang_labels_tabdescr`` and ``mlang_labels_tablabel``
+for a file, ``title``, ``description`` and ``short_description`` for a domain.
+They count as used, but are never reported as missing, since a module needs
+only some of them.
+
 ..  code-block:: php
 
     // Detected in Configuration/Services.php — EXT_KEY constant fills the extension-key slot

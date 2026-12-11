@@ -13,8 +13,9 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Unit\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Resolver\ReferenceNormalizer;
+use KonradMichalik\Typo3TranslationValidator\Resolver\{DomainResolver, ReferenceNormalizer};
 use KonradMichalik\Typo3TranslationValidator\Scanner\{AstTranslationExtractor, ConfigurationScanner, DynamicCandidateProviderInterface};
+use KonradMichalik\Typo3TranslationValidator\Service\ExtensionPathResolver;
 use PHPUnit\Framework\TestCase;
 
 use function dirname;
@@ -34,7 +35,7 @@ final class ConfigurationScannerDynamicCandidatesTest extends TestCase
     {
         $this->extPath = sys_get_temp_dir().'/translation-validator-config-dyn-'.bin2hex(random_bytes(8));
         mkdir($this->extPath.'/Configuration', 0o775, true);
-        $this->scanner = new ConfigurationScanner(new AstTranslationExtractor(new ReferenceNormalizer()));
+        $this->scanner = new ConfigurationScanner(new AstTranslationExtractor(new ReferenceNormalizer()), new DomainResolver(new ExtensionPathResolver()));
     }
 
     protected function tearDown(): void
