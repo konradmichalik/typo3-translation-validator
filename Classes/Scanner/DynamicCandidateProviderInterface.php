@@ -18,6 +18,11 @@ use KonradMichalik\Typo3TranslationValidator\Result\DynamicReferenceCandidate;
 /**
  * DynamicCandidateProviderInterface.
  *
+ * Not part of the public API: the way dynamic-key candidates are collected may change
+ * between releases. Custom scanners implement {@see ScannerInterface} only.
+ *
+ * @internal
+ *
  * @author Konrad Michalik <hej@konradmichalik.dev>
  * @license GPL-2.0-or-later
  */
