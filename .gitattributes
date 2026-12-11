@@ -2,6 +2,7 @@
 
 /.ddev                       export-ignore
 /.github                     export-ignore
+/Resources/Private/Libs      export-ignore
 /Tests                       export-ignore
 /Documentation               export-ignore
 /.php-cs-fixer.cache         export-ignore
