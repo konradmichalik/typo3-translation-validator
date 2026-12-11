@@ -67,6 +67,64 @@ PHP);
         self::assertSame('Classes/Utility/DiffUtility.php', $candidates[0]->file);
     }
 
+    public function testReportsDynamicPrefixForConcatenatedTranslateKey(): void
+    {
+        $this->writePhpFile('Classes/Utility/Validation.php', <<<'PHP'
+<?php
+namespace My\Ext\Utility;
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+final class Validation {
+    public function label(string $type): ?string {
+        return LocalizationUtility::translate('validation.' . $type, 'my_ext');
+    }
+}
+PHP);
+
+        $candidates = $this->scanner->scanDynamicCandidates('my_ext', $this->extPath);
+
+        self::assertCount(1, $candidates);
+        self::assertSame('validation.', $candidates[0]->staticPrefix);
+        self::assertSame(6, $candidates[0]->line);
+    }
+
+    public function testReportsDynamicPrefixForInterpolatedTranslateKey(): void
+    {
+        $this->writePhpFile('Classes/Utility/Validation.php', <<<'PHP'
+<?php
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+return LocalizationUtility::translate("validation.$type", 'my_ext');
+PHP);
+
+        $candidates = $this->scanner->scanDynamicCandidates('my_ext', $this->extPath);
+
+        self::assertSame('validation.', $candidates[0]->staticPrefix ?? null);
+    }
+
+    public function testReportsDynamicPrefixForConfiguredHelperWithConcatenatedKey(): void
+    {
+        mkdir($this->extPath.'/Configuration', 0o775, true);
+        file_put_contents($this->extPath.'/Configuration/TranslationValidator.yaml', "orphans:\n  translationHelperMethods:\n    - getLabel\n");
+        $this->writePhpFile('Classes/Utility/Helper.php', <<<'PHP'
+<?php
+return $this->getLabel('prefix.' . $x);
+PHP);
+
+        $candidates = $this->scanner->scanDynamicCandidates('my_ext', $this->extPath);
+
+        self::assertSame('prefix.', $candidates[0]->staticPrefix ?? null);
+    }
+
+    public function testFullyLiteralTranslateKeyIsNotDynamic(): void
+    {
+        $this->writePhpFile('Classes/Utility/Static.php', <<<'PHP'
+<?php
+use TYPO3\CMS\Extbase\Utility\LocalizationUtility;
+return LocalizationUtility::translate('validation.' . 'required', 'my_ext');
+PHP);
+
+        self::assertSame([], $this->scanner->scanDynamicCandidates('my_ext', $this->extPath));
+    }
+
     public function testReturnsEmptyListWhenNothingIsDynamic(): void
     {
         $this->writePhpFile('Classes/Utility/Plain.php', <<<'PHP'

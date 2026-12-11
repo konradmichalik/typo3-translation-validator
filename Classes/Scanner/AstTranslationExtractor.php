@@ -100,13 +100,48 @@ final readonly class AstTranslationExtractor
     }
 
     /**
-     * @return array<Stmt>|null null when the file does not parse (already logged)
+     * Key prefixes of translation calls and `LLL:EXT:` chains that a runtime
+     * value completes, as `[prefix, line]`. One parse, both visitors; an
+     * unparsable file is not logged again, {@see extractIncludingLllLiterals()}
+     * already did.
+     *
+     * @param list<string> $helperMethods method names recognised as translation helpers
+     *
+     * @return list<array{0: string, 1: int}>
      */
-    private function parse(string $content, string $filePath): ?array
+    public function extractDynamicPrefixes(
+        string $content,
+        string $extensionKey,
+        string $relativePath,
+        array $helperMethods,
+        ?ClassConstantIndex $constants = null,
+    ): array {
+        $ast = $this->parse($content, null);
+        if (null === $ast) {
+            return [];
+        }
+
+        $translations = new PhpTranslationVisitor($this->normalizer, $extensionKey, $relativePath, $helperMethods);
+        $literals = new LllConcatVisitor($extensionKey, $constants);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($translations);
+        $traverser->addVisitor($literals);
+        $traverser->traverse($ast);
+
+        return [...$translations->getDynamicPrefixes(), ...iterator_to_array(LllStringExtractor::dynamicPrefixesOf($literals), false)];
+    }
+
+    /**
+     * @return array<Stmt>|null null when the file does not parse (logged when a path is given)
+     */
+    private function parse(string $content, ?string $filePath): ?array
     {
         try {
             return $this->parser->parse($content);
         } catch (Error $error) {
+            if (null === $filePath) {
+                return null;
+            }
             $this->logger->notice(sprintf('Skipping unparsable PHP file %s: %s', $filePath, $error->getMessage()));
 
             return null;

@@ -61,11 +61,12 @@ final class PhpScanner extends AbstractScanner implements DynamicCandidateProvid
     public function scanDynamicCandidates(string $extensionKey, string $extensionPath): array
     {
         $extensionRoot = $this->normalizeExtensionRoot($extensionPath);
+        $helperMethods = $this->configLoader->loadTranslationHelperMethods($extensionPath);
         $constants = $this->constantIndexFactory->forExtension($extensionPath);
 
         $candidates = [];
         foreach ($this->readFiles($extensionRoot, self::CLASSES_RELATIVE_PATH, ['php']) as [$content, $relativePath]) {
-            foreach (LllStringExtractor::extractDynamicPrefixesFromPhpResolvingConcats($content, $extensionKey, $constants) as [$prefix, $line]) {
+            foreach ($this->astExtractor->extractDynamicPrefixes($content, $extensionKey, $relativePath, $helperMethods, $constants) as [$prefix, $line]) {
                 $candidates[] = new DynamicReferenceCandidate($prefix, $relativePath, $line);
             }
         }

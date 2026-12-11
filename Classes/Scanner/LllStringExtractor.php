@@ -33,9 +33,11 @@ final class LllStringExtractor
      * first character that cannot belong to a reference (quote, ``<``, ``)``,
      * whitespace, …). Works uniformly across TypoScript, XML/FlexForm, JS and
      * JSON without needing format-specific delimiter handling. Whole-file
-     * references (no ``:key`` suffix) are intentionally not matched.
+     * references (no ``:key`` suffix) are intentionally not matched. A key
+     * followed by ``%`` is a format string (``kind.%s``) and does not match,
+     * it is a dynamic prefix instead.
      */
-    private const REFERENCE_PATTERN = '#LLL:EXT:[\w\-./]+\.(?:xlf|xliff):[\w.\-]+#';
+    private const REFERENCE_PATTERN = '#LLL:EXT:[\w\-./]+\.(?:xlf|xliff):[\w.\-]++(?!%)#';
 
     private function __construct() {}
 
@@ -96,11 +98,11 @@ final class LllStringExtractor
     }
 
     /**
-     * Like {@see extractFromPhpResolvingConcats()} but yields the *discarded*
-     * side instead: candidates that started as a valid `LLL:EXT:…xlf:` value
-     * but ended in a dangling `.` — i.e. a static prefix a runtime variable
-     * was meant to complete (`'history.record.' . $actiontype`). Whole-file
-     * references (no key at all) are not dynamic prefixes and are not yielded.
+     * Like {@see extractFromPhpResolvingConcats()} but yields the key prefixes
+     * a runtime value completes instead, see {@see dynamicPrefixesOf()}:
+     * `'history.record.' . $actiontype`, `'…xlf:status_' . $status` or
+     * `sprintf('…xlf:kind.%s', $kind)`. Whole-file references (no key at all)
+     * are not dynamic prefixes and are not yielded.
      *
      * @return iterable<array{0: string, 1: int}>
      */
@@ -121,9 +123,32 @@ final class LllStringExtractor
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);
 
+        yield from self::dynamicPrefixesOf($visitor);
+    }
+
+    /**
+     * The key prefixes a finished {@see LllConcatVisitor} run leaves for a
+     * runtime value to complete: dangling literals and the leading literal of
+     * every chain with a runtime operand. Public so callers that own the AST
+     * traversal can reuse it, like {@see filterLllCandidates()}.
+     *
+     * @return iterable<array{0: string, 1: int}>
+     */
+    public static function dynamicPrefixesOf(LllConcatVisitor $visitor): iterable
+    {
+        $seen = [];
         foreach ($visitor->getCandidates() as [$value, $line]) {
             $prefix = self::dynamicPrefix($value);
             if (null !== $prefix) {
+                $seen[$prefix] = true;
+                yield [$prefix, $line];
+            }
+        }
+
+        foreach ($visitor->getUnresolvedLeadingValues() as [$value, $line]) {
+            $prefix = self::dynamicPrefix($value, false);
+            // `$ll . $x` leads with the variable whose own assignment literal was reported above
+            if (null !== $prefix && !isset($seen[$prefix])) {
                 yield [$prefix, $line];
             }
         }
@@ -151,8 +176,9 @@ final class LllStringExtractor
     }
 
     /**
-     * Like {@see extractFromYaml()} but yields the discarded dangling-prefix
-     * side — see {@see extractDynamicPrefixesFromPhpResolvingConcats()}.
+     * Like {@see extractFromYaml()} but yields the key prefixes a runtime value
+     * completes (dangling `.`, text before a `%` placeholder) — see
+     * {@see extractDynamicPrefixesFromPhpResolvingConcats()}.
      *
      * @return iterable<array{0: string, 1: int}>
      */
@@ -214,23 +240,33 @@ final class LllStringExtractor
             return true;
         }
 
-        return str_ends_with($keyPart, '.');
+        // `%` only reaches this point from YAML, where the reference pattern is not used
+        return str_ends_with($keyPart, '.') || str_contains($keyPart, '%');
     }
 
     /**
-     * The static prefix of a concat-artifact value that ends in a dangling
-     * `.` — i.e. a key a runtime variable was meant to complete. Returns
-     * `null` for whole-file references (no key at all) and for complete,
-     * resolvable values.
+     * The static key prefix of a value a runtime variable was meant to
+     * complete: a key ending in a dangling `.`, or the text before a `%`
+     * format placeholder. Chain-leading values (`$requireDanglingDot` false)
+     * are prefixes whatever their last character, as the runtime operand
+     * follows. Returns `null` for whole-file references (no key at all) and for
+     * complete, resolvable values.
      */
-    private static function dynamicPrefix(string $value): ?string
+    private static function dynamicPrefix(string $value, bool $requireDanglingDot = true): ?string
     {
         $keyPart = self::keyPartAfterFile($value);
-        if (null === $keyPart || !str_ends_with($keyPart, '.')) {
+        if (null === $keyPart) {
             return null;
         }
 
-        return $keyPart;
+        $placeholder = strpos($keyPart, '%');
+        if (false !== $placeholder) {
+            $keyPart = substr($keyPart, 0, $placeholder);
+        } elseif ($requireDanglingDot && !str_ends_with($keyPart, '.')) {
+            return null;
+        }
+
+        return '' === $keyPart ? null : $keyPart;
     }
 
     /**

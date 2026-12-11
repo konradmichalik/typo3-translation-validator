@@ -59,6 +59,14 @@ below lists known gaps and the recommended workaround.
         ``flexform.main.formnote.*``), or emit synthetic references from a
         custom scanner when the fragments can be enumerated statically.
 
+        The static part counts as a prefix whatever its last character
+        (``'LLL:EXT:…:status_' . $status``), in ``translate()`` and configured
+        helper calls (``'validation.' . $type``), in interpolated strings
+        (``"type.$type"``) and before a ``%`` placeholder
+        (``sprintf('LLL:EXT:…:kind.%s', $kind)``). A complete key followed by a
+        runtime operand (``'LLL:EXT:…:title' . PHP_EOL``) is read the same way,
+        so it is no longer checked as a reference.
+
         When such a dynamic construction (PHP/YAML concatenation or a Fluid
         ``{variable}``-interpolated key) shares its static prefix with a
         reported orphan, the orphan report annotates it with the construction
