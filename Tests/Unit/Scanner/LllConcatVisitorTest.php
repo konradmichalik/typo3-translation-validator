@@ -210,10 +210,7 @@ PHP;
 
         $candidates = $this->getCandidates($php, null, $index);
 
-        $keys = array_column($candidates, 0);
-        foreach ($keys as $key) {
-            self::assertStringEndsNotWith('.field', $key);
-        }
+        self::assertSame([], $candidates);
     }
 
     public function testResolvesExplicitStaticPropertyFromIndexInConcatenation(): void
