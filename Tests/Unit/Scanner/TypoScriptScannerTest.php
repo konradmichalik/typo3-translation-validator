@@ -48,6 +48,24 @@ final class TypoScriptScannerTest extends TestCase
         self::assertSame([], $this->scanner->scan('my_ext', $this->extPath));
     }
 
+    public function testExtractsLabelReferencesFromExtConfTemplate(): void
+    {
+        file_put_contents($this->extPath.'/ext_conf_template.txt', <<<'TXT'
+# cat=records/enable/103; type=boolean; label=LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:extmng.prependAtCopy
+prependAtCopy = 1
+
+# cat=basic; type=string; label=Plain text label
+other = x
+TXT);
+
+        $occurrences = $this->scanner->scan('my_ext', $this->extPath);
+
+        self::assertCount(1, $occurrences);
+        self::assertSame('LLL:EXT:my_ext/Resources/Private/Language/locallang_be.xlf:extmng.prependAtCopy', $occurrences[0]->key);
+        self::assertSame('ext_conf_template.txt', $occurrences[0]->file);
+        self::assertSame(1, $occurrences[0]->line);
+    }
+
     public function testExtractsReferencesFromTypoScriptAndTsConfigFiles(): void
     {
         $this->writeFile('Configuration/TypoScript/setup.typoscript', "plugin.tx_my {\n  view.templateLayouts.1 = LLL:EXT:my_ext/Resources/Private/Language/locallang.xlf:layout.default\n}\n");
