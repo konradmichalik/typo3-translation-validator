@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 namespace KonradMichalik\Typo3TranslationValidator\Tests\Functional\Scanner;
 
-use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndexFactory, CompositeScanner, ConfigurationScanner, PhpScanner, ScannerInterface, TcaScanner};
+use KonradMichalik\Typo3TranslationValidator\Scanner\{ClassConstantIndexFactory, CompositeScanner, ConfigurationScanner, DomainReferenceScanner, PhpScanner, ScannerInterface, TcaScanner};
 use ReflectionProperty;
 use TYPO3\TestingFramework\Core\Functional\FunctionalTestCase;
 
@@ -57,8 +57,9 @@ final class ScannerWiringTest extends FunctionalTestCase
             $names[] = $scanner::class;
         }
 
-        self::assertCount(7, $names, 'expected all seven tagged scanners, got: '.implode(', ', $names));
+        self::assertCount(8, $names, 'expected all eight tagged scanners, got: '.implode(', ', $names));
         self::assertContains(PhpScanner::class, $names);
+        self::assertContains(DomainReferenceScanner::class, $names);
     }
 
     private function readFactoryOf(object $scanner): ClassConstantIndexFactory
