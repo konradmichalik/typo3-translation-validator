@@ -126,9 +126,7 @@ final class ValidateCommand extends Command
                 $recursive,
             );
 
-            if ($exit > $aggregateExit) {
-                $aggregateExit = $exit;
-            }
+            $aggregateExit = max($aggregateExit, $exit);
         }
 
         return $aggregateExit;
