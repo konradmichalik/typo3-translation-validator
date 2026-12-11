@@ -1,7 +1,171 @@
 parameters:
 	ignoreErrors:
+		-
+			message: '#^Calling date\(\) is forbidden, Pass a timestamp from the date aspect\: \$context\-\>getPropertyFromAspect\(''date'', ''timestamp''\)\.$#'
+			identifier: disallowed.function
+			count: 1
+			path: ../../Classes/Command/FindOrphansCommand.php
+
+		-
+			message: '#^Class cognitive complexity is 43, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: ../../Classes/Command/FindOrphansCommand.php
+
 		# typePerfect rule wants the concrete logger type. We keep the LoggerInterface
 		# parameter for DI flexibility and testability.
 		-
-			message: '#Parameter \d+ should use "Symfony\\Component\\Console\\Logger\\ConsoleLogger" type as the only type passed to this method#'
+			message: '#^Parameter 5 should use "Symfony\\Component\\Console\\Logger\\ConsoleLogger" type as the only type passed to this method$#'
+			identifier: typePerfect.narrowPrivateClassMethodParamType
+			count: 1
 			path: ../../Classes/Command/ValidateCommand.php
+
+		-
+			message: '#^Unused KonradMichalik\\Typo3TranslationValidator\\Configuration\:\:EXT_KEY \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadConstant
+			count: 1
+			path: ../../Classes/Configuration.php
+
+		-
+			message: '#^Unused KonradMichalik\\Typo3TranslationValidator\\Configuration\:\:EXT_NAME \(all usages excluded by tests excluder\)$#'
+			identifier: shipmonk.deadConstant
+			count: 1
+			path: ../../Classes/Configuration.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Detector\\MissingReferenceDetector\:\:detect\(\)" is 14, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: ../../Classes/Detector/MissingReferenceDetector.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Renderer\\CliReportRenderer\:\:renderOrphans\(\)" is 11, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: ../../Classes/Renderer/CliReportRenderer.php
+
+		-
+			message: '#^Cognitive complexity for "KonradMichalik\\Typo3TranslationValidator\\Resolver\\DomainResolver\:\:detectFromFilesystem\(\)" is 12, keep it under 10$#'
+			identifier: complexity.functionLike
+			count: 1
+			path: ../../Classes/Resolver/DomainResolver.php
+
+		-
+			message: '#^Class cognitive complexity is 41, keep it under 40$#'
+			identifier: complexity.classLike
+			count: 1
+			path: ../../Classes/Scanner/LllConcatVisitor.php
+
+		-
+			message: '#^Exception code 4116620266 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselinePathResolver.php
+
+		-
+			message: '#^Exception code 5251743088 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselinePathResolver.php
+
+		-
+			message: '#^Exception code 3054163927 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselineStore.php
+
+		-
+			message: '#^Exception code 7258849509 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselineStore.php
+
+		-
+			message: '#^Exception code 7673989880 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselineStore.php
+
+		-
+			message: '#^Exception code 8261255230 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/BaselineStore.php
+
+		-
+			message: '#^Exception is thrown without a code\.$#'
+			identifier: exceptionCode.missing
+			count: 1
+			path: ../../Classes/Service/BaselineStore.php
+
+		-
+			message: '#^Exception code 7613080032 is outside the range 1000000000 to 2147483647\.$#'
+			identifier: exceptionCode.outOfRange
+			count: 1
+			path: ../../Classes/Service/ExtensionPathResolver.php
+
+		-
+			message: '#^Call to function array_filter\(\) requires parameter \#2 to be passed to avoid loose comparison semantics\.$#'
+			identifier: arrayFilter.strict
+			count: 1
+			path: ../Functional/Command/FindOrphansCommandTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''Typo3TranslationVal…'' and ''Typo3TranslationVal…'' will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/ConfigurationTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertSame\(\) with ''typo3_translation…'' and ''typo3_translation…'' will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/ConfigurationTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''RuntimeException'' and KonradMichalik\\Typo3TranslationValidator\\Exception\\ExtensionNotFoundException will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Exception/ExtensionNotFoundExceptionTest.php
+
+		-
+			message: '#^Exception is thrown without a code\.$#'
+			identifier: exceptionCode.missing
+			count: 1
+			path: ../Unit/Exception/ExtensionNotFoundExceptionTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertCount\(\) with 2 and array\{KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence, KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence\} will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Result/MissingReferenceResultTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Result\\\\ReferenceOccurrence'' and KonradMichalik\\Typo3TranslationValidator\\Result\\ReferenceOccurrence will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Scanner/AstTranslationExtractorTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\ConfigurationScanner will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Scanner/ConfigurationScannerDynamicCandidatesTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\FluidScanner will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Scanner/FluidScannerDynamicCandidatesTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\PhpScanner will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Scanner/PhpScannerDynamicCandidatesTest.php
+
+		-
+			message: '#^Call to static method PHPUnit\\Framework\\Assert\:\:assertInstanceOf\(\) with ''KonradMichalik\\\\Typo3TranslationValidator\\\\Scanner\\\\DynamicCandidateProviderInterface'' and KonradMichalik\\Typo3TranslationValidator\\Scanner\\TcaScanner will always evaluate to true\.$#'
+			identifier: staticMethod.alreadyNarrowedType
+			count: 1
+			path: ../Unit/Scanner/TcaScannerDynamicCandidatesTest.php

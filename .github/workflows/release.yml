@@ -4,19 +4,13 @@ on:
     tags:
       - '*'
 
-# `contents: write` is the most the called workflow needs, and only for its
-# "Create release" job — the build and TER-publish jobs narrow themselves back
-# to read. Declaring the ceiling here bounds what a change on `@main` could do
-# with GITHUB_TOKEN. It does not bound TYPO3_API_TOKEN, which is handed over
-# explicitly below: that secret's blast radius is the trust in the referenced
-# repository, and gating it behind a GitHub Environment with required reviewers
-# is the only way to reduce it further without pinning a commit.
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   ter-publish:
-    uses: konradmichalik/reusable-github-actions/.github/workflows/release-typo3.yml@48fcbd0657c3818eac74b9d91dc26c29ad76c5ab # 1.0.0
+    uses: konradmichalik/reusable-github-actions/.github/workflows/release-typo3.yml@4fc276155ef99a45885311ff9fb0971cf3ae72ab # 1.1.1
+    permissions:
+      contents: write
     secrets:
       typo3-api-token: ${{ secrets.TYPO3_API_TOKEN }}
     with:

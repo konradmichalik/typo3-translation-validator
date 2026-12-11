@@ -7,7 +7,6 @@
 [![Latest Stable Version](https://typo3-badges.dev/badge/typo3_translation_validator/version/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
 [![Supported TYPO3 versions](https://typo3-badges.dev/badge/typo3_translation_validator/typo3/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
 [![Supported PHP Versions](https://img.shields.io/packagist/dependency-v/konradmichalik/typo3-translation-validator/php?logo=php)](https://packagist.org/packages/konradmichalik/typo3-translation-validator)
-![Stability](https://typo3-badges.dev/badge/typo3_translation_validator/stability/shields.svg)
 [![Coverage](https://coveralls.io/repos/github/konradmichalik/typo3-translation-validator/badge.svg?branch=main)](https://coveralls.io/github/konradmichalik/typo3-translation-validator)
 [![CGL](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/cgl.yml?label=cgl&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/cgl.yml)
 [![Tests](https://img.shields.io/github/actions/workflow/status/konradmichalik/typo3-translation-validator/tests.yml?label=tests&logo=github)](https://github.com/konradmichalik/typo3-translation-validator/actions/workflows/tests.yml)
@@ -15,7 +14,7 @@
 
 </div>
 
-> Find broken and orphaned translation keys in your TYPO3 extensions — before your editors and visitors do.
+Validates translation files and detects orphan translation keys in TYPO3 extensions.
 
 A missing or renamed translation key fails silently: TYPO3 falls back to the
 raw key or an empty label, and nobody notices until it's live. This extension
@@ -107,8 +106,8 @@ extension without fixing the whole backlog first.
 
 ### Requirements
 
-- **TYPO3**: 13.4 / 14.3
-- **PHP**: 8.2 – 8.5
+* TYPO3 13.4 LTS or 14.3 LTS
+* PHP 8.2, 8.3, 8.4, 8.5, or 8.6
 
 ### Composer
 
@@ -119,11 +118,13 @@ extension without fixing the whole backlog first.
 composer require --dev konradmichalik/typo3-translation-validator
 ```
 
-### Classic mode (TER)
+### TER
 
-The TER package bundles the libraries TYPO3 does not ship, so the extension also works without Composer. Composer remains the recommended way.
+[![TER downloads](https://typo3-badges.dev/badge/typo3_translation_validator/downloads/shields.svg)](https://extensions.typo3.org/extension/typo3_translation_validator)
 
-## 🚀 Quickstart
+Download the zip file from [TYPO3 extension repository (TER)](https://extensions.typo3.org/extension/typo3_translation_validator). The package bundles the libraries TYPO3 does not ship, so the extension also works without Composer. Composer remains the recommended way.
+
+## 🚀 Quick start
 
 ```bash
 # Validate one or more extensions
@@ -151,7 +152,7 @@ vendor/bin/typo3 translations:orphans my_extension --generate-baseline
 vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
 ```
 
-## 📙 Documentation
+## 📚 Documentation
 
 | Topic | Location |
 |-------|----------|
@@ -163,7 +164,7 @@ vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
 | Scanners                           | [`Documentation/Reference/Scanners.rst`](Documentation/Reference/Scanners.rst) |
 | Upstream getting started           | [composer-translation-validator docs](https://move-elevator.github.io/composer-translation-validator/getting-started/) |
 | Upstream configuration schema      | [upstream](https://move-elevator.github.io/composer-translation-validator/configuration/) |
-| Local development                  | [`DEVELOPMENT.md`](DEVELOPMENT.md) |
+| Local development                  | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 > [!NOTE]
 > Will be published on [docs.typo3.org](https://docs.typo3.org/) after the
@@ -171,8 +172,8 @@ vendor/bin/typo3 translations:orphans my_extension --baseline --fail-on=any
 
 ## 🧑‍💻 Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Please have a look at [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## ⭐ License
 
-[GNU General Public License 2.0 (or later)](LICENSE.md).
+This project is licensed under [GNU General Public License 2.0 (or later)](LICENSE.md).

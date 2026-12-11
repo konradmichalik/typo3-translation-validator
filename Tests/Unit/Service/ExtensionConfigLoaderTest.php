@@ -33,7 +33,7 @@ final class ExtensionConfigLoaderTest extends TestCase
     protected function setUp(): void
     {
         $this->sandbox = sys_get_temp_dir().'/typo3_translation_validator_cfg_'.bin2hex(random_bytes(8));
-        mkdir($this->sandbox.'/Configuration', 0777, true);
+        mkdir($this->sandbox.'/Configuration', 0o777, true);
         $this->loader = new ExtensionConfigLoader();
     }
 
