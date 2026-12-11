@@ -290,17 +290,21 @@ JsScanner
 =========
 
 :Scope:     ``Resources/Public/**/*.{js,mjs,json}``
-:Tech:      Matches keyed ``LLL:EXT:`` literals (all file types) plus
-            ``TYPO3.lang['key']`` bracket accesses, with or without optional
-            chaining (``TYPO3.lang?.['key']``; ``.js`` / ``.mjs`` only).
-:Detected:  explicit ``LLL:EXT:`` literals, and ``TYPO3.lang['key']`` accesses
-            (including the optional-chaining form ``TYPO3.lang?.['key']`` common
-            in defensively-written backend modules) — the bare key is resolved
-            against the scanned extension's default ``locallang.xlf`` (the same
-            implicit-mode convention used by the Fluid and PHP scanners).
-:Ignored:   dot-notation ``TYPO3.lang.key`` access; dynamic keys
-            (``TYPO3.lang[variable]``); whole-file references without a ``:key``
-            suffix.
+:Tech:      Matches keyed ``LLL:EXT:`` literals (all file types) plus bare-key
+            accesses and ``~labels/<domain>`` imports (``.js`` / ``.mjs`` only).
+:Detected:  explicit ``LLL:EXT:`` literals; bare-key accesses
+            ``TYPO3.lang['key']`` (also ``TYPO3.lang?.['key']``),
+            ``TYPO3.lang.key`` and the ``lll('key')`` helper of
+            ``@typo3/core/lit-helper.js``; and, for TYPO3 v14,
+            ``import labels from '~labels/<domain>'`` together with
+            ``labels.get('key')``, resolved through the domain map.
+:Ignored:   dynamic keys (``TYPO3.lang[variable]``); whole-file references
+            without a ``:key`` suffix.
+
+A bare key names no file: scripts get it from whichever label file was passed
+to ``addInlineLanguageLabelFile()``. It therefore points at **every** label file
+of the scanned extension that defines it, and is reported as missing only when
+no file does (then against the default ``locallang.xlf``).
 
 An access followed by a ``||`` or ``??`` fallback is exempt from
 :ref:`missing-reference <reference-missing-references>` reporting — the JS analog
